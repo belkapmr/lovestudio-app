@@ -698,14 +698,14 @@
   <script>
     (function () {
       const firebaseConfig = {
-        apiKey: "AIzaSyCt99FxyQ7XjXhC-dItdtoy3tBJN2xXKlY",
+        apiKey: "AIzaSyCt99FxyQ7XjhC-dItdtoy3tBJN2xXkIY",
         authDomain: "lovestudio-md.firebaseapp.com",
         databaseURL: "https://lovestudio-md-default-rtdb.europe-west1.firebasedatabase.app",
         projectId: "lovestudio-md",
         storageBucket: "lovestudio-md.firebasestorage.app",
         messagingSenderId: "558737621028",
         appId: "1:558737621028:web:e4e90a0c8c2db165d158b1",
-        measurementId: "G-B1S90DJ6YJ"
+        measurementId: "G-B15900J6YJ"
       };
 
       let db = null;
@@ -729,11 +729,12 @@
         } catch (_) {}
         let guestId = '';
         try {
-          guestId = localStorage.getItem('lovestudio_real_uid') || '';
+          guestId = localStorage.getItem('lovestudio_visitor_id') || localStorage.getItem('lovestudio_real_uid') || '';
           if (!guestId) {
             guestId = `web_${Math.random().toString(36).slice(2, 10)}`;
-            localStorage.setItem('lovestudio_real_uid', guestId);
           }
+          localStorage.setItem('lovestudio_visitor_id', guestId);
+          localStorage.setItem('lovestudio_real_uid', guestId);
         } catch (_) {
           guestId = 'web_anon';
         }
@@ -786,6 +787,26 @@
             };
 
             await userRef.update(payload);
+
+            // Запись в ветку заходивших в приложение (visitors) с учётом режима «Невидимка»
+            if (!state.privacy || !state.privacy.incognito) {
+              const visitorRef = db.ref(`visitors/${this.userId}`);
+              const vSnap = await visitorRef.get();
+              const vPrev = vSnap.exists() ? vSnap.val() : null;
+              await visitorRef.set({
+                visitorId: this.userId,
+                tgId: tgUser && tgUser.id ? tgUser.id : null,
+                username: tgUser && tgUser.username ? tgUser.username : '',
+                name: state.userProfile.name || 'Участник',
+                age: Number(state.userProfile.age) || 24,
+                city: state.userProfile.city || 'Тирасполь',
+                firstSeen: vPrev && vPrev.firstSeen ? vPrev.firstSeen : Date.now(),
+                lastSeen: Date.now(),
+                visitsCount: ((vPrev && Number(vPrev.visitsCount)) || 0) + 1,
+                userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : ''
+              });
+            }
+
             return existing;
           } catch (err) {
             lastDbError = String(err && err.message ? err.message : err);
@@ -823,6 +844,17 @@
               favoritesIds: state.favoritesIds || [],
               lastSeen: Date.now()
             });
+
+            if (!state.privacy || !state.privacy.incognito) {
+              await db.ref(`visitors/${uid}`).update({
+                tgId: tgUser && tgUser.id ? tgUser.id : null,
+                username: tgUser && tgUser.username ? tgUser.username : '',
+                name: state.userProfile.name || 'Участник',
+                age: Number(state.userProfile.age) || 24,
+                city: state.userProfile.city || 'Тирасполь',
+                lastSeen: Date.now()
+              });
+            }
           } catch (err) {
             lastDbError = String(err && err.message ? err.message : err);
             console.warn('[LoveStudioDB.syncUser] Ошибка:', err);
