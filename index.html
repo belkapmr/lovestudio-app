@@ -788,7 +788,6 @@
 
             await userRef.update(payload);
 
-            // Запись в ветку заходивших в приложение (visitors) с учётом режима «Невидимка»
             if (!state.privacy || !state.privacy.incognito) {
               const visitorRef = db.ref(`visitors/${this.userId}`);
               const vSnap = await visitorRef.get();
@@ -1004,6 +1003,7 @@
       let realCandidates = [];
       let realSwipesByUser = {};
       let lastDbTotalUsers = 0;
+      let isProcessingSwipe = false;
 
       function getDefaultUserName() {
         try {
@@ -1714,6 +1714,79 @@
         }
       }
 
+      function subscribeRealtimeListeners() {
+        const db = window.LoveStudioDB && window.LoveStudioDB.db;
+        if (!db) return;
+        const usersRef = db.ref('users');
+        const swipesRef = db.ref('swipes');
+
+        usersRef.on('value', (snap) => {
+          const usersRaw = snap.exists() ? snap.val() : {};
+          const myUid = getMyUid();
+          const now = Date.now();
+          const users = Object.entries(usersRaw || {}).map(([key, val]) => {
+            const p = (val && val.profile) || {};
+            return {
+              id: (val && val.id) || key,
+              telegramId: val && val.telegramId ? val.telegramId : null,
+              username: val && val.username ? val.username : '',
+              inAdminChat: val && val.inAdminChat === false ? false : true,
+              name: p.name || (val && val.username ? `@${val.username}` : 'Участник'),
+              age: Number(p.age) || 24,
+              verified: Boolean(p.verified),
+              lastSeen: Number(val && val.lastSeen) || 0,
+              city: p.city || 'Тирасполь',
+              role: p.role || 'Универсал',
+              secondaryRole: p.role || 'Универсал',
+              goal: p.goal || 'Общение',
+              height: p.height || '178 см',
+              weight: p.weight || '70 кг',
+              vibe: p.vibe || 'Открыт к новым знакомствам',
+              interests: Array.isArray(p.interests) ? p.interests : ['Общение'],
+              bio: p.bio || 'Реальный участник приложения и чата.',
+              avatarUrl: p.avatarUrl || ''
+            };
+          });
+
+          lastDbTotalUsers = users.length;
+          realCandidates = users
+            .filter((u) => u.id && u.id !== myUid && u.inAdminChat !== false)
+            .map((u, idx) => {
+              const online = (now - (u.lastSeen || 0)) < 15 * 60 * 1000;
+              return {
+                ...u,
+                online,
+                readyTonight: online,
+                distance: (idx % 12) + 1,
+                avatarSeed: `real-user-${u.id}`,
+                extraSeeds: [],
+                privatePhotosCount: 0,
+                prompts: [
+                  { q: 'О себе', a: u.bio || 'Реальный участник приложения и чата.' }
+                ]
+              };
+            });
+
+          syncStarsHeader();
+          updateProfileCounters();
+          if (state.activeTab === 'discover') {
+            if (state.discoverMode === 'radar') renderRadarPanel();
+            else renderDiscoverStack();
+          } else if (state.activeTab === 'favorites') {
+            renderFavoritesGrid();
+          } else if (state.activeTab === 'chats') {
+            renderChatsList();
+          } else if (state.activeTab === 'profile') {
+            renderProfileView();
+          }
+        });
+
+        swipesRef.on('value', (snap) => {
+          realSwipesByUser = snap.exists() ? (snap.val() || {}) : {};
+          updateProfileCounters();
+        });
+      }
+
       function getFilteredCandidates() {
         const swiped = new Set(state.swipedIds);
         const hidden = new Set(state.hiddenIds);
@@ -1745,7 +1818,7 @@
               <div class="w-14 h-14 rounded-2xl bg-blue-600/20 border border-sky-400/30 flex items-center justify-center text-2xl mb-3">💙</div>
               <h3 class="text-base font-bold text-white">Пока нет новых реальных анкет</h3>
               <p class="text-xs text-slate-300 mt-1.5 max-w-[280px]">Записей в users: <span class="text-sky-300 font-bold">${lastDbTotalUsers}</span> • Других участников: <span class="text-sky-300 font-bold">${realCandidates.length}</span></p>
-              <p class="text-[11px] text-slate-400 mt-1 max-w-[260px]">Отображаются только другие реальные пользователи, заходившие в приложение или состоящие в чате.</p>
+              <p class="text-[11px] text-slate-400 mt-1 max-w-[260px]">Отображаются только другие реальные пользователи, заходившие в приложение или состоящие в чате. Если в базе 0 записей — проверьте Rules в Realtime Database.</p>
               ${dbErr ? `<p class="text-[10px] text-rose-300 mt-1.5 max-w-[270px] break-words">БД: ${escapeHtml(dbErr)}</p>` : ''}
               <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
                 <button id="btn-refresh-real-inline" type="button" class="px-4 py-2.5 rounded-2xl blu-gradient-btn text-white text-xs font-bold shadow-bluCta">Обновить список</button>
@@ -1974,6 +2047,8 @@
       }
 
       function handleSwipeAction(person, type, explicitCard = null, noteText = '') {
+        if (!person || isProcessingSwipe) return;
+        isProcessingSwipe = true;
         triggerHaptic(type === 'like' || type === 'super' ? 'success' : 'impact');
         const topCard = explicitCard || el.discoverCardStack.querySelector(`.swipe-card[data-id="${person.id}"]`);
         if (!state.swipedIds.includes(person.id)) {
@@ -2024,6 +2099,7 @@
           } else {
             showToast(`Лайк отправлен для ${person.name}`);
           }
+          isProcessingSwipe = false;
         }, 210);
       }
 
@@ -3900,16 +3976,25 @@
       setInterval(tickTimers, 1000);
 
       if (window.LoveStudioDB && window.LoveStudioDB.ready) {
+        const hadSavedLocalState = Boolean(localStorage.getItem(STORAGE_KEY));
         window.LoveStudioDB.init(state).then(async (remoteUser) => {
-          if (remoteUser && remoteUser.profile && !localStorage.getItem(STORAGE_KEY)) {
+          if (remoteUser && remoteUser.profile && !hadSavedLocalState) {
             state.userProfile = { ...state.userProfile, ...remoteUser.profile };
             if (typeof remoteUser.starsBalance === 'number') state.starsBalance = remoteUser.starsBalance;
             if (remoteUser.filters) state.filters = { ...state.filters, ...remoteUser.filters };
             if (Array.isArray(remoteUser.favoritesIds)) state.favoritesIds = remoteUser.favoritesIds;
             saveState();
+            renderProfileView();
           }
           await refreshRealMembersFromFirebase(false);
+          subscribeRealtimeListeners();
         });
+
+        setInterval(() => {
+          if (window.LoveStudioDB && window.LoveStudioDB.ready && (!state.privacy || !state.privacy.incognito)) {
+            window.LoveStudioDB.syncUser(state);
+          }
+        }, 60 * 1000);
       }
     })();
   </script>
