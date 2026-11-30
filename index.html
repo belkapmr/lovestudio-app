@@ -709,6 +709,7 @@
       };
 
       let db = null;
+      let lastDbError = '';
       try {
         if (window.firebase) {
           if (!firebase.apps.length) {
@@ -717,6 +718,7 @@
           db = firebase.database();
         }
       } catch (err) {
+        lastDbError = String(err && err.message ? err.message : err);
         console.warn('[LoveStudioDB] Ошибка инициализации Firebase:', err);
       }
 
@@ -746,11 +748,13 @@
         db,
         userId: resolveUserId(),
         ready: Boolean(db),
+        getLastError() { return lastDbError; },
 
         async init(state) {
           this.userId = resolveUserId();
           if (!db) return null;
           try {
+            lastDbError = '';
             const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
             const userRef = db.ref(`users/${this.userId}`);
             const snap = await userRef.get();
@@ -784,6 +788,7 @@
             await userRef.update(payload);
             return existing;
           } catch (err) {
+            lastDbError = String(err && err.message ? err.message : err);
             console.warn('[LoveStudioDB.init] Ошибка записи:', err);
             return null;
           }
@@ -792,6 +797,7 @@
         async syncUser(state) {
           if (!db) return;
           try {
+            lastDbError = '';
             const uid = this.userId || resolveUserId();
             const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
             await db.ref(`users/${uid}`).update({
@@ -818,6 +824,7 @@
               lastSeen: Date.now()
             });
           } catch (err) {
+            lastDbError = String(err && err.message ? err.message : err);
             console.warn('[LoveStudioDB.syncUser] Ошибка:', err);
           }
         },
@@ -857,6 +864,7 @@
         async fetchRealUsersAndSwipes() {
           if (!db) return { users: [], swipesByUser: {} };
           try {
+            lastDbError = '';
             const [usersSnap, swipesSnap] = await Promise.all([
               db.ref('users').get(),
               db.ref('swipes').get()
@@ -891,6 +899,7 @@
 
             return { users, swipesByUser: swipesRaw || {} };
           } catch (err) {
+            lastDbError = String(err && err.message ? err.message : err);
             console.warn('[LoveStudioDB.fetchRealUsersAndSwipes] Ошибка:', err);
             return { users: [], swipesByUser: {} };
           }
@@ -935,7 +944,6 @@
         { key: 'privacyAndSafety', label: 'Приватность и таймер встречи', desc: 'Невидимка, скрытие данных, таймер и ЧС' }
       ];
 
-      // Только реальные пользователи из Firebase + бот-администратор чата (не анкета пользователя)
       const BOT_ADMIN_PEER = {
         id: 'bot_admin',
         name: 'Бот-администратор',
@@ -963,6 +971,7 @@
 
       let realCandidates = [];
       let realSwipesByUser = {};
+      let lastDbTotalUsers = 0;
 
       function getDefaultUserName() {
         try {
@@ -1121,10 +1130,6 @@
 
       function getMyUid() {
         return (window.LoveStudioDB && window.LoveStudioDB.userId) || 'web_anon';
-      }
-
-      function getAllPeers() {
-        return [BOT_ADMIN_PEER, ...realCandidates];
       }
 
       function getCandidateById(id) {
@@ -1630,12 +1635,14 @@
       async function refreshRealMembersFromFirebase(showNotify = false) {
         if (!window.LoveStudioDB || !window.LoveStudioDB.ready) {
           realCandidates = [];
+          lastDbTotalUsers = 0;
           syncStarsHeader();
           updateProfileCounters();
           return;
         }
         const myUid = getMyUid();
         const { users, swipesByUser } = await window.LoveStudioDB.fetchRealUsersAndSwipes();
+        lastDbTotalUsers = Array.isArray(users) ? users.length : 0;
         realSwipesByUser = swipesByUser || {};
 
         const now = Date.now();
@@ -1671,7 +1678,7 @@
         }
 
         if (showNotify) {
-          showToast(`Участников онлайн/в базе: ${realCandidates.length}`);
+          showToast(`В базе users: ${lastDbTotalUsers} • Других: ${realCandidates.length}`);
         }
       }
 
@@ -1700,11 +1707,14 @@
 
         if (list.length === 0) {
           el.discoverActionBar.classList.add('invisible');
+          const dbErr = window.LoveStudioDB && window.LoveStudioDB.getLastError ? window.LoveStudioDB.getLastError() : '';
           el.discoverCardStack.innerHTML = `
             <div class="w-full h-full rounded-[28px] bg-[#0c1530] border border-sky-400/20 flex flex-col items-center justify-center p-6 text-center modal-pop">
               <div class="w-14 h-14 rounded-2xl bg-blue-600/20 border border-sky-400/30 flex items-center justify-center text-2xl mb-3">💙</div>
               <h3 class="text-base font-bold text-white">Пока нет новых реальных анкет</h3>
-              <p class="text-xs text-slate-400 mt-1.5 max-w-[260px]">Отображаются только реальные пользователи, заходившие в приложение или состоящие в чате.</p>
+              <p class="text-xs text-slate-300 mt-1.5 max-w-[280px]">Записей в users: <span class="text-sky-300 font-bold">${lastDbTotalUsers}</span> • Других участников: <span class="text-sky-300 font-bold">${realCandidates.length}</span></p>
+              <p class="text-[11px] text-slate-400 mt-1 max-w-[260px]">Отображаются только другие реальные пользователи, заходившие в приложение или состоящие в чате.</p>
+              ${dbErr ? `<p class="text-[10px] text-rose-300 mt-1.5 max-w-[270px] break-words">БД: ${escapeHtml(dbErr)}</p>` : ''}
               <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
                 <button id="btn-refresh-real-inline" type="button" class="px-4 py-2.5 rounded-2xl blu-gradient-btn text-white text-xs font-bold shadow-bluCta">Обновить список</button>
                 <button id="btn-open-admin-chat-inline" type="button" class="px-4 py-2.5 rounded-2xl blu-pill text-xs font-bold">Чат с ботом</button>
@@ -2036,7 +2046,7 @@
         });
 
         if (filtered.length === 0) {
-          el.radarGridContainer.innerHTML = `<div class="col-span-2 py-10 text-center text-xs text-slate-400">Других реальных участников по выбранным параметрам пока нет</div>`;
+          el.radarGridContainer.innerHTML = `<div class="col-span-2 py-10 text-center text-xs text-slate-400">Других реальных участников по выбранным параметрам пока нет (в базе users: ${lastDbTotalUsers})</div>`;
           return;
         }
 
@@ -2047,7 +2057,7 @@
             ${p.online && !state.privacy.hideOnline ? `<span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-emerald-400"></span>` : ''}
             <div class="relative z-10 p-2.5">
               <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}${state.privacy.hideAge ? '' : `, ${p.age}`}</div>
-              <div class="text-[10px] text-sky-300 truncate">${escapeHtml(formatDistanceText(p.distance))} • ${escapeHtml(p.role)}</div>
+              <div class="text-[10px] text-sky-300 truncate">${escapeHtml(formatDistanceText(p))} • ${escapeHtml(p.role)}</div>
             </div>
           </div>
         `).join('');
@@ -3262,6 +3272,7 @@
         const tg = window.Telegram && window.Telegram.WebApp;
         const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
         const refLink = `https://t.me/LoveStudioMD_bot?start=ref_${encodeURIComponent(getMyUid())}`;
+        const dbErr = window.LoveStudioDB && window.LoveStudioDB.getLastError ? window.LoveStudioDB.getLastError() : '';
 
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
@@ -3271,8 +3282,10 @@
           <div class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/20 text-xs space-y-1">
             <div class="font-bold text-sky-300">Среда: ${tg ? 'Telegram WebApp' : 'Браузер'}</div>
             <div class="text-slate-300">ID участника: ${escapeHtml(getMyUid())}</div>
+            <div class="text-slate-300">Записей в Firebase users: ${lastDbTotalUsers} (других: ${realCandidates.length})</div>
             <div class="text-slate-300">Профиль: ${escapeHtml(tgUser ? `${tgUser.first_name || ''} (@${tgUser.username || 'tg'})` : `${state.userProfile.name}, ${state.userProfile.age}`)}</div>
             <div class="text-amber-300 font-bold">Баланс звёзд: ⭐ ${state.starsBalance}</div>
+            ${dbErr ? `<div class="text-rose-300 break-words">Ошибка БД: ${escapeHtml(dbErr)}</div>` : ''}
           </div>
           <button id="btn-copy-ref-link" type="button" class="w-full py-2.5 px-3.5 rounded-2xl blu-pill text-xs font-bold flex items-center justify-between">
             <span class="truncate mr-2">${escapeHtml(refLink)}</span>
@@ -3856,7 +3869,7 @@
 
       if (window.LoveStudioDB && window.LoveStudioDB.ready) {
         window.LoveStudioDB.init(state).then(async (remoteUser) => {
-          if (remoteUser && remoteUser.profile) {
+          if (remoteUser && remoteUser.profile && !localStorage.getItem(STORAGE_KEY)) {
             state.userProfile = { ...state.userProfile, ...remoteUser.profile };
             if (typeof remoteUser.starsBalance === 'number') state.starsBalance = remoteUser.starsBalance;
             if (remoteUser.filters) state.filters = { ...state.filters, ...remoteUser.filters };
