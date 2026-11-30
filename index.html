@@ -600,7 +600,6 @@
 
       <!-- ВКЛАДКА 4: ПРОФИЛЬ -->
       <section id="tab-profile" class="hidden flex-1 overflow-y-auto custom-scroll px-4 pt-3 pb-5">
-        <!-- Аккуратная шапка профиля с кнопкой «•••» -->
         <div class="flex items-center justify-between mb-2.5">
           <button
             id="btn-profile-back"
@@ -630,7 +629,6 @@
           </div>
         </div>
 
-        <!-- Карточка пользователя -->
         <div class="bg-[#0b132b]/90 border border-sky-400/20 rounded-3xl p-4">
           <div class="flex items-center gap-3.5">
             <div class="relative w-20 h-20 shrink-0">
@@ -686,7 +684,6 @@
           </div>
         </div>
 
-        <!-- Быстрые действия и буст -->
         <div id="profile-quick-actions-block" class="grid grid-cols-4 gap-2 mt-3">
           <button
             id="btn-open-edit-profile"
@@ -725,7 +722,6 @@
           </button>
         </div>
 
-        <!-- 3 подвкладки внутри Профиля -->
         <div class="grid grid-cols-3 gap-1.5 mt-3 p-1 rounded-2xl bg-[#060b1d] border border-white/[0.07]">
           <button
             type="button"
@@ -750,7 +746,6 @@
           </button>
         </div>
 
-        <!-- ПОДВКЛАДКА ПРОФИЛЯ 1: АНКЕТА И ФОТО -->
         <div id="profile-subtab-dossier" class="mt-3 space-y-3">
           <div id="profile-gallery-block" class="bg-[#0b132b]/90 border border-sky-400/15 rounded-2xl p-3 space-y-2.5">
             <div class="flex items-center justify-between">
@@ -790,7 +785,6 @@
           </div>
         </div>
 
-        <!-- ПОДВКЛАДКА ПРОФИЛЯ 2: АКТИВНОСТЬ -->
         <div id="profile-subtab-activity" class="hidden mt-3 space-y-3">
           <div id="profile-activity-lists-block" class="divide-y divide-white/[0.06] bg-[#0b132b]/90 border border-sky-400/15 rounded-2xl px-3.5">
             <button
@@ -860,7 +854,6 @@
           </button>
         </div>
 
-        <!-- ПОДВКЛАДКА ПРОФИЛЯ 3: ПРИВАТНОСТЬ -->
         <div id="profile-subtab-privacy" class="hidden mt-3 space-y-3">
           <div id="profile-privacy-toggles-block" class="bg-[#0b132b]/90 border border-sky-400/15 rounded-2xl p-3 space-y-2 text-xs">
             <div class="text-xs font-bold text-sky-200 mb-1">🛡️ Видимость и приватность</div>
@@ -970,7 +963,7 @@
       </nav>
     </div>
 
-    <!-- ЭКРАН 6 (МОДАЛЬНЫЙ): ФИЛЬТРЫ -->
+    <!-- ЭКРАН ФИЛЬТРОВ -->
     <div id="screen-filters" class="hidden absolute inset-0 z-40 screen-surface flex-col justify-between p-5 modal-pop">
       <div>
         <div class="flex items-center justify-between mb-6">
@@ -1017,13 +1010,18 @@
         <div class="mb-6">
           <div class="text-sm font-bold text-white mb-2.5">Роль</div>
           <div id="filters-role-group" class="grid grid-cols-3 gap-2.5">
-            <button type="button" data-role="Актив" class="role-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition blu-active-pill">
+            <button type="button" data-role="Все" class="role-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition blu-active-pill">
+              Все
+            </button>
+            <button type="button" data-role="Актив" class="role-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition blu-pill hover:border-sky-400/50">
               Актив
             </button>
             <button type="button" data-role="Пассив" class="role-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition blu-pill hover:border-sky-400/50">
               Пассив
             </button>
-            <button type="button" data-role="Универсал" class="role-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition blu-pill hover:border-sky-400/50">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 mt-2">
+            <button type="button" data-role="Универсал" class="role-filter-btn py-2 px-3 rounded-xl text-xs font-bold border transition blu-pill hover:border-sky-400/50">
               Универсал
             </button>
           </div>
@@ -1031,8 +1029,11 @@
 
         <div>
           <div class="text-sm font-bold text-white mb-2.5">Цель</div>
-          <div id="filters-goal-group" class="grid grid-cols-3 gap-2.5">
-            <button type="button" data-goal="Общение" class="goal-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition blu-active-pill">
+          <div id="filters-goal-group" class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-goal="Все" class="goal-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition blu-active-pill">
+              Все цели
+            </button>
+            <button type="button" data-goal="Общение" class="goal-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition blu-pill hover:border-sky-400/50">
               Общение
             </button>
             <button type="button" data-goal="Встречи" class="goal-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition blu-pill hover:border-sky-400/50">
@@ -1055,7 +1056,7 @@
       </button>
     </div>
 
-    <!-- ЭКРАН 4 (МОДАЛЬНЫЙ): СОВПАДЕНИЯ -->
+    <!-- ЭКРАН СОВПАДЕНИЙ -->
     <div id="screen-match" class="hidden absolute inset-0 z-50 screen-surface flex-col justify-between p-6 text-center modal-pop">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-1.5">
@@ -1312,7 +1313,7 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'lovestudio_miniapp_state_v1';
+      const STORAGE_KEY = 'lovestudio_miniapp_state_v2';
 
       const INTEREST_OPTIONS = [
         'Спорт', 'Путешествия', 'Кино', 'Музыка', 'Кофе', 'Фото', 'Техно', 'Арт'
@@ -1527,7 +1528,7 @@
       }
 
       function getPortraitDataUrl(seed, name = 'BLU', customUrl = '') {
-        if (customUrl && customUrl.startsWith('data:image/')) {
+        if (customUrl && (customUrl.startsWith('data:image/') || customUrl.startsWith('http'))) {
           return customUrl;
         }
         const key = `${seed || name}`;
@@ -1761,8 +1762,8 @@
             minAge: 18,
             maxAge: 35,
             maxDistance: 50,
-            role: 'Актив',
-            goal: 'Общение'
+            role: 'Все',
+            goal: 'Все'
           },
           userProfile: {
             name: 'Александр',
@@ -2195,17 +2196,20 @@
 
       function syncLocationLabel() {
         const loc = LOCATION_PRESETS[state.locationPresetIdx % LOCATION_PRESETS.length];
-        el.discoverLocationLabel.textContent = `${loc.city} • ${loc.radius} км`;
+        el.discoverLocationLabel.textContent = `${loc.city} • ${state.filters.maxDistance || loc.radius} км`;
       }
 
       function getFilteredCandidates() {
         const swiped = new Set(state.swipedIds);
         const hidden = new Set(state.hiddenIds);
         const blocked = new Set(state.blockedIds);
+        const f = state.filters;
         return CANDIDATES.filter((c) => {
           if (swiped.has(c.id) || hidden.has(c.id) || blocked.has(c.id)) return false;
-          if (c.age < state.filters.minAge || c.age > state.filters.maxAge) return false;
-          if (c.distance > state.filters.maxDistance) return false;
+          if (c.age < f.minAge || c.age > f.maxAge) return false;
+          if (c.distance > f.maxDistance) return false;
+          if (f.role && f.role !== 'Все' && c.role !== f.role && c.secondaryRole !== f.role) return false;
+          if (f.goal && f.goal !== 'Все' && c.goal !== f.goal) return false;
           return true;
         });
       }
@@ -2224,19 +2228,32 @@
               <div class="w-14 h-14 rounded-2xl bg-blue-600/20 border border-sky-400/30 flex items-center justify-center text-2xl mb-3">
                 💙
               </div>
-              <h3 class="text-base font-bold text-white">Анкеты поблизости закончились</h3>
-              <p class="text-xs text-slate-400 mt-1.5 max-w-[240px]">
-                Обновите ленту или откройте «Радар» для поиска рядом.
+              <h3 class="text-base font-bold text-white">Анкеты по фильтрам закончились</h3>
+              <p class="text-xs text-slate-400 mt-1.5 max-w-[250px]">
+                Сбросьте фильтры, обновите ленту или откройте «Радар» для поиска рядом.
               </p>
-              <button
-                id="btn-reset-deck-inline"
-                type="button"
-                class="mt-4 px-5 py-2.5 rounded-2xl blu-gradient-btn text-white text-xs font-bold shadow-bluCta"
-              >
-                Обновить ленту
-              </button>
+              <div class="flex items-center gap-2 mt-4">
+                <button
+                  id="btn-reset-filters-inline"
+                  type="button"
+                  class="px-4 py-2.5 rounded-2xl blu-pill text-xs font-bold"
+                >
+                  Сбросить фильтры
+                </button>
+                <button
+                  id="btn-reset-deck-inline"
+                  type="button"
+                  class="px-4 py-2.5 rounded-2xl blu-gradient-btn text-white text-xs font-bold shadow-bluCta"
+                >
+                  Обновить ленту
+                </button>
+              </div>
             </div>
           `;
+          document.getElementById('btn-reset-filters-inline')?.addEventListener('click', () => {
+            resetFiltersState();
+            showToast('Фильтры сброшены');
+          });
           document.getElementById('btn-reset-deck-inline')?.addEventListener('click', () => {
             state.swipedIds = [];
             state.swipeHistory = [];
@@ -2325,7 +2342,7 @@
 
                 <div class="flex items-center gap-1.5 text-xs text-slate-300 mt-1">
                   <span class="text-sky-400 text-[11px]">◈</span>
-                  <span>${escapeHtml(person.role)} • ${escapeHtml(person.secondaryRole)}</span>
+                  <span>${escapeHtml(person.role)} • ${escapeHtml(person.goal)}</span>
                 </div>
               </div>
 
@@ -2389,7 +2406,7 @@
           startY = e.clientY;
           dx = 0;
           dy = 0;
-          card.setPointerCapture(e.pointerId);
+          try { card.setPointerCapture(e.pointerId); } catch (_) {}
         });
 
         card.addEventListener('pointermove', (e) => {
@@ -2454,15 +2471,17 @@
         document.getElementById('btn-send-context-like')?.addEventListener('click', () => {
           const msg = (document.getElementById('context-like-msg')?.value || '').trim();
           closeSublistModal();
-          ensureChatExists(person);
+          ensureChatExists(person, false);
           const chatObj = state.chats.find((c) => c.userId === person.id);
           if (chatObj && msg) {
             chatObj.messages.push({ id: 'ctx-' + Date.now(), sender: 'me', text: msg, time: nowHHMM(), read: false, reaction: '' });
             chatObj.lastTime = nowHHMM();
           }
           if (!state.swipedIds.includes(person.id)) state.swipedIds.push(person.id);
+          state.swipeHistory.push({ id: person.id, type: 'like' });
           saveState();
           renderDiscoverStack();
+          updateUnreadBadge();
           showToast(`Лайк и сообщение отправлены для ${person.name}`);
         });
       }
@@ -2516,7 +2535,7 @@
         }
 
         if (noteText) {
-          ensureChatExists(person);
+          ensureChatExists(person, false);
           const chatObj = state.chats.find((c) => c.userId === person.id);
           if (chatObj) {
             chatObj.messages.push({ id: 'note-' + Date.now(), sender: 'me', text: `⭐ Заметка: ${noteText}`, time: nowHHMM(), read: false, reaction: '' });
@@ -2622,9 +2641,10 @@
       function openMatchScreen(person, noteText = '') {
         state.latestMatchId = person.id;
         state.latestMatchNote = noteText || '';
-        ensureChatExists(person);
+        ensureChatExists(person, true);
         saveState();
         updateProfileCounters();
+        updateUnreadBadge();
 
         const slots = ensurePhotoSlots();
         el.matchCircleLeft.innerHTML = renderPortraitImg(
@@ -2637,7 +2657,7 @@
           person.avatarSeed,
           person.name
         );
-        el.matchSubtitleText.textContent = 'Теперь вы можете начать общение';
+        el.matchSubtitleText.textContent = `Вы и ${person.name} понравились друг другу`;
 
         if (noteText) {
           el.matchNotePreview.textContent = `⭐ Заметка: ${noteText}`;
@@ -2655,17 +2675,18 @@
         el.screenMatch.classList.remove('flex');
       }
 
-      function ensureChatExists(person) {
+      function ensureChatExists(person, addGreetingIfNew = true) {
         const exists = state.chats.some((c) => c.userId === person.id);
         if (!exists) {
+          const initialMsgs = addGreetingIfNew && person.greeting
+            ? [{ id: 'init-' + Date.now(), sender: 'them', text: person.greeting, time: nowHHMM(), read: false, reaction: '' }]
+            : [];
           state.chats.unshift({
             userId: person.id,
             lastTime: nowHHMM(),
-            unread: 1,
+            unread: initialMsgs.length,
             draft: '',
-            messages: [
-              { id: 'init-' + Date.now(), sender: 'them', text: person.greeting, time: nowHHMM(), read: false, reaction: '' }
-            ]
+            messages: initialMsgs
           });
         }
       }
@@ -2729,7 +2750,7 @@
         const person = getCandidateById(userId);
         let chatObj = state.chats.find((c) => c.userId === userId);
         if (!chatObj) {
-          ensureChatExists(person);
+          ensureChatExists(person, false);
           chatObj = state.chats.find((c) => c.userId === userId);
         }
         chatObj.unread = 0;
@@ -3041,8 +3062,9 @@
         el.favoritesGridContainer.querySelectorAll('[data-fav-chat]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const person = getCandidateById(btn.dataset.favChat);
-            ensureChatExists(person);
+            ensureChatExists(person, false);
             saveState();
+            switchTab('chats');
             openChatThread(person.id);
           });
         });
@@ -3496,7 +3518,7 @@
 
           <div class="flex flex-wrap gap-1.5">
             <span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">✨ ${escapeHtml(p.vibe || 'В сети')}</span>
-            <span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">${escapeHtml(p.role)} • ${escapeHtml(p.secondaryRole)}</span>
+            <span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">${escapeHtml(p.role)} • ${escapeHtml(p.goal)}</span>
             <span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">${escapeHtml(p.height)}</span>
             <span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">${escapeHtml(p.weight)}</span>
           </div>
@@ -3905,6 +3927,9 @@
         });
         document.getElementById('btn-copy-ref-link')?.addEventListener('click', () => {
           try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(refLink).catch(() => {});
+            }
             const ta = document.createElement('textarea');
             ta.value = refLink;
             document.body.appendChild(ta);
@@ -3981,8 +4006,8 @@
         el.filtersAgeMin.value = String(state.filters.minAge);
         el.filtersAgeMax.value = String(state.filters.maxAge);
         el.filtersDistanceSlider.value = String(state.filters.maxDistance);
-        draftRole = state.filters.role;
-        draftGoal = state.filters.goal;
+        draftRole = state.filters.role || 'Все';
+        draftGoal = state.filters.goal || 'Все';
         syncFiltersUI();
 
         el.screenFilters.classList.remove('hidden');
@@ -4013,9 +4038,9 @@
         const distPct = ((distV - 2) / (100 - 2)) * 100;
         el.filtersDistanceSlider.style.background = `linear-gradient(90deg, #2563eb 0%, #38bdf8 ${distPct}%, rgba(148,163,184,0.24) ${distPct}%, rgba(148,163,184,0.24) 100%)`;
 
-        el.filtersRoleGroup.querySelectorAll('.role-filter-btn').forEach((btn) => {
+        el.screenFilters.querySelectorAll('.role-filter-btn').forEach((btn) => {
           const active = btn.dataset.role === draftRole;
-          btn.className = `role-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
+          btn.className = `role-filter-btn py-2 px-3 rounded-xl text-xs font-bold border transition ${
             active ? 'blu-active-pill' : 'blu-pill hover:border-sky-400/50'
           }`;
         });
@@ -4028,13 +4053,26 @@
         });
       }
 
+      function resetFiltersState() {
+        state.filters = { minAge: 18, maxAge: 35, maxDistance: 50, role: 'Все', goal: 'Все' };
+        draftRole = 'Все';
+        draftGoal = 'Все';
+        el.filtersAgeMin.value = '18';
+        el.filtersAgeMax.value = '35';
+        el.filtersDistanceSlider.value = '50';
+        saveState();
+        syncFiltersUI();
+        updateFilterDot();
+        renderDiscoverStack();
+      }
+
       function updateFilterDot() {
         const custom =
           state.filters.minAge !== 18 ||
           state.filters.maxAge !== 35 ||
           state.filters.maxDistance !== 50 ||
-          state.filters.role !== 'Актив' ||
-          state.filters.goal !== 'Общение';
+          (state.filters.role && state.filters.role !== 'Все') ||
+          (state.filters.goal && state.filters.goal !== 'Все');
         el.filterActiveDot.classList.toggle('hidden', !custom);
       }
 
@@ -4371,7 +4409,7 @@
             return;
           }
           openSublistModal('Мои гости', 'Недавно смотрели ваш профиль', CANDIDATES.slice(0, 4), 'Написать', (p) => {
-            ensureChatExists(p);
+            ensureChatExists(p, false);
             saveState();
             switchTab('chats');
             openChatThread(p.id);
@@ -4391,7 +4429,7 @@
         el.filtersAgeMax.addEventListener('input', syncFiltersUI);
         el.filtersDistanceSlider.addEventListener('input', syncFiltersUI);
 
-        el.filtersRoleGroup.querySelectorAll('.role-filter-btn').forEach((btn) => {
+        el.screenFilters.querySelectorAll('.role-filter-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             draftRole = btn.dataset.role;
             syncFiltersUI();
@@ -4406,16 +4444,7 @@
         });
 
         el.btnFiltersReset.addEventListener('click', () => {
-          state.filters = { minAge: 18, maxAge: 35, maxDistance: 50, role: 'Актив', goal: 'Общение' };
-          draftRole = 'Актив';
-          draftGoal = 'Общение';
-          el.filtersAgeMin.value = '18';
-          el.filtersAgeMax.value = '35';
-          el.filtersDistanceSlider.value = '50';
-          saveState();
-          syncFiltersUI();
-          updateFilterDot();
-          renderDiscoverStack();
+          resetFiltersState();
           showToast('Фильтры сброшены');
         });
 
