@@ -62,7 +62,7 @@
           </svg>
         </button>
         <h1 class="text-2xl font-extrabold text-white tracking-tight">LoveStudio</h1>
-        <p class="text-xs text-slate-300 mt-1.5 max-w-[260px]">Знакомства, радар рядом, совпадения и живое общение</p>
+        <p class="text-xs text-slate-300 mt-1.5 max-w-[260px]">Реальные участники приложения и чата</p>
       </div>
       <button id="splash-enter-btn" type="button" class="w-full py-3.5 rounded-2xl blu-gradient-btn text-white text-sm font-bold shadow-bluCta hover:brightness-110 active:scale-[0.99] transition">
         Войти в приложение
@@ -111,6 +111,9 @@
           </div>
 
           <div class="flex items-center gap-1.5">
+            <button id="btn-sync-realtime" type="button" class="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 text-xs font-bold" title="Обновить список реальных участников">
+              ↻ <span id="live-members-count">0</span>
+            </button>
             <button id="btn-open-stars-shop" type="button" class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-200 text-xs font-bold">
               ⭐ <span id="header-stars-count">45</span>
             </button>
@@ -131,12 +134,12 @@
 
           <div class="flex items-center gap-1 p-0.5 rounded-full bg-[#060b1d] border border-white/[0.08] shrink-0">
             <button id="btn-mode-swipe" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-bold blu-active-pill">Свайпы</button>
-            <button id="btn-mode-radar" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-300 hover:text-white">Радар</button>
+            <button id="btn-mode-radar" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-300 hover:text-white">Участники</button>
           </div>
         </div>
 
         <div id="active-boost-bar" class="hidden items-center justify-between px-3 py-1.5 mb-2 rounded-2xl bg-purple-950/75 border border-purple-400/35 text-[11px] text-purple-100 shrink-0">
-          <span id="boost-stats-text" class="font-semibold truncate">+18 просмотров • +5 лайков</span>
+          <span id="boost-stats-text" class="font-semibold truncate">Буст активен</span>
           <span id="boost-timer-text" class="font-mono font-bold text-purple-300 ml-2">15:00</span>
         </div>
 
@@ -146,10 +149,10 @@
           <div class="space-y-1.5 shrink-0">
             <input id="radar-search-input" type="text" placeholder="Поиск по имени или интересу..." class="w-full px-3 py-2 rounded-2xl bg-[#0d1633] border border-sky-400/25 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              <button type="button" data-radar-radius="1" class="radar-radius-btn px-2.5 py-1 rounded-full text-[11px] font-bold blu-pill shrink-0">1 км</button>
-              <button type="button" data-radar-radius="3" class="radar-radius-btn px-2.5 py-1 rounded-full text-[11px] font-bold blu-pill shrink-0">3 км</button>
-              <button type="button" data-radar-radius="10" class="radar-radius-btn px-2.5 py-1 rounded-full text-[11px] font-bold blu-active-pill shrink-0">10 км</button>
-              <button type="button" data-radar-radius="50" class="radar-radius-btn px-2.5 py-1 rounded-full text-[11px] font-bold blu-pill shrink-0">50 км</button>
+              <button type="button" data-radar-radius="5" class="radar-radius-btn px-2.5 py-1 rounded-full text-[11px] font-bold blu-pill shrink-0">5 км</button>
+              <button type="button" data-radar-radius="15" class="radar-radius-btn px-2.5 py-1 rounded-full text-[11px] font-bold blu-pill shrink-0">15 км</button>
+              <button type="button" data-radar-radius="50" class="radar-radius-btn px-2.5 py-1 rounded-full text-[11px] font-bold blu-active-pill shrink-0">50 км</button>
+              <button type="button" data-radar-radius="999" class="radar-radius-btn px-2.5 py-1 rounded-full text-[11px] font-bold blu-pill shrink-0">Все</button>
               <button id="btn-radar-online" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-bold blu-pill shrink-0">Онлайн</button>
               <button id="btn-radar-tonight" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-bold blu-pill shrink-0">Готов к встрече</button>
             </div>
@@ -217,7 +220,7 @@
         <div class="flex items-center justify-between mb-3 shrink-0">
           <div>
             <h1 class="text-xl font-extrabold text-white tracking-tight">Избранное</h1>
-            <p class="text-xs text-slate-400">Сохранённые анкеты и взаимные симпатии</p>
+            <p class="text-xs text-slate-400">Сохранённые реальные анкеты</p>
           </div>
           <span id="favorites-count-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-600/25 text-sky-300 border border-sky-400/30">0</span>
         </div>
@@ -233,7 +236,7 @@
             </svg>
           </button>
           <div class="flex items-center gap-1.5">
-            <span id="profile-streak-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 border border-amber-400/30 text-amber-200">🔥 5 дн. • Ур. 3</span>
+            <span id="profile-streak-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 border border-amber-400/30 text-amber-200">🔥 1 дн. • Ур. 1</span>
             <button id="btn-profile-more-menu" type="button" class="w-9 h-9 rounded-xl bg-[#0d1633] border border-sky-400/25 text-sky-200 hover:border-sky-400/60 hover:text-white active:scale-95 transition flex items-center justify-center text-sm font-black tracking-tighter" title="Меню и выбор функций профиля" aria-label="Меню и выбор функций профиля">•••</button>
           </div>
         </div>
@@ -249,12 +252,12 @@
 
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
-                <h2 id="profile-name-age" class="text-lg font-extrabold text-white tracking-tight truncate">Александр, 24</h2>
-                <span id="profile-verified-badge" class="w-5 h-5 rounded-full bg-blue-500 text-white inline-flex items-center justify-center text-[11px] font-bold shrink-0">✓</span>
+                <h2 id="profile-name-age" class="text-lg font-extrabold text-white tracking-tight truncate">Участник</h2>
+                <span id="profile-verified-badge" class="hidden w-5 h-5 rounded-full bg-blue-500 text-white items-center justify-center text-[11px] font-bold shrink-0">✓</span>
               </div>
               <p id="profile-location-line" class="text-xs text-slate-300 mt-0.5 flex items-center gap-1 truncate">
                 <span class="text-sky-400">📍</span>
-                <span>Тирасполь • 2 км от вас</span>
+                <span>Тирасполь</span>
               </p>
               <div id="profile-vibe-block" class="mt-2">
                 <button id="btn-edit-vibe-status" type="button" class="max-w-full inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-blue-600/20 border border-sky-400/35 text-sky-200 hover:bg-blue-600/35 transition truncate" title="Изменить статус на сегодня">
@@ -267,11 +270,11 @@
 
           <div id="profile-completion-block" class="mt-3.5 pt-3 border-t border-white/[0.06]">
             <div class="flex items-center justify-between text-[11px] mb-1.5">
-              <span class="font-semibold text-slate-300">Заполненность анкеты: <span id="profile-completion-pct" class="text-cyan-300 font-extrabold">90%</span></span>
+              <span class="font-semibold text-slate-300">Заполненность анкеты: <span id="profile-completion-pct" class="text-cyan-300 font-extrabold">50%</span></span>
               <button id="btn-profile-tip-action" type="button" class="text-sky-400 hover:text-sky-300 font-semibold"></button>
             </div>
             <div class="w-full h-2 rounded-full bg-[#060b1d] overflow-hidden border border-white/[0.06]">
-              <div id="profile-completion-bar" class="h-full rounded-full blu-gradient-btn transition-all duration-300" style="width: 90%"></div>
+              <div id="profile-completion-bar" class="h-full rounded-full blu-gradient-btn transition-all duration-300" style="width: 50%"></div>
             </div>
           </div>
         </div>
@@ -287,7 +290,7 @@
           </button>
           <button id="btn-profile-verify" type="button" class="py-2.5 px-2 rounded-2xl bg-[#0d1633] border border-sky-400/25 text-sky-100 hover:border-sky-400/55 active:scale-95 transition flex flex-col items-center justify-center gap-1">
             <span class="text-sm">🎥</span>
-            <span id="tile-verify-label" class="text-[11px] font-bold leading-tight">Селфи ✓</span>
+            <span id="tile-verify-label" class="text-[11px] font-bold leading-tight">Селфи</span>
           </button>
           <button id="btn-profile-preview-card" type="button" class="py-2.5 px-2 rounded-2xl bg-[#0d1633] border border-sky-400/25 text-sky-100 hover:border-sky-400/55 active:scale-95 transition flex flex-col items-center justify-center gap-1">
             <span class="text-sm">👁</span>
@@ -320,7 +323,7 @@
               <button id="btn-inline-edit-profile" type="button" class="text-[11px] font-semibold text-sky-400 hover:text-sky-300">Редактировать</button>
             </div>
             <div id="profile-tags-row" class="flex flex-wrap gap-1.5"></div>
-            <p id="profile-bio-text" class="text-xs text-slate-200/90 leading-relaxed pt-0.5">Ищу интересных людей для общения, встреч и чего-то большего 😉</p>
+            <p id="profile-bio-text" class="text-xs text-slate-200/90 leading-relaxed pt-0.5"></p>
           </div>
 
           <div id="profile-prompts-block" class="bg-[#0b132b]/90 border border-sky-400/15 rounded-2xl p-3 space-y-2">
@@ -337,10 +340,10 @@
             <button id="menu-item-guests" type="button" class="w-full py-3.5 flex items-center justify-between text-left hover:bg-white/[0.03] transition">
               <div class="flex items-center gap-3">
                 <span class="text-sky-400 text-base">👁</span>
-                <span class="text-sm font-medium text-slate-100">Мои гости</span>
+                <span class="text-sm font-medium text-slate-100">Реальные гости</span>
               </div>
               <div class="flex items-center gap-2">
-                <span id="badge-guests" class="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white">7</span>
+                <span id="badge-guests" class="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white">0</span>
                 <span class="text-slate-400 text-base">›</span>
               </div>
             </button>
@@ -350,7 +353,7 @@
                 <span class="text-sm font-medium text-slate-100">Кто меня лайкнул</span>
               </div>
               <div class="flex items-center gap-2">
-                <span id="badge-likers" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white">12</span>
+                <span id="badge-likers" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white">0</span>
                 <span class="text-slate-400 text-base">›</span>
               </div>
             </button>
@@ -360,7 +363,7 @@
                 <span class="text-sm font-medium text-slate-100">Мои совпадения</span>
               </div>
               <div class="flex items-center gap-2">
-                <span id="badge-matches-count" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white">3</span>
+                <span id="badge-matches-count" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white">0</span>
                 <span class="text-slate-400 text-base">›</span>
               </div>
             </button>
@@ -368,16 +371,16 @@
 
           <div id="profile-badges-block" class="bg-[#0b132b]/90 border border-sky-400/15 rounded-2xl p-3.5 space-y-2">
             <div class="flex items-center justify-between">
-              <span id="profile-level-title" class="text-xs font-bold text-white">🔥 Стрик: 5 дн. • Ур. 3</span>
-              <span id="profile-badges-count" class="text-[11px] font-semibold text-purple-300">2/4 бейджа</span>
+              <span id="profile-level-title" class="text-xs font-bold text-white">🔥 Стрик: 1 дн. • Ур. 1</span>
+              <span id="profile-badges-count" class="text-[11px] font-semibold text-purple-300">0/4 бейджа</span>
             </div>
             <div id="profile-badges-row" class="flex flex-wrap gap-1.5"></div>
           </div>
 
           <button id="btn-open-telegram-hub" type="button" class="w-full p-3.5 rounded-2xl bg-[#0b132b]/90 border border-sky-400/20 flex items-center justify-between text-left hover:border-sky-400/45 transition">
             <div>
-              <div class="text-xs font-bold text-white">⭐ Telegram Mini App, Звёзды и Рефералы</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Баланс звёзд, бонусы за приглашение и бусты</div>
+              <div class="text-xs font-bold text-white">⭐ Telegram Mini App, Звёзды и Чат</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Баланс звёзд, приглашение в чат и бусты</div>
             </div>
             <span class="text-slate-400 text-base">›</span>
           </button>
@@ -471,20 +474,20 @@
 
         <div class="mb-6">
           <div class="text-sm font-bold text-white">Возраст</div>
-          <div id="filters-age-display" class="text-sm font-medium text-sky-300 mt-0.5 mb-2">18 – 35 лет</div>
+          <div id="filters-age-display" class="text-sm font-medium text-sky-300 mt-0.5 mb-2">18 – 50 лет</div>
           <div class="range-wrap">
             <div class="range-track-base">
               <div id="filters-age-range-bar" class="range-track-active"></div>
             </div>
-            <input id="filters-age-min" type="range" min="18" max="50" value="18" class="dual-range-input" />
-            <input id="filters-age-max" type="range" min="18" max="50" value="35" class="dual-range-input" />
+            <input id="filters-age-min" type="range" min="18" max="60" value="18" class="dual-range-input" />
+            <input id="filters-age-max" type="range" min="18" max="60" value="50" class="dual-range-input" />
           </div>
         </div>
 
         <div class="mb-6">
           <div class="text-sm font-bold text-white">Расстояние</div>
           <div id="filters-distance-display" class="text-sm font-medium text-sky-300 mt-0.5 mb-3">до 50 км</div>
-          <input id="filters-distance-slider" type="range" min="2" max="100" value="50" class="single-blu-slider" />
+          <input id="filters-distance-slider" type="range" min="2" max="150" value="50" class="single-blu-slider" />
         </div>
 
         <div class="mb-6">
@@ -660,7 +663,7 @@
           </button>
           <div id="thread-peer-avatar" class="w-10 h-10 rounded-full overflow-hidden border border-sky-400/30 shrink-0"></div>
           <div class="min-w-0">
-            <div id="thread-peer-name" class="text-sm font-bold text-white truncate">Игорь 💙</div>
+            <div id="thread-peer-name" class="text-sm font-bold text-white truncate">Участник</div>
             <div id="thread-peer-status" class="text-[11px] text-sky-300 truncate">В сети</div>
           </div>
         </div>
@@ -724,10 +727,10 @@
         } catch (_) {}
         let guestId = '';
         try {
-          guestId = localStorage.getItem('lovestudio_guest_uid') || '';
+          guestId = localStorage.getItem('lovestudio_real_uid') || '';
           if (!guestId) {
             guestId = `web_${Math.random().toString(36).slice(2, 10)}`;
-            localStorage.setItem('lovestudio_guest_uid', guestId);
+            localStorage.setItem('lovestudio_real_uid', guestId);
           }
         } catch (_) {
           guestId = 'web_anon';
@@ -740,6 +743,7 @@
       }
 
       window.LoveStudioDB = {
+        db,
         userId: resolveUserId(),
         ready: Boolean(db),
 
@@ -756,12 +760,15 @@
               id: this.userId,
               telegramId: tgUser && tgUser.id ? tgUser.id : null,
               username: tgUser && tgUser.username ? tgUser.username : '',
+              inAdminChat: true,
               profile: {
                 name: state.userProfile.name,
                 age: state.userProfile.age,
                 city: state.userProfile.city,
                 role: state.userProfile.role,
                 goal: state.userProfile.goal,
+                height: state.userProfile.height,
+                weight: state.userProfile.weight,
                 bio: state.userProfile.bio,
                 vibe: state.userProfile.vibe,
                 interests: state.userProfile.interests || [],
@@ -786,13 +793,20 @@
           if (!db) return;
           try {
             const uid = this.userId || resolveUserId();
+            const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
             await db.ref(`users/${uid}`).update({
+              id: uid,
+              telegramId: tgUser && tgUser.id ? tgUser.id : null,
+              username: tgUser && tgUser.username ? tgUser.username : '',
+              inAdminChat: true,
               profile: {
                 name: state.userProfile.name,
                 age: state.userProfile.age,
                 city: state.userProfile.city,
                 role: state.userProfile.role,
                 goal: state.userProfile.goal,
+                height: state.userProfile.height,
+                weight: state.userProfile.weight,
                 bio: state.userProfile.bio,
                 vibe: state.userProfile.vibe,
                 interests: state.userProfile.interests || [],
@@ -838,6 +852,48 @@
           } catch (err) {
             console.warn('[LoveStudioDB.syncMessage] Ошибка:', err);
           }
+        },
+
+        async fetchRealUsersAndSwipes() {
+          if (!db) return { users: [], swipesByUser: {} };
+          try {
+            const [usersSnap, swipesSnap] = await Promise.all([
+              db.ref('users').get(),
+              db.ref('swipes').get()
+            ]);
+            const usersRaw = usersSnap.exists() ? usersSnap.val() : {};
+            const swipesRaw = swipesSnap.exists() ? swipesSnap.val() : {};
+
+            const users = Object.entries(usersRaw || {}).map(([key, val]) => {
+              const p = (val && val.profile) || {};
+              return {
+                id: (val && val.id) || key,
+                telegramId: val && val.telegramId ? val.telegramId : null,
+                username: val && val.username ? val.username : '',
+                inAdminChat: val && val.inAdminChat === false ? false : true,
+                name: p.name || (val && val.username ? `@${val.username}` : 'Участник'),
+                age: Number(p.age) || 24,
+                verified: Boolean(p.verified),
+                lastSeen: Number(val && val.lastSeen) || 0,
+                city: p.city || 'Тирасполь',
+                role: p.role || 'Универсал',
+                secondaryRole: p.role || 'Универсал',
+                goal: p.goal || 'Общение',
+                height: p.height || '178 см',
+                weight: p.weight || '70 кг',
+                vibe: p.vibe || 'Открыт к новым знакомствам',
+                interests: Array.isArray(p.interests) ? p.interests : ['Общение'],
+                bio: p.bio || 'Реальный участник приложения и чата.',
+                avatarUrl: p.avatarUrl || '',
+                raw: val
+              };
+            });
+
+            return { users, swipesByUser: swipesRaw || {} };
+          } catch (err) {
+            console.warn('[LoveStudioDB.fetchRealUsersAndSwipes] Ошибка:', err);
+            return { users: [], swipesByUser: {} };
+          }
         }
       };
     })();
@@ -847,17 +903,16 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'lovestudio_miniapp_state_v2';
+      const STORAGE_KEY = 'lovestudio_real_only_state_v1';
 
       const INTEREST_OPTIONS = [
-        'Спорт', 'Путешествия', 'Кино', 'Музыка', 'Кофе', 'Фото', 'Техно', 'Арт'
+        'Спорт', 'Путешествия', 'Кино', 'Музыка', 'Кофе', 'Фото', 'Техно', 'Арт', 'Общение'
       ];
 
       const VIBE_PRESETS = [
         'Открыт к новым знакомствам',
         'Ищу компанию на кофе',
         'На чилле дома',
-        'В городе проездом',
         'Готов к спонтанной встрече'
       ];
 
@@ -868,187 +923,226 @@
         'Кофе с утра или ночная прогулка по городу?'
       ];
 
-      const LOCATION_PRESETS = [
-        { city: 'Тирасполь', radius: 5 },
-        { city: 'Тирасполь', radius: 15 },
-        { city: 'Бендеры', radius: 10 },
-        { city: 'Кишинёв', radius: 25 }
-      ];
-
       const PROFILE_FEATURES_CONFIG = [
         { key: 'vibeStatus', label: 'Статус на сегодня', desc: 'Бейдж настроения под именем' },
         { key: 'completionBar', label: 'Шкала заполненности', desc: 'Прогресс анкеты в процентах и советы' },
-        { key: 'quickActions', label: 'Быстрые действия и буст', desc: 'Кнопки «Анкета», «Буст», «Селфи ✓», «Превью»' },
+        { key: 'quickActions', label: 'Быстрые действия и буст', desc: 'Кнопки «Анкета», «Буст», «Селфи», «Превью»' },
         { key: 'photoGallery', label: 'Фото-галерея и приватный альбом', desc: 'Слоты фото, главное фото и приватность' },
         { key: 'paramsAndBio', label: 'Параметры, роль, цель и био', desc: 'Теги характеристик и описание о себе' },
         { key: 'prompts', label: 'Подсказки / промпты', desc: 'Ответы на вопросы в анкете' },
-        { key: 'activityLists', label: 'Гости, лайки и совпадения', desc: 'Списки «Мои гости», «Кто лайкнул», «Совпадения»' },
-        { key: 'badgesAndTg', label: 'Достижения и Telegram Звёзды', desc: 'Бейджи активности и хаб звёзд/рефералов' },
+        { key: 'activityLists', label: 'Гости, лайки и совпадения', desc: 'Реальные гости, лайкнувшие и совпадения' },
+        { key: 'badgesAndTg', label: 'Достижения и Telegram Звёзды', desc: 'Бейджи активности и хаб звёзд/чата' },
         { key: 'privacyAndSafety', label: 'Приватность и таймер встречи', desc: 'Невидимка, скрытие данных, таймер и ЧС' }
       ];
 
-      const CANDIDATES = [
-        {
-          id: 'u-alex',
-          name: 'Александр',
-          age: 24,
-          verified: true,
-          online: true,
-          readyTonight: true,
-          distance: 2,
-          city: 'Тирасполь',
-          role: 'Актив',
-          secondaryRole: 'Универсал',
-          goal: 'Общение',
-          height: '178 см',
-          weight: '68 кг',
-          vibe: 'Ищу компанию на кофе',
-          interests: ['Спорт', 'Путешествия', 'Кофе'],
-          prompts: [
-            { q: 'Мой идеальный вечер это...', a: 'Прогулка вдоль набережной и разговоры до ночи.' },
-            { q: 'Свободное время я трачу на...', a: 'Тренировки, новые кофейни и поездки.' }
-          ],
-          bio: 'Люблю ночной город, тренировки и живые разговоры за чашкой кофе.',
-          avatarSeed: 'alex-1',
-          extraSeeds: ['alex-2'],
-          privatePhotosCount: 2,
-          willMatch: true,
-          greeting: 'Привет! Рад взаимному лайку 😊 Как проходит вечер?'
-        },
-        {
-          id: 'u-igor',
-          name: 'Игорь',
-          age: 26,
-          verified: true,
-          online: true,
-          readyTonight: true,
-          distance: 3,
-          city: 'Тирасполь',
-          role: 'Универсал',
-          secondaryRole: 'Актив',
-          goal: 'Встречи',
-          height: '181 см',
-          weight: '74 кг',
-          vibe: 'Готов к спонтанной встрече',
-          interests: ['Спорт', 'Кофе', 'Кино'],
-          prompts: [
-            { q: 'Мой идеальный вечер это...', a: 'Кино на большом экране и десерт после.' },
-            { q: 'Главный красный флаг...', a: 'Неуважение к чужому времени.' }
-          ],
-          bio: 'За лёгкие встречи, прогулки у воды и классный плейлист в дороге.',
-          avatarSeed: 'igor-1',
-          extraSeeds: ['igor-2'],
-          privatePhotosCount: 2,
-          willMatch: true,
-          greeting: 'Отлично! Давай встретимся?'
-        },
-        {
-          id: 'u-maxim',
-          name: 'Максим',
-          age: 28,
-          verified: true,
-          online: false,
-          readyTonight: false,
-          distance: 4,
-          city: 'Тирасполь',
-          role: 'Актив',
-          secondaryRole: 'Универсал',
-          goal: 'Отношения',
-          height: '184 см',
-          weight: '79 кг',
-          vibe: 'Открыт к новым знакомствам',
-          interests: ['Путешествия', 'Спорт', 'Арт'],
-          prompts: [
-            { q: 'Мой идеальный вечер это...', a: 'Выставка, хороший ужин и спокойный разговор.' },
-            { q: 'Свободное время я трачу на...', a: 'Маршруты за город и съёмку.' }
-          ],
-          bio: 'Ценю искренность, чувство юмора и спонтанные поездки на выходные.',
-          avatarSeed: 'maxim-1',
-          extraSeeds: [],
-          privatePhotosCount: 1,
-          willMatch: true,
-          greeting: 'Привет! Отличный профиль, заглянул поздороваться.'
-        },
-        {
-          id: 'u-daniil',
-          name: 'Даниил',
-          age: 23,
-          verified: true,
-          online: true,
-          readyTonight: true,
-          distance: 2,
-          city: 'Тирасполь',
-          role: 'Пассив',
-          secondaryRole: 'Универсал',
-          goal: 'Общение',
-          height: '175 см',
-          weight: '64 кг',
-          vibe: 'На чилле дома',
-          interests: ['Кино', 'Техно', 'Арт'],
-          prompts: [
-            { q: 'Мой идеальный вечер это...', a: 'Уютный свет, электроника и артхаус.' },
-            { q: 'Свободное время я трачу на...', a: 'Дизайн, интерфейсы и музыку.' }
-          ],
-          bio: 'Дизайнер и меломан. Люблю уютные вечера, артхаус и тёплую компанию.',
-          avatarSeed: 'daniil-1',
-          extraSeeds: [],
-          privatePhotosCount: 2,
-          willMatch: true,
-          greeting: 'Ты где сейчас?'
-        },
-        {
-          id: 'u-artem-chat',
-          name: 'Артём',
-          age: 27,
-          verified: true,
-          online: true,
-          readyTonight: true,
-          distance: 6,
-          city: 'Тирасполь',
-          role: 'Универсал',
-          secondaryRole: 'Актив',
-          goal: 'Встречи',
-          height: '179 см',
-          weight: '72 кг',
-          vibe: 'Ищу компанию на кофе',
-          interests: ['Кофе', 'Путешествия', 'Техно'],
-          prompts: [
-            { q: 'Мой идеальный вечер это...', a: 'Свежий фильтр-кофе и честный разговор.' }
-          ],
-          bio: 'Люблю хорошие беседы, утренний эспрессо и активный отдых.',
-          avatarSeed: 'artem-1',
-          extraSeeds: [],
-          privatePhotosCount: 1,
-          willMatch: false,
-          greeting: 'Хорошо, увидимся 👋'
-        },
-        {
-          id: 'u-sergey',
-          name: 'Сергей',
-          age: 30,
-          verified: true,
-          online: false,
-          readyTonight: false,
-          distance: 9,
-          city: 'Бендеры',
-          role: 'Актив',
-          secondaryRole: 'Универсал',
-          goal: 'Отношения',
-          height: '183 см',
-          weight: '77 кг',
-          vibe: 'В городе проездом',
-          interests: ['Спорт', 'Путешествия', 'Кофе'],
-          prompts: [
-            { q: 'Мой идеальный вечер это...', a: 'Спокойный вечер без суеты.' }
-          ],
-          bio: 'Спокойный, надёжный и открытый к серьёзному знакомству.',
-          avatarSeed: 'sergey-1',
-          extraSeeds: [],
-          privatePhotosCount: 1,
-          willMatch: true,
-          greeting: 'Без проблем 👍'
+      // Только реальные пользователи из Firebase + бот-администратор чата (не анкета пользователя)
+      const BOT_ADMIN_PEER = {
+        id: 'bot_admin',
+        name: 'Бот-администратор',
+        age: 18,
+        verified: true,
+        online: true,
+        readyTonight: true,
+        distance: 0,
+        city: 'Чат сообщества',
+        role: 'Универсал',
+        secondaryRole: 'Универсал',
+        goal: 'Общение',
+        height: '—',
+        weight: '—',
+        vibe: 'Администратор чата участников',
+        interests: ['Общение', 'Техно'],
+        prompts: [
+          { q: 'Правила и статус', a: 'Здесь отображаются только реальные участники приложения и чата.' }
+        ],
+        bio: 'Официальный бот-администратор чата. Помогает участникам находить друг друга и общаться.',
+        avatarSeed: 'bot-admin-1',
+        avatarUrl: '',
+        isBotAdmin: true
+      };
+
+      let realCandidates = [];
+      let realSwipesByUser = {};
+
+      function getDefaultUserName() {
+        try {
+          const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+          if (tgUser && tgUser.first_name) return tgUser.first_name;
+          if (tgUser && tgUser.username) return `@${tgUser.username}`;
+        } catch (_) {}
+        return 'Участник';
+      }
+
+      function createDefaultState() {
+        return {
+          showSplash: true,
+          activeTab: 'discover',
+          profileSubtab: 'dossier',
+          discoverMode: 'swipe',
+          starsBalance: 45,
+          streakDays: 1,
+          level: 1,
+          boostEndTime: 0,
+          boostViews: 0,
+          boostLikes: 0,
+          safetyTimerEndTime: 0,
+          safetyTimerLabel: '',
+          swipedIds: [],
+          swipeHistory: [],
+          secretLikes: [],
+          hiddenIds: [],
+          blockedIds: [],
+          favoritesIds: [],
+          requestedPrivateFor: [],
+          unlockedPrivateFor: [],
+          cardPhotoIndexes: {},
+          latestMatchId: null,
+          latestMatchNote: '',
+          activeChatUserId: null,
+          chatSearchOpen: false,
+          chatSearchQuery: '',
+          radarRadius: 50,
+          radarOnlineOnly: false,
+          radarReadyOnly: false,
+          radarInterest: '',
+          radarSearch: '',
+          profileFeatures: {
+            vibeStatus: true,
+            completionBar: true,
+            quickActions: true,
+            photoGallery: true,
+            paramsAndBio: true,
+            prompts: true,
+            activityLists: true,
+            badgesAndTg: true,
+            privacyAndSafety: true
+          },
+          privacy: {
+            hideExactDistance: false,
+            hideAge: false,
+            hideOnline: false,
+            incognito: false
+          },
+          filters: {
+            minAge: 18,
+            maxAge: 60,
+            maxDistance: 50,
+            role: 'Все',
+            goal: 'Все'
+          },
+          userProfile: {
+            name: getDefaultUserName(),
+            age: 24,
+            city: 'Тирасполь',
+            verified: false,
+            role: 'Универсал',
+            secondaryRole: 'Универсал',
+            goal: 'Общение',
+            height: '',
+            weight: '',
+            vibe: 'Открыт к новым знакомствам',
+            interests: ['Общение'],
+            photoSlots: [
+              { id: 'slot-1', seed: 'my-real-1', url: '', isPrivate: false }
+            ],
+            prompts: [
+              { q: 'Мой идеальный вечер это...', a: '' },
+              { q: 'Главный красный флаг...', a: '' },
+              { q: 'Свободное время я трачу на...', a: '' }
+            ],
+            bio: '',
+            avatarSeed: 'my-real-1',
+            avatarUrl: '',
+            avatarVariant: 0
+          },
+          chats: [
+            {
+              userId: 'bot_admin',
+              lastTime: nowHHMM(),
+              unread: 1,
+              draft: '',
+              messages: [
+                {
+                  id: 'adm-welcome-1',
+                  sender: 'them',
+                  text: 'Привет! Вы в чате, где бот — администратор. Здесь появляются только реальные пользователи, заходившие в приложение.',
+                  time: nowHHMM(),
+                  read: false,
+                  reaction: ''
+                }
+              ]
+            }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            profileFeatures: { ...def.profileFeatures, ...(parsed.profileFeatures || {}) },
+            privacy: { ...def.privacy, ...(parsed.privacy || {}) },
+            filters: { ...def.filters, ...(parsed.filters || {}) },
+            userProfile: { ...def.userProfile, ...(parsed.userProfile || {}) },
+            chats: Array.isArray(parsed.chats) && parsed.chats.length ? parsed.chats : def.chats
+          };
+        } catch (_) {
+          return createDefaultState();
         }
-      ];
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function triggerHaptic(type = 'impact') {
+        try {
+          const tg = window.Telegram && window.Telegram.WebApp;
+          if (tg && tg.HapticFeedback) {
+            if (type === 'success' || type === 'warning') {
+              tg.HapticFeedback.notificationOccurred(type);
+            } else {
+              tg.HapticFeedback.impactOccurred('medium');
+            }
+          } else if (navigator.vibrate) {
+            navigator.vibrate(type === 'success' ? [18, 25, 18] : 14);
+          }
+        } catch (_) {}
+      }
+
+      function getMyUid() {
+        return (window.LoveStudioDB && window.LoveStudioDB.userId) || 'web_anon';
+      }
+
+      function getAllPeers() {
+        return [BOT_ADMIN_PEER, ...realCandidates];
+      }
+
+      function getCandidateById(id) {
+        if (id === BOT_ADMIN_PEER.id) return BOT_ADMIN_PEER;
+        return realCandidates.find((c) => c.id === id) || BOT_ADMIN_PEER;
+      }
+
+      function formatDistanceText(person) {
+        if (!person || person.isBotAdmin || typeof person.distance !== 'number') {
+          return person && person.city ? person.city : 'Участник чата';
+        }
+        if (state.privacy.hideExactDistance) {
+          if (person.distance <= 5) return 'до 5 км от вас';
+          if (person.distance <= 15) return 'до 15 км от вас';
+          return 'до 50 км от вас';
+        }
+        return `${person.distance} км от вас`;
+      }
 
       const portraitDataCache = new Map();
 
@@ -1061,7 +1155,7 @@
         return h >>> 0;
       }
 
-      function getPortraitDataUrl(seed, name = 'BLU', customUrl = '') {
+      function getPortraitDataUrl(seed, name = 'LS', customUrl = '') {
         if (customUrl && (customUrl.startsWith('data:image/') || customUrl.startsWith('http'))) {
           return customUrl;
         }
@@ -1144,16 +1238,6 @@
         ctx.bezierCurveTo(-84, -55, -78, -138, 0, -138);
         ctx.closePath();
         ctx.fill();
-
-        ctx.fillStyle = p.hair;
-        ctx.globalAlpha = 0.22;
-        ctx.beginPath();
-        ctx.moveTo(-64, 18);
-        ctx.quadraticCurveTo(0, 84, 64, 18);
-        ctx.quadraticCurveTo(46, 82, 0, 87);
-        ctx.quadraticCurveTo(-46, 82, -64, 18);
-        ctx.fill();
-        ctx.globalAlpha = 1;
 
         ctx.strokeStyle = p.hair;
         ctx.lineWidth = 5;
@@ -1239,200 +1323,6 @@
           .replace(/"/g, '&quot;');
       }
 
-      function createDefaultState() {
-        return {
-          showSplash: true,
-          activeTab: 'discover',
-          profileSubtab: 'dossier',
-          discoverMode: 'swipe',
-          locationPresetIdx: 0,
-          starsBalance: 45,
-          streakDays: 5,
-          level: 3,
-          guestsCount: 7,
-          likersCount: 12,
-          boostEndTime: 0,
-          boostViews: 18,
-          boostLikes: 5,
-          safetyTimerEndTime: 0,
-          safetyTimerLabel: '',
-          swipedIds: [],
-          swipeHistory: [],
-          secretLikes: [],
-          hiddenIds: [],
-          blockedIds: [],
-          favoritesIds: ['u-alex', 'u-igor'],
-          requestedPrivateFor: ['u-igor'],
-          unlockedPrivateFor: [],
-          cardPhotoIndexes: {},
-          latestMatchId: 'u-alex',
-          latestMatchNote: '',
-          activeChatUserId: null,
-          chatSearchOpen: false,
-          chatSearchQuery: '',
-          radarRadius: 10,
-          radarOnlineOnly: false,
-          radarReadyOnly: false,
-          radarInterest: '',
-          radarSearch: '',
-          profileFeatures: {
-            vibeStatus: true,
-            completionBar: true,
-            quickActions: true,
-            photoGallery: true,
-            paramsAndBio: true,
-            prompts: true,
-            activityLists: true,
-            badgesAndTg: true,
-            privacyAndSafety: true
-          },
-          privacy: {
-            hideExactDistance: false,
-            hideAge: false,
-            hideOnline: false,
-            incognito: false
-          },
-          filters: {
-            minAge: 18,
-            maxAge: 35,
-            maxDistance: 50,
-            role: 'Все',
-            goal: 'Все'
-          },
-          userProfile: {
-            name: 'Александр',
-            age: 24,
-            city: 'Тирасполь',
-            verified: true,
-            role: 'Актив',
-            secondaryRole: 'Универсал',
-            goal: 'Общение',
-            height: '178 см',
-            weight: '68 кг',
-            vibe: 'Открыт к новым знакомствам',
-            interests: ['Спорт', 'Путешествия'],
-            photoSlots: [
-              { id: 'slot-1', seed: 'my-pro-1', url: '', isPrivate: false },
-              { id: 'slot-2', seed: 'my-pro-2', url: '', isPrivate: false },
-              { id: 'slot-3', seed: 'my-pro-3', url: '', isPrivate: true }
-            ],
-            prompts: [
-              { q: 'Мой идеальный вечер это...', a: 'Неоновый город, хорошая музыка и живой разговор.' },
-              { q: 'Главный красный флаг...', a: 'Грубость и неискренность.' },
-              { q: 'Свободное время я трачу на...', a: 'Спорт, путешествия и новые знакомства.' }
-            ],
-            bio: 'Ищу интересных людей для общения, встреч и чего-то большего 😉',
-            avatarSeed: 'my-pro-1',
-            avatarUrl: '',
-            avatarVariant: 0
-          },
-          chats: [
-            {
-              userId: 'u-igor',
-              lastTime: '22:45',
-              unread: 2,
-              draft: '',
-              messages: [
-                { id: 'm1', sender: 'them', text: 'Привет! Классный вайб в анкете.', time: '22:40', read: true, reaction: '' },
-                { id: 'm2', sender: 'them', text: 'Отлично! Давай встретимся?', time: '22:45', read: false, reaction: '' }
-              ]
-            },
-            {
-              userId: 'u-maxim',
-              lastTime: '21:30',
-              unread: 0,
-              draft: '',
-              messages: [
-                { id: 'm3', sender: 'them', text: '🖼 Фото', time: '21:30', read: true, reaction: '🔥' }
-              ]
-            },
-            {
-              userId: 'u-daniil',
-              lastTime: '20:12',
-              unread: 1,
-              draft: '',
-              messages: [
-                { id: 'm4', sender: 'them', text: 'Ты где сейчас?', time: '20:12', read: false, reaction: '' }
-              ]
-            },
-            {
-              userId: 'u-artem-chat',
-              lastTime: '19:50',
-              unread: 0,
-              draft: '',
-              messages: [
-                { id: 'm5', sender: 'them', text: 'Хорошо, увидимся 👋', time: '19:50', read: true, reaction: '' }
-              ]
-            },
-            {
-              userId: 'u-sergey',
-              lastTime: '18:20',
-              unread: 0,
-              draft: '',
-              messages: [
-                { id: 'm6', sender: 'them', text: 'Без проблем 👍', time: '18:20', read: true, reaction: '' }
-              ]
-            }
-          ]
-        };
-      }
-
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return createDefaultState();
-          const parsed = JSON.parse(raw);
-          const def = createDefaultState();
-          return {
-            ...def,
-            ...parsed,
-            profileFeatures: { ...def.profileFeatures, ...(parsed.profileFeatures || {}) },
-            privacy: { ...def.privacy, ...(parsed.privacy || {}) },
-            filters: { ...def.filters, ...(parsed.filters || {}) },
-            userProfile: { ...def.userProfile, ...(parsed.userProfile || {}) },
-            chats: Array.isArray(parsed.chats) && parsed.chats.length ? parsed.chats : def.chats
-          };
-        } catch (_) {
-          return createDefaultState();
-        }
-      }
-
-      let state = loadState();
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (_) {}
-      }
-
-      function triggerHaptic(type = 'impact') {
-        try {
-          const tg = window.Telegram && window.Telegram.WebApp;
-          if (tg && tg.HapticFeedback) {
-            if (type === 'success' || type === 'warning') {
-              tg.HapticFeedback.notificationOccurred(type);
-            } else {
-              tg.HapticFeedback.impactOccurred('medium');
-            }
-          } else if (navigator.vibrate) {
-            navigator.vibrate(type === 'success' ? [18, 25, 18] : 14);
-          }
-        } catch (_) {}
-      }
-
-      function getCandidateById(id) {
-        return CANDIDATES.find((c) => c.id === id) || CANDIDATES[0];
-      }
-
-      function formatDistanceText(km) {
-        if (state.privacy.hideExactDistance) {
-          if (km <= 3) return 'до 3 км от вас';
-          if (km <= 10) return 'до 10 км от вас';
-          return 'до 25 км от вас';
-        }
-        return `${km} км от вас`;
-      }
-
       const el = {
         splash: document.getElementById('screen-splash'),
         splashHeartTrigger: document.getElementById('splash-heart-trigger'),
@@ -1454,6 +1344,8 @@
         },
         btnDiscoverMenu: document.getElementById('btn-discover-menu'),
         btnDiscoverLogo: document.getElementById('btn-discover-logo'),
+        btnSyncRealtime: document.getElementById('btn-sync-realtime'),
+        liveMembersCount: document.getElementById('live-members-count'),
         btnOpenStarsShop: document.getElementById('btn-open-stars-shop'),
         headerStarsCount: document.getElementById('header-stars-count'),
         btnOpenFiltersTop: document.getElementById('btn-open-filters-top'),
@@ -1608,6 +1500,9 @@
 
       function syncStarsHeader() {
         el.headerStarsCount.textContent = String(state.starsBalance);
+        if (el.liveMembersCount) {
+          el.liveMembersCount.textContent = String(realCandidates.length);
+        }
       }
 
       function formatMmSs(secLeft) {
@@ -1626,7 +1521,7 @@
           el.activeBoostBar.classList.remove('hidden');
           el.activeBoostBar.classList.add('flex');
           el.boostTimerText.textContent = formatMmSs(rem);
-          el.boostStatsText.textContent = `+${state.boostViews} просмотров • +${state.boostLikes} лайков`;
+          el.boostStatsText.textContent = `Буст активен • Участников: ${realCandidates.length}`;
         } else {
           if (el.tileBoostLabel) el.tileBoostLabel.textContent = 'Буст';
           if (state.boostEndTime !== 0) {
@@ -1729,8 +1624,55 @@
       }
 
       function syncLocationLabel() {
-        const loc = LOCATION_PRESETS[state.locationPresetIdx % LOCATION_PRESETS.length];
-        el.discoverLocationLabel.textContent = `${loc.city} • ${state.filters.maxDistance || loc.radius} км`;
+        el.discoverLocationLabel.textContent = `${state.userProfile.city || 'Тирасполь'} • ${state.filters.maxDistance} км`;
+      }
+
+      async function refreshRealMembersFromFirebase(showNotify = false) {
+        if (!window.LoveStudioDB || !window.LoveStudioDB.ready) {
+          realCandidates = [];
+          syncStarsHeader();
+          updateProfileCounters();
+          return;
+        }
+        const myUid = getMyUid();
+        const { users, swipesByUser } = await window.LoveStudioDB.fetchRealUsersAndSwipes();
+        realSwipesByUser = swipesByUser || {};
+
+        const now = Date.now();
+        realCandidates = (users || [])
+          .filter((u) => u.id && u.id !== myUid && u.inAdminChat !== false)
+          .map((u, idx) => {
+            const online = (now - (u.lastSeen || 0)) < 15 * 60 * 1000;
+            return {
+              ...u,
+              online,
+              readyTonight: online,
+              distance: (idx % 12) + 1,
+              avatarSeed: `real-user-${u.id}`,
+              extraSeeds: [],
+              privatePhotosCount: 0,
+              prompts: [
+                { q: 'О себе', a: u.bio || 'Реальный участник приложения и чата.' }
+              ]
+            };
+          });
+
+        syncStarsHeader();
+        updateProfileCounters();
+        if (state.activeTab === 'discover') {
+          if (state.discoverMode === 'radar') renderRadarPanel();
+          else renderDiscoverStack();
+        } else if (state.activeTab === 'favorites') {
+          renderFavoritesGrid();
+        } else if (state.activeTab === 'chats') {
+          renderChatsList();
+        } else if (state.activeTab === 'profile') {
+          renderProfileView();
+        }
+
+        if (showNotify) {
+          showToast(`Участников онлайн/в базе: ${realCandidates.length}`);
+        }
       }
 
       function getFilteredCandidates() {
@@ -1738,7 +1680,8 @@
         const hidden = new Set(state.hiddenIds);
         const blocked = new Set(state.blockedIds);
         const f = state.filters;
-        return CANDIDATES.filter((c) => {
+
+        return realCandidates.filter((c) => {
           if (swiped.has(c.id) || hidden.has(c.id) || blocked.has(c.id)) return false;
           if (c.age < f.minAge || c.age > f.maxAge) return false;
           if (c.distance > f.maxDistance) return false;
@@ -1760,25 +1703,24 @@
           el.discoverCardStack.innerHTML = `
             <div class="w-full h-full rounded-[28px] bg-[#0c1530] border border-sky-400/20 flex flex-col items-center justify-center p-6 text-center modal-pop">
               <div class="w-14 h-14 rounded-2xl bg-blue-600/20 border border-sky-400/30 flex items-center justify-center text-2xl mb-3">💙</div>
-              <h3 class="text-base font-bold text-white">Анкеты по фильтрам закончились</h3>
-              <p class="text-xs text-slate-400 mt-1.5 max-w-[250px]">Сбросьте фильтры, обновите ленту или откройте «Радар» для поиска рядом.</p>
-              <div class="flex items-center gap-2 mt-4">
-                <button id="btn-reset-filters-inline" type="button" class="px-4 py-2.5 rounded-2xl blu-pill text-xs font-bold">Сбросить фильтры</button>
-                <button id="btn-reset-deck-inline" type="button" class="px-4 py-2.5 rounded-2xl blu-gradient-btn text-white text-xs font-bold shadow-bluCta">Обновить ленту</button>
+              <h3 class="text-base font-bold text-white">Пока нет новых реальных анкет</h3>
+              <p class="text-xs text-slate-400 mt-1.5 max-w-[260px]">Отображаются только реальные пользователи, заходившие в приложение или состоящие в чате.</p>
+              <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+                <button id="btn-refresh-real-inline" type="button" class="px-4 py-2.5 rounded-2xl blu-gradient-btn text-white text-xs font-bold shadow-bluCta">Обновить список</button>
+                <button id="btn-open-admin-chat-inline" type="button" class="px-4 py-2.5 rounded-2xl blu-pill text-xs font-bold">Чат с ботом</button>
               </div>
             </div>
           `;
-          document.getElementById('btn-reset-filters-inline')?.addEventListener('click', () => {
-            resetFiltersState();
-            showToast('Фильтры сброшены');
-          });
-          document.getElementById('btn-reset-deck-inline')?.addEventListener('click', () => {
+          document.getElementById('btn-refresh-real-inline')?.addEventListener('click', () => {
             state.swipedIds = [];
             state.swipeHistory = [];
             state.hiddenIds = [];
             saveState();
-            renderDiscoverStack();
-            showToast('Лента обновлена');
+            refreshRealMembersFromFirebase(true);
+          });
+          document.getElementById('btn-open-admin-chat-inline')?.addEventListener('click', () => {
+            switchTab('chats');
+            openChatThread(BOT_ADMIN_PEER.id);
           });
           return;
         }
@@ -1801,22 +1743,12 @@
         card.style.transform = `translate3d(0, ${offsetY}px, 0) scale(${scale})`;
         card.style.pointerEvents = depthIndex === 0 ? 'auto' : 'none';
 
-        const seeds = [person.avatarSeed, ...(person.extraSeeds || [])].filter(Boolean);
-        const pIdx = (state.cardPhotoIndexes[person.id] || 0) % seeds.length;
-        const activeSeed = seeds[pIdx];
         const isFav = state.favoritesIds.includes(person.id);
         const compat = computeCompatibility(person);
 
-        const barsHtml = seeds.length > 1
-          ? `<div class="absolute top-2.5 inset-x-3 z-10 flex gap-1.5 pointer-events-none">
-              ${seeds.map((_, idx) => `<div class="h-1 flex-1 rounded-full ${idx === pIdx ? 'bg-white' : 'bg-white/30'}"></div>`).join('')}
-            </div>`
-          : '';
-
         card.innerHTML = `
-          ${barsHtml}
           <div class="absolute inset-0 pointer-events-none">
-            ${renderPortraitImg(activeSeed, person.name)}
+            ${renderPortraitImg(person.avatarSeed, person.name, 'w-full h-full object-cover object-top', person.avatarUrl)}
             <div class="absolute inset-0 bg-gradient-to-t from-[#040712] via-[#040712]/35 to-transparent"></div>
           </div>
 
@@ -1824,8 +1756,8 @@
             <span class="absolute top-5 right-3.5 w-3.5 h-3.5 rounded-full bg-emerald-400 ring-4 ring-emerald-400/20 z-10 pointer-events-none"></span>
           ` : ''}
 
-          <button type="button" class="btn-like-photo absolute top-5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-black/55 border border-sky-400/35 text-[11px] font-bold text-sky-200 hover:bg-blue-600/40 active:scale-95 transition" title="Лайкнуть фото и отправить сообщение">
-            💙 За фото • ${compat}%
+          <button type="button" class="btn-like-photo absolute top-5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-black/55 border border-sky-400/35 text-[11px] font-bold text-sky-200 hover:bg-blue-600/40 active:scale-95 transition">
+            💙 Анкета • ${compat}%
           </button>
 
           <div class="stamp-like opacity-0 pointer-events-none absolute top-12 left-5 z-20 px-3.5 py-1 rounded-xl border-2 border-sky-400 text-sky-300 font-black text-lg tracking-wider -rotate-12 bg-[#040712]/60">ЛАЙК</div>
@@ -1842,7 +1774,7 @@
                 </div>
                 <div class="flex items-center gap-1.5 text-xs text-slate-200/95 mt-1">
                   <span class="text-sky-400">📍</span>
-                  <span>${escapeHtml(formatDistanceText(person.distance))}</span>
+                  <span>${escapeHtml(person.city)} • ${escapeHtml(formatDistanceText(person))}</span>
                 </div>
                 <div class="flex items-center gap-1.5 text-xs text-slate-300 mt-1">
                   <span class="text-sky-400 text-[11px]">◈</span>
@@ -1870,15 +1802,15 @@
           });
           card.querySelector('.btn-like-photo')?.addEventListener('click', (e) => {
             e.stopPropagation();
-            openContextLikeModal(person, `фото #${pIdx + 1}`);
+            openContextLikeModal(person, 'анкету');
           });
-          bindCardPointerDrag(card, person, seeds.length);
+          bindCardPointerDrag(card, person);
         }
 
         return card;
       }
 
-      function bindCardPointerDrag(card, person, photoCount) {
+      function bindCardPointerDrag(card, person) {
         const stampLike = card.querySelector('.stamp-like');
         const stampNope = card.querySelector('.stamp-nope');
 
@@ -1886,7 +1818,6 @@
         let startX = 0;
         let startY = 0;
         let dx = 0;
-        let dy = 0;
 
         card.addEventListener('pointerdown', (e) => {
           if (e.target.closest('button')) return;
@@ -1894,14 +1825,13 @@
           startX = e.clientX;
           startY = e.clientY;
           dx = 0;
-          dy = 0;
           try { card.setPointerCapture(e.pointerId); } catch (_) {}
         });
 
         card.addEventListener('pointermove', (e) => {
           if (!dragging) return;
           dx = e.clientX - startX;
-          dy = e.clientY - startY;
+          const dy = e.clientY - startY;
           card.style.transition = 'none';
           card.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${dx * 0.07}deg)`;
           if (stampLike) stampLike.style.opacity = dx > 25 ? String(Math.min(1, (dx - 25) / 70)) : '0';
@@ -1912,14 +1842,6 @@
           if (!dragging) return;
           dragging = false;
           try { card.releasePointerCapture(e.pointerId); } catch (_) {}
-
-          if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && photoCount > 1) {
-            const curIdx = state.cardPhotoIndexes[person.id] || 0;
-            state.cardPhotoIndexes[person.id] = (curIdx + 1) % photoCount;
-            saveState();
-            renderDiscoverStack();
-            return;
-          }
 
           if (dx > 90) {
             handleSwipeAction(person, 'like', card);
@@ -1942,13 +1864,13 @@
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-base font-extrabold text-white">Лайк за ${escapeHtml(contextLabel)}</h3>
-              <p class="text-xs text-sky-300">Анкета: ${escapeHtml(person.name)}, ${person.age}</p>
+              <h3 class="text-base font-extrabold text-white">Лайк на ${escapeHtml(contextLabel)}</h3>
+              <p class="text-xs text-sky-300">Участник: ${escapeHtml(person.name)}, ${person.age}</p>
             </div>
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
-          <p class="text-xs text-slate-300">Добавьте сообщение в контексте «${escapeHtml(contextLabel)}»:</p>
-          <input id="context-like-msg" type="text" value="Мне очень понравилось твоё ${escapeHtml(contextLabel)}!" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#070d20] border border-sky-400/25 text-xs text-white focus:outline-none focus:border-sky-400" />
+          <p class="text-xs text-slate-300">Отправьте сообщение участнику:</p>
+          <input id="context-like-msg" type="text" value="Привет! Заглянул в твою анкету 👋" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#070d20] border border-sky-400/25 text-xs text-white focus:outline-none focus:border-sky-400" />
           <button id="btn-send-context-like" type="button" class="w-full py-3 rounded-2xl blu-gradient-btn text-white text-sm font-bold shadow-bluCta">💙 Отправить лайк и сообщение</button>
         `;
         el.modalSublist.classList.remove('hidden');
@@ -1972,7 +1894,7 @@
           window.LoveStudioDB?.recordSwipe(person.id, 'like', state);
           renderDiscoverStack();
           updateUnreadBadge();
-          showToast(`Лайк и сообщение отправлены для ${person.name}`);
+          showToast(`Лайк отправлен для ${person.name}`);
         });
       }
 
@@ -1986,7 +1908,7 @@
             </div>
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
-          <textarea id="super-note-input" rows="3" placeholder="Напишите заметку, которая появится при совпадении..." class="w-full px-3.5 py-2.5 rounded-2xl bg-[#070d20] border border-purple-400/30 text-xs text-white focus:outline-none focus:border-purple-400 resize-none"></textarea>
+          <textarea id="super-note-input" rows="3" placeholder="Напишите сообщение участнику..." class="w-full px-3.5 py-2.5 rounded-2xl bg-[#070d20] border border-purple-400/30 text-xs text-white focus:outline-none focus:border-purple-400 resize-none"></textarea>
           <button id="btn-confirm-super-note" type="button" class="w-full py-3 rounded-2xl blu-gradient-btn text-white text-sm font-bold shadow-bluCta">Отправить Суперлайк</button>
         `;
         el.modalSublist.classList.remove('hidden');
@@ -1999,6 +1921,14 @@
           state.latestMatchNote = note;
           handleSwipeAction(person, 'super', null, note);
         });
+      }
+
+      function checkMutualLikeInFirebase(targetId) {
+        const theirSwipes = realSwipesByUser && realSwipesByUser[targetId];
+        if (!theirSwipes || typeof theirSwipes !== 'object') return false;
+        const myUid = getMyUid();
+        const theirEntry = theirSwipes[myUid];
+        return Boolean(theirEntry && (theirEntry.action === 'like' || theirEntry.action === 'super'));
       }
 
       function handleSwipeAction(person, type, explicitCard = null, noteText = '') {
@@ -2033,12 +1963,19 @@
           }
         }
 
+        const isMutual = (type === 'like' || type === 'super') && checkMutualLikeInFirebase(person.id);
+        if (isMutual) {
+          ensureChatExists(person, false);
+        }
+
         saveState();
         window.LoveStudioDB?.recordSwipe(person.id, type, state);
 
         setTimeout(() => {
           renderDiscoverStack();
-          if ((type === 'like' || type === 'super') && (person.willMatch || type === 'super')) {
+          updateProfileCounters();
+          updateUnreadBadge();
+          if (isMutual) {
             openMatchScreen(person, noteText);
           } else if (type === 'pass') {
             showToast(`Пропущено: ${person.name}`);
@@ -2084,7 +2021,7 @@
         });
 
         const q = (state.radarSearch || '').trim().toLowerCase();
-        const filtered = CANDIDATES.filter((c) => {
+        const filtered = realCandidates.filter((c) => {
           if (state.blockedIds.includes(c.id) || state.hiddenIds.includes(c.id)) return false;
           if (c.distance > state.radarRadius) return false;
           if (state.radarOnlineOnly && !c.online) return false;
@@ -2099,13 +2036,13 @@
         });
 
         if (filtered.length === 0) {
-          el.radarGridContainer.innerHTML = `<div class="col-span-2 py-10 text-center text-xs text-slate-400">По выбранным параметрам рядом никого нет</div>`;
+          el.radarGridContainer.innerHTML = `<div class="col-span-2 py-10 text-center text-xs text-slate-400">Других реальных участников по выбранным параметрам пока нет</div>`;
           return;
         }
 
         el.radarGridContainer.innerHTML = filtered.map((p) => `
           <div data-radar-card="${p.id}" class="relative h-44 rounded-2xl overflow-hidden border border-sky-400/20 bg-[#0c1530] flex flex-col justify-end cursor-pointer">
-            ${renderPortraitImg(p.avatarSeed, p.name)}
+            ${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}
             <div class="absolute inset-0 bg-gradient-to-t from-[#040712] via-transparent to-transparent"></div>
             ${p.online && !state.privacy.hideOnline ? `<span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-emerald-400"></span>` : ''}
             <div class="relative z-10 p-2.5">
@@ -2124,16 +2061,15 @@
         const myInts = new Set(state.userProfile.interests || []);
         const theirInts = person.interests || [];
         const common = theirInts.filter((t) => myInts.has(t)).length;
-        const ageDiff = Math.abs((state.userProfile.age || 24) - person.age);
+        const ageDiff = Math.abs((state.userProfile.age || 24) - (person.age || 24));
         const ageScore = Math.max(0, 15 - ageDiff * 2);
-        const roleScore = person.role === state.userProfile.role || person.secondaryRole === state.userProfile.role ? 12 : 6;
-        return Math.min(98, Math.max(64, 62 + common * 10 + ageScore + roleScore));
+        return Math.min(98, Math.max(60, 62 + common * 10 + ageScore));
       }
 
       function openMatchScreen(person, noteText = '') {
         state.latestMatchId = person.id;
         state.latestMatchNote = noteText || '';
-        ensureChatExists(person, true);
+        ensureChatExists(person, false);
         saveState();
         updateProfileCounters();
         updateUnreadBadge();
@@ -2145,8 +2081,8 @@
           'w-full h-full object-cover object-top',
           slots[0].url || state.userProfile.avatarUrl
         );
-        el.matchCircleRight.innerHTML = renderPortraitImg(person.avatarSeed, person.name);
-        el.matchSubtitleText.textContent = `Вы и ${person.name} понравились друг другу`;
+        el.matchCircleRight.innerHTML = renderPortraitImg(person.avatarSeed, person.name, 'w-full h-full object-cover object-top', person.avatarUrl);
+        el.matchSubtitleText.textContent = `Вы и ${person.name} лайкнули друг друга`;
 
         if (noteText) {
           el.matchNotePreview.textContent = `⭐ Заметка: ${noteText}`;
@@ -2164,11 +2100,11 @@
         el.screenMatch.classList.remove('flex');
       }
 
-      function ensureChatExists(person, addGreetingIfNew = true) {
+      function ensureChatExists(person, addGreetingIfNew = false) {
         const exists = state.chats.some((c) => c.userId === person.id);
         if (!exists) {
-          const initialMsgs = addGreetingIfNew && person.greeting
-            ? [{ id: 'init-' + Date.now(), sender: 'them', text: person.greeting, time: nowHHMM(), read: false, reaction: '' }]
+          const initialMsgs = addGreetingIfNew && person.isBotAdmin
+            ? [{ id: 'adm-' + Date.now(), sender: 'them', text: 'Привет! Чем могу помочь в чате?', time: nowHHMM(), read: false, reaction: '' }]
             : [];
           state.chats.unshift({
             userId: person.id,
@@ -2193,19 +2129,19 @@
         });
 
         if (rows.length === 0) {
-          el.chatsListContainer.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">Диалогов по запросу не найдено</div>`;
+          el.chatsListContainer.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">Чатов пока нет</div>`;
           return;
         }
 
         el.chatsListContainer.innerHTML = rows.map((chat) => {
           const person = getCandidateById(chat.userId);
           const lastMsg = chat.messages[chat.messages.length - 1] || { text: 'Начните общение', time: chat.lastTime };
-          const displayName = person.id === 'u-igor' ? 'Игорь 💙' : person.name;
+          const displayName = person.isBotAdmin ? 'Бот-администратор 🛡️' : person.name;
           const previewText = chat.draft ? `Черновик: ${chat.draft}` : lastMsg.text;
 
           return `
             <button type="button" data-chat-user="${person.id}" class="w-full py-3 px-1 flex items-center gap-3 text-left hover:bg-white/[0.04] transition">
-              <div class="w-12 h-12 rounded-full overflow-hidden border border-sky-400/25 shrink-0">${renderPortraitImg(person.avatarSeed, person.name)}</div>
+              <div class="w-12 h-12 rounded-full overflow-hidden border border-sky-400/25 shrink-0">${renderPortraitImg(person.avatarSeed, person.name, 'w-full h-full object-cover object-top', person.avatarUrl)}</div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-sm font-bold text-white truncate">${escapeHtml(displayName)}</span>
@@ -2239,11 +2175,13 @@
         updateUnreadBadge();
         renderChatsList();
 
-        el.threadPeerAvatar.innerHTML = renderPortraitImg(person.avatarSeed, person.name);
-        el.threadPeerName.textContent = userId === 'u-igor' ? 'Игорь 💙' : person.name;
-        el.threadPeerStatus.textContent = state.privacy.hideOnline
-          ? `${person.city} • ${formatDistanceText(person.distance)}`
-          : (person.online ? `В сети • ${person.city}` : `${person.city} • ${formatDistanceText(person.distance)}`);
+        el.threadPeerAvatar.innerHTML = renderPortraitImg(person.avatarSeed, person.name, 'w-full h-full object-cover object-top', person.avatarUrl);
+        el.threadPeerName.textContent = person.isBotAdmin ? 'Бот-администратор 🛡️' : person.name;
+        el.threadPeerStatus.textContent = person.isBotAdmin
+          ? `Администратор чата • Участников: ${realCandidates.length}`
+          : (state.privacy.hideOnline
+            ? `${person.city} • ${formatDistanceText(person)}`
+            : (person.online ? `В сети • ${person.city}` : `${person.city} • ${formatDistanceText(person)}`));
 
         el.threadMessageInput.value = chatObj.draft || '';
         renderThreadMessages(chatObj);
@@ -2385,35 +2323,27 @@
         renderThreadMessages(chatObj);
         renderChatsList();
 
-        const prevStatus = el.threadPeerStatus.textContent;
-        el.threadPeerStatus.textContent = 'печатает...';
-
-        setTimeout(() => {
-          const rt = nowHHMM();
-          chatObj.messages.forEach((m) => { if (m.sender === 'me') m.read = true; });
-          const reply = extraFields.meetInvite
-            ? `Отличное место! Подтверждаю ${extraFields.meetInvite.when}.`
-            : (clean === '🖼 Фото'
-              ? 'Супер фото! Отлично выглядишь 👌'
-              : 'Звучит здорово! Когда тебе удобно пересечься?');
-          const repMsg = {
-            id: 'rep-' + Date.now(),
-            sender: 'them',
-            text: reply,
-            time: rt,
-            read: true,
-            reaction: ''
-          };
-          chatObj.messages.push(repMsg);
-          chatObj.lastTime = rt;
-          saveState();
-          window.LoveStudioDB?.syncMessage(person.id, repMsg);
-          if (state.activeChatUserId === person.id) {
-            el.threadPeerStatus.textContent = prevStatus;
-            renderThreadMessages(chatObj);
-          }
-          renderChatsList();
-        }, 850);
+        if (person.isBotAdmin) {
+          setTimeout(() => {
+            const rt = nowHHMM();
+            chatObj.messages.forEach((m) => { if (m.sender === 'me') m.read = true; });
+            const repMsg = {
+              id: 'adm-rep-' + Date.now(),
+              sender: 'them',
+              text: `Принято! Сейчас в базе реальных участников: ${realCandidates.length}. Вы можете открыть их анкеты во вкладке «Знакомства».`,
+              time: rt,
+              read: true,
+              reaction: ''
+            };
+            chatObj.messages.push(repMsg);
+            chatObj.lastTime = rt;
+            saveState();
+            if (state.activeChatUserId === person.id) {
+              renderThreadMessages(chatObj);
+            }
+            renderChatsList();
+          }, 500);
+        }
       }
 
       function openEphemeralPhotoModal() {
@@ -2497,26 +2427,26 @@
 
       function renderFavoritesGrid() {
         const favPeople = state.favoritesIds
-          .map((id) => CANDIDATES.find((c) => c.id === id))
+          .map((id) => realCandidates.find((c) => c.id === id))
           .filter((p) => p && !state.blockedIds.includes(p.id));
 
         el.favoritesCountPill.textContent = String(favPeople.length);
 
         if (favPeople.length === 0) {
-          el.favoritesGridContainer.innerHTML = `<div class="col-span-2 py-12 text-center text-xs text-slate-400">В избранном пока пусто. Нажмите ♡ на карточке.</div>`;
+          el.favoritesGridContainer.innerHTML = `<div class="col-span-2 py-12 text-center text-xs text-slate-400">В избранном пока нет реальных анкет. Нажмите ♡ на карточке участника.</div>`;
           return;
         }
 
         el.favoritesGridContainer.innerHTML = favPeople.map((p) => `
           <div class="relative h-48 rounded-2xl overflow-hidden border border-sky-400/25 bg-[#0c1530] flex flex-col justify-end">
             <div class="absolute inset-0">
-              ${renderPortraitImg(p.avatarSeed, p.name)}
+              ${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}
               <div class="absolute inset-0 bg-gradient-to-t from-[#040712] via-transparent to-transparent"></div>
             </div>
             <div class="relative z-10 p-3 flex items-end justify-between gap-1">
               <div class="min-w-0">
                 <div class="text-sm font-bold text-white truncate">${escapeHtml(p.name)}, ${p.age}</div>
-                <div class="text-[11px] text-sky-300 truncate">${escapeHtml(formatDistanceText(p.distance))} • ${escapeHtml(p.role)}</div>
+                <div class="text-[11px] text-sky-300 truncate">${escapeHtml(formatDistanceText(p))} • ${escapeHtml(p.role)}</div>
               </div>
               <button type="button" data-fav-chat="${p.id}" class="px-2.5 py-1 rounded-xl blu-gradient-btn text-[11px] font-bold text-white shrink-0">Чат</button>
             </div>
@@ -2538,7 +2468,7 @@
         const u = state.userProfile;
         if (!Array.isArray(u.photoSlots) || u.photoSlots.length === 0) {
           u.photoSlots = [
-            { id: 'slot-1', seed: u.avatarSeed || 'my-pro-1', url: u.avatarUrl || '', isPrivate: false }
+            { id: 'slot-1', seed: u.avatarSeed || 'my-real-1', url: u.avatarUrl || '', isPrivate: false }
           ];
         }
         return u.photoSlots;
@@ -2548,12 +2478,11 @@
         const u = state.userProfile;
         const slots = ensurePhotoSlots();
         let score = 20;
-        if (u.bio && u.bio.trim().length >= 12) score += 15;
+        if (u.bio && u.bio.trim().length >= 8) score += 20;
         if (Array.isArray(u.interests) && u.interests.length >= 2) score += 15;
-        if (slots.length >= 2) score += 15;
-        if (Array.isArray(u.prompts) && u.prompts.some((p) => p.a && p.a.trim().length > 4)) score += 15;
-        if (u.vibe && u.vibe.trim().length > 2) score += 10;
-        if (u.verified) score += 10;
+        if (slots.length >= 2 || (slots[0] && slots[0].url)) score += 15;
+        if (Array.isArray(u.prompts) && u.prompts.some((p) => p.a && p.a.trim().length > 2)) score += 15;
+        if (u.verified) score += 15;
         return Math.min(100, score);
       }
 
@@ -2716,7 +2645,7 @@
             <div data-slot-idx="${idx}" class="relative h-28 rounded-2xl overflow-hidden border ${
               isMain ? 'border-sky-400/70' : 'border-white/15'
             } bg-[#070d20] cursor-pointer">
-              ${renderPortraitImg(slot.seed || `my-pro-${idx + 1}`, u.name, 'w-full h-full object-cover object-top', slot.url)}
+              ${renderPortraitImg(slot.seed || `my-real-${idx + 1}`, u.name, 'w-full h-full object-cover object-top', slot.url)}
               <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent"></div>
               <div class="absolute top-1.5 left-1.5 flex flex-col gap-1">
                 ${isMain ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-600/90 text-[9px] font-extrabold text-white">Главное</span>` : ''}
@@ -2746,13 +2675,13 @@
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
           <div class="h-44 rounded-2xl overflow-hidden border border-sky-400/25 bg-[#070d20]">
-            ${renderPortraitImg(slot.seed || `my-pro-${idx + 1}`, state.userProfile.name, 'w-full h-full object-cover object-top', slot.url)}
+            ${renderPortraitImg(slot.seed || `my-real-${idx + 1}`, state.userProfile.name, 'w-full h-full object-cover object-top', slot.url)}
           </div>
           <div class="grid grid-cols-2 gap-2">
             ${idx > 0 ? `
               <button id="btn-make-main-photo" type="button" class="py-2.5 px-3 rounded-xl blu-gradient-btn text-white text-xs font-bold">★ Сделать главным</button>
             ` : `
-              <button id="btn-cycle-preset-photo" type="button" class="py-2.5 px-3 rounded-xl blu-pill text-xs font-bold">↻ Сменить фото</button>
+              <button id="btn-cycle-preset-photo" type="button" class="py-2.5 px-3 rounded-xl blu-pill text-xs font-bold">↻ Сменить аватар</button>
             `}
             <button id="btn-toggle-private-slot" type="button" class="py-2.5 px-3 rounded-xl blu-pill text-xs font-bold">
               ${slot.isPrivate ? '🔓 Сделать открытым' : '🔒 Сделать приватным'}
@@ -2771,7 +2700,7 @@
           const [picked] = slots.splice(idx, 1);
           picked.isPrivate = false;
           slots.unshift(picked);
-          state.userProfile.avatarSeed = picked.seed || 'my-pro-1';
+          state.userProfile.avatarSeed = picked.seed || 'my-real-1';
           state.userProfile.avatarUrl = picked.url || '';
           saveState();
           closeSublistModal();
@@ -2780,7 +2709,7 @@
         });
 
         document.getElementById('btn-cycle-preset-photo')?.addEventListener('click', () => {
-          const seeds = ['my-pro-1', 'my-pro-2', 'my-pro-3', 'my-pro-4'];
+          const seeds = ['my-real-1', 'my-real-2', 'my-real-3', 'my-real-4'];
           const nextIdx = ((state.userProfile.avatarVariant || 0) + 1) % seeds.length;
           state.userProfile.avatarVariant = nextIdx;
           slot.seed = seeds[nextIdx];
@@ -2792,7 +2721,7 @@
           saveState();
           closeSublistModal();
           renderProfileView();
-          showToast('Фото обновлено');
+          showToast('Аватар обновлён');
         });
 
         document.getElementById('btn-toggle-private-slot')?.addEventListener('click', () => {
@@ -2809,7 +2738,7 @@
 
         document.getElementById('btn-delete-photo-slot')?.addEventListener('click', () => {
           slots.splice(idx, 1);
-          state.userProfile.avatarSeed = slots[0].seed || 'my-pro-1';
+          state.userProfile.avatarSeed = slots[0].seed || 'my-real-1';
           state.userProfile.avatarUrl = slots[0].url || '';
           saveState();
           closeSublistModal();
@@ -2821,7 +2750,7 @@
       function openProfilePreviewModal() {
         const u = state.userProfile;
         const slots = ensurePhotoSlots();
-        const pills = [u.role, u.secondaryRole, u.goal, u.height, u.weight, ...(u.interests || [])].filter(Boolean);
+        const pills = [u.role, u.goal, u.height, u.weight, ...(u.interests || [])].filter(Boolean);
 
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
@@ -2835,25 +2764,57 @@
               <div class="text-xl font-extrabold text-white">
                 ${escapeHtml(u.name)}${state.privacy.hideAge ? '' : `, ${u.age}`} ${u.verified ? '<span class="text-sky-400 text-sm">✓</span>' : ''}
               </div>
-              <div class="text-xs text-sky-300 mt-0.5">📍 ${escapeHtml(u.city)} • ${escapeHtml(formatDistanceText(2))}</div>
+              <div class="text-xs text-sky-300 mt-0.5">📍 ${escapeHtml(u.city)}</div>
               <div class="text-xs text-purple-200 mt-1">✨ ${escapeHtml(u.vibe || '')}</div>
             </div>
           </div>
           <div class="flex flex-wrap gap-1.5">
             ${pills.map((t) => `<span class="px-2.5 py-1 rounded-full text-xs blu-pill">${escapeHtml(t)}</span>`).join('')}
           </div>
-          <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(u.bio)}</p>
+          <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(u.bio || 'Описание не заполнено')}</p>
         `;
         el.modalSublist.classList.remove('hidden');
         el.modalSublist.classList.add('flex');
         document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
       }
 
+      function getRealLikers() {
+        const myUid = getMyUid();
+        const likers = [];
+        Object.entries(realSwipesByUser || {}).forEach(([fromUid, targets]) => {
+          if (fromUid === myUid || !targets || typeof targets !== 'object') return;
+          const s = targets[myUid];
+          if (s && (s.action === 'like' || s.action === 'super' || s.action === 'secret')) {
+            const person = realCandidates.find((c) => c.id === fromUid);
+            if (person && !state.blockedIds.includes(person.id)) {
+              likers.push(person);
+            }
+          }
+        });
+        return likers;
+      }
+
+      function getRealMatches() {
+        const myUid = getMyUid();
+        const mySwipes = (realSwipesByUser && realSwipesByUser[myUid]) || {};
+        return realCandidates.filter((c) => {
+          if (state.blockedIds.includes(c.id)) return false;
+          const mine = mySwipes[c.id];
+          const theirs = realSwipesByUser[c.id] && realSwipesByUser[c.id][myUid];
+          const iLiked = mine && (mine.action === 'like' || mine.action === 'super');
+          const theyLiked = theirs && (theirs.action === 'like' || theirs.action === 'super');
+          return Boolean(iLiked && theyLiked);
+        });
+      }
+
       function updateProfileCounters() {
-        el.badgeGuests.textContent = state.privacy.incognito ? '0' : String(state.guestsCount);
-        el.badgeLikers.textContent = String(state.likersCount);
-        const totalMatches = Math.max(3, state.chats.length - 2);
-        el.badgeMatchesCount.textContent = String(totalMatches);
+        const guestsList = state.privacy.incognito ? [] : realCandidates;
+        const likersList = getRealLikers();
+        const matchesList = getRealMatches();
+
+        el.badgeGuests.textContent = String(guestsList.length);
+        el.badgeLikers.textContent = String(likersList.length);
+        el.badgeMatchesCount.textContent = String(matchesList.length);
         if (el.profileBlockedCount) el.profileBlockedCount.textContent = `${state.blockedIds.length} ›`;
         syncStarsHeader();
       }
@@ -2861,7 +2822,7 @@
       function renderProfileView() {
         const u = state.userProfile;
         const slots = ensurePhotoSlots();
-        u.avatarSeed = slots[0].seed || u.avatarSeed || 'my-pro-1';
+        u.avatarSeed = slots[0].seed || u.avatarSeed || 'my-real-1';
         u.avatarUrl = slots[0].url || '';
 
         if (el.profileStreakPill) {
@@ -2876,24 +2837,23 @@
         el.profileVerifiedBadge.classList.toggle('hidden', !u.verified);
         el.profileVerifiedBadge.classList.toggle('inline-flex', Boolean(u.verified));
 
-        const distLabel = formatDistanceText(2);
         el.profileLocationLine.innerHTML = `
           <span class="text-sky-400">📍</span>
-          <span>${escapeHtml(u.city)} • ${escapeHtml(distLabel)}</span>
+          <span>${escapeHtml(u.city || 'Тирасполь')}</span>
         `;
 
         const pct = computeProfileCompletion();
         if (el.profileCompletionPct) el.profileCompletionPct.textContent = `${pct}%`;
         if (el.profileCompletionBar) el.profileCompletionBar.style.width = `${pct}%`;
         if (el.btnProfileTipAction) {
-          if (!u.verified) {
-            el.btnProfileTipAction.textContent = '+ Верификация (+10%)';
+          if (!u.bio || !u.bio.trim()) {
+            el.btnProfileTipAction.textContent = '+ Заполнить «О себе»';
+            el.btnProfileTipAction.onclick = openEditProfileModal;
+          } else if (!u.verified) {
+            el.btnProfileTipAction.textContent = '+ Подтвердить профиль';
             el.btnProfileTipAction.onclick = () => el.btnProfileVerify.click();
-          } else if (slots.length < 3) {
-            el.btnProfileTipAction.textContent = '+ Добавить фото (+15%)';
-            el.btnProfileTipAction.onclick = () => switchProfileSubtab('dossier');
           } else {
-            el.btnProfileTipAction.textContent = 'Анкета сильная ✓';
+            el.btnProfileTipAction.textContent = 'Анкета заполнена ✓';
             el.btnProfileTipAction.onclick = openProfilePreviewModal;
           }
         }
@@ -2902,7 +2862,6 @@
 
         const pills = [
           u.role,
-          u.secondaryRole,
           u.goal,
           u.height,
           u.weight,
@@ -2913,22 +2872,22 @@
           <span class="px-2.5 py-1 rounded-full text-[11px] font-medium blu-pill">${escapeHtml(label)}</span>
         `).join('');
 
-        el.profileBioText.textContent = u.bio;
+        el.profileBioText.textContent = u.bio && u.bio.trim() ? u.bio : 'Расскажите о себе в разделе редактирования анкеты.';
         renderProfileGallery();
 
         const prompts = u.prompts || [];
         el.profilePromptsList.innerHTML = prompts.map((pr) => `
           <div class="p-2 rounded-xl bg-[#070d20] border border-white/[0.06]">
             <div class="text-[11px] font-semibold text-sky-300">${escapeHtml(pr.q)}</div>
-            <div class="text-xs text-slate-100 mt-0.5">${escapeHtml(pr.a)}</div>
+            <div class="text-xs text-slate-100 mt-0.5">${escapeHtml(pr.a && pr.a.trim() ? pr.a : 'Не заполнено')}</div>
           </div>
         `).join('');
 
         el.profileLevelTitle.textContent = `🔥 Стрик: ${state.streakDays} дн. • Ур. ${state.level}`;
         const unlockedBadges = [
           { name: '✓ Проверен', unlocked: Boolean(u.verified) },
-          { name: '🚀 Бустер', unlocked: state.boostEndTime > 0 || state.boostViews > 18 },
-          { name: '💬 Общительный', unlocked: state.chats.length >= 4 },
+          { name: '🚀 Бустер', unlocked: state.boostEndTime > 0 || state.boostViews > 0 },
+          { name: '💬 В чате', unlocked: true },
           { name: '🕵️ Невидимка', unlocked: Boolean(state.privacy.incognito) }
         ];
         const doneCount = unlockedBadges.filter((b) => b.unlocked).length;
@@ -2951,61 +2910,41 @@
         const p = getCandidateById(personId);
         const isFav = state.favoritesIds.includes(p.id);
         const compat = computeCompatibility(p);
-        const hasPrivAccess = state.unlockedPrivateFor.includes(p.id);
-        const hasRequestedPriv = state.requestedPrivateFor.includes(p.id);
 
         el.modalProfileInfoBody.innerHTML = `
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-lg font-extrabold text-white">${escapeHtml(p.name)}${state.privacy.hideAge ? '' : `, ${p.age}`} ${p.verified ? '<span class="text-sky-400 text-sm">✓</span>' : ''}</h3>
-              <p class="text-xs text-slate-300">${escapeHtml(p.city)} • ${escapeHtml(formatDistanceText(p.distance))} • <span class="text-cyan-300 font-bold">Совместимость ${compat}%</span></p>
+              <h3 class="text-lg font-extrabold text-white">${escapeHtml(p.name)}${state.privacy.hideAge || p.isBotAdmin ? '' : `, ${p.age}`} ${p.verified ? '<span class="text-sky-400 text-sm">✓</span>' : ''}</h3>
+              <p class="text-xs text-slate-300">${escapeHtml(p.city)} • ${escapeHtml(formatDistanceText(p))} • <span class="text-cyan-300 font-bold">Совместимость ${compat}%</span></p>
             </div>
             <button id="btn-close-info-modal" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
 
           <div class="flex flex-wrap gap-1.5">
-            <span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">✨ ${escapeHtml(p.vibe || 'В сети')}</span>
+            <span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">✨ ${escapeHtml(p.vibe || 'Участник')}</span>
             <span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">${escapeHtml(p.role)} • ${escapeHtml(p.goal)}</span>
-            <span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">${escapeHtml(p.height)}</span>
-            <span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">${escapeHtml(p.weight)}</span>
+            ${p.height && p.height !== '—' ? `<span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">${escapeHtml(p.height)}</span>` : ''}
+            ${p.weight && p.weight !== '—' ? `<span class="px-3 py-1 rounded-full text-xs font-medium blu-pill">${escapeHtml(p.weight)}</span>` : ''}
           </div>
 
           <div class="p-3.5 rounded-2xl bg-[#070d20]/90 border border-sky-400/15 space-y-1.5">
             <div class="flex items-center justify-between">
               <span class="text-xs text-slate-200 leading-relaxed">${escapeHtml(p.bio)}</span>
-              <button id="btn-like-bio" type="button" class="ml-2 px-2.5 py-1 rounded-full bg-blue-600/25 border border-sky-400/35 text-[11px] font-bold text-sky-200 shrink-0">💙 За био</button>
+              <button id="btn-like-bio" type="button" class="ml-2 px-2.5 py-1 rounded-full bg-blue-600/25 border border-sky-400/35 text-[11px] font-bold text-sky-200 shrink-0">💙 Написать</button>
             </div>
-          </div>
-
-          ${(p.prompts || []).map((pr, i) => `
-            <div class="p-3 rounded-2xl bg-[#070d20]/80 border border-white/[0.07] flex items-start justify-between gap-2">
-              <div>
-                <div class="text-[11px] font-semibold text-sky-300">${escapeHtml(pr.q)}</div>
-                <div class="text-xs text-slate-100 mt-0.5">${escapeHtml(pr.a)}</div>
-              </div>
-              <button type="button" data-like-prompt="${i}" class="px-2 py-1 rounded-full blu-pill text-[11px] font-bold shrink-0">💙</button>
-            </div>
-          `).join('')}
-
-          <div class="p-3 rounded-2xl bg-[#070d20]/90 border border-purple-400/25 flex items-center justify-between">
-            <div>
-              <div class="text-xs font-bold text-purple-200">🔒 Приватные фото (${p.privatePhotosCount || 1})</div>
-              <div class="text-[11px] text-slate-400">${hasPrivAccess ? 'Доступ открыт' : (hasRequestedPriv ? 'Запрос отправлен' : 'Только по запросу')}</div>
-            </div>
-            <button id="btn-request-private" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold ${hasPrivAccess ? 'bg-emerald-600/30 text-emerald-200' : 'blu-gradient-btn text-white'}">
-              ${hasPrivAccess ? 'Открыто' : (hasRequestedPriv ? 'Запрошено' : 'Запросить доступ')}
-            </button>
           </div>
 
           <div class="flex items-center gap-2 pt-1">
-            <button id="btn-info-fav" type="button" class="px-3.5 py-3 rounded-2xl blu-pill text-xs font-bold">${isFav ? '♥ В избранном' : '♡ В избранное'}</button>
-            <button id="btn-info-like" type="button" class="flex-1 py-3 rounded-2xl blu-gradient-btn text-white text-sm font-bold shadow-bluCta">💙 Отправить лайк</button>
+            ${!p.isBotAdmin ? `<button id="btn-info-fav" type="button" class="px-3.5 py-3 rounded-2xl blu-pill text-xs font-bold">${isFav ? '♥ В избранном' : '♡ В избранное'}</button>` : ''}
+            <button id="btn-info-like" type="button" class="flex-1 py-3 rounded-2xl blu-gradient-btn text-white text-sm font-bold shadow-bluCta">${p.isBotAdmin ? '💬 Открыть чат с ботом' : '💙 Отправить лайк'}</button>
           </div>
 
-          <div class="flex items-center justify-between pt-1 text-xs">
-            <button id="btn-hide-person" type="button" class="text-slate-400 hover:text-slate-200 font-medium">Скрыть анкету</button>
-            <button id="btn-report-person" type="button" class="text-rose-400 hover:text-rose-300 font-semibold">Пожаловаться / Заблокировать</button>
-          </div>
+          ${!p.isBotAdmin ? `
+            <div class="flex items-center justify-between pt-1 text-xs">
+              <button id="btn-hide-person" type="button" class="text-slate-400 hover:text-slate-200 font-medium">Скрыть анкету</button>
+              <button id="btn-report-person" type="button" class="text-rose-400 hover:text-rose-300 font-semibold">Пожаловаться / Заблокировать</button>
+            </div>
+          ` : ''}
         `;
 
         el.modalProfileInfo.classList.remove('hidden');
@@ -3014,26 +2953,10 @@
         document.getElementById('btn-close-info-modal')?.addEventListener('click', closeProfileInfoModal);
         document.getElementById('btn-like-bio')?.addEventListener('click', () => {
           closeProfileInfoModal();
-          openContextLikeModal(p, 'описание профиля');
-        });
-        el.modalProfileInfoBody.querySelectorAll('[data-like-prompt]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const pr = (p.prompts || [])[Number(btn.dataset.likePrompt)];
-            closeProfileInfoModal();
-            openContextLikeModal(p, pr ? `ответ «${pr.a.slice(0, 24)}...»` : 'подсказку');
-          });
-        });
-        document.getElementById('btn-request-private')?.addEventListener('click', () => {
-          if (hasPrivAccess) {
-            showToast('Приватные фото уже открыты');
-            return;
-          }
-          if (!hasRequestedPriv) {
-            state.requestedPrivateFor.push(p.id);
-            saveState();
-            showToast(`Запрос на приватные фото отправлен ${p.name}`);
-            openProfileInfoModal(p.id);
-          }
+          ensureChatExists(p, false);
+          saveState();
+          switchTab('chats');
+          openChatThread(p.id);
         });
         document.getElementById('btn-info-fav')?.addEventListener('click', () => {
           toggleFavorite(p.id);
@@ -3043,7 +2966,14 @@
         });
         document.getElementById('btn-info-like')?.addEventListener('click', () => {
           closeProfileInfoModal();
-          handleSwipeAction(p, 'like');
+          if (p.isBotAdmin) {
+            ensureChatExists(p, false);
+            saveState();
+            switchTab('chats');
+            openChatThread(p.id);
+          } else {
+            handleSwipeAction(p, 'like');
+          }
         });
         document.getElementById('btn-hide-person')?.addEventListener('click', () => {
           if (!state.hiddenIds.includes(p.id)) state.hiddenIds.push(p.id);
@@ -3065,7 +2995,7 @@
       }
 
       function openReportBlockModal(person) {
-        const reasons = ['Спам или реклама', 'Фейковый аккаунт', 'Неуместное поведение', 'Другая причина'];
+        const reasons = ['Спам или реклама', 'Неуместное поведение', 'Другая причина'];
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
             <h3 class="text-base font-extrabold text-white">Жалоба и блокировка: ${escapeHtml(person.name)}</h3>
@@ -3156,7 +3086,7 @@
           el.modalSublistBody.querySelectorAll('[data-prompt-idx]').forEach((inp) => {
             const idx = Number(inp.dataset.promptIdx);
             if (state.userProfile.prompts[idx]) {
-              state.userProfile.prompts[idx].a = inp.value.trim() || state.userProfile.prompts[idx].a;
+              state.userProfile.prompts[idx].a = inp.value.trim();
             }
           });
           saveState();
@@ -3173,15 +3103,15 @@
             <h3 class="text-base font-extrabold text-white">🚀 Буст анкеты</h3>
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
-          <p class="text-xs text-slate-300">Поднимите анкету в топ ленты и радара. Баланс: <span class="text-cyan-300 font-bold">⭐ ${state.starsBalance}</span></p>
+          <p class="text-xs text-slate-300">Баланс: <span class="text-cyan-300 font-bold">⭐ ${state.starsBalance}</span></p>
           <div class="space-y-2">
             ${[
-              { mins: 15, cost: 10, views: 18, likes: 5 },
-              { mins: 30, cost: 18, views: 36, likes: 11 },
-              { mins: 60, cost: 30, views: 75, likes: 22 }
+              { mins: 15, cost: 10 },
+              { mins: 30, cost: 18 },
+              { mins: 60, cost: 30 }
             ].map((opt) => `
-              <button type="button" data-boost-mins="${opt.mins}" data-boost-cost="${opt.cost}" data-boost-views="${opt.views}" data-boost-likes="${opt.likes}" class="w-full py-3 px-4 rounded-2xl blu-pill flex items-center justify-between text-xs font-bold hover:border-purple-400">
-                <span>🚀 Буст на ${opt.mins} мин (+${opt.views} просмотров)</span>
+              <button type="button" data-boost-mins="${opt.mins}" data-boost-cost="${opt.cost}" class="w-full py-3 px-4 rounded-2xl blu-pill flex items-center justify-between text-xs font-bold hover:border-purple-400">
+                <span>🚀 Буст на ${opt.mins} мин</span>
                 <span class="text-amber-300">⭐ ${opt.cost}</span>
               </button>
             `).join('')}
@@ -3200,27 +3130,27 @@
             }
             state.starsBalance -= cost;
             state.boostEndTime = Date.now() + mins * 60 * 1000;
-            state.boostViews += Number(btn.dataset.boostViews);
-            state.boostLikes += Number(btn.dataset.boostLikes);
+            state.boostViews += 1;
             saveState();
             window.LoveStudioDB?.syncUser(state);
             closeSublistModal();
             renderProfileView();
-            showToast(`Буст на ${mins} мин запущен!`);
+            showToast(`Буст на ${mins} мин запущен`);
           });
         });
       }
 
       function openPrivatePhotosModal() {
-        const reqList = state.requestedPrivateFor.map((id) => getCandidateById(id));
+        const reqList = state.requestedPrivateFor
+          .map((id) => realCandidates.find((c) => c.id === id))
+          .filter(Boolean);
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
             <h3 class="text-base font-extrabold text-white">🔒 Приватные фото</h3>
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
-          <p class="text-xs text-slate-300">Управляйте доступом к закрытым фото вашего профиля:</p>
           <div class="space-y-2">
-            ${reqList.length === 0 ? `<div class="text-xs text-slate-400 py-3">Пока нет новых запросов на приватные фото.</div>` : reqList.map((p) => {
+            ${reqList.length === 0 ? `<div class="text-xs text-slate-400 py-3">Запросов от реальных участников пока нет.</div>` : reqList.map((p) => {
               const opened = state.unlockedPrivateFor.includes(p.id);
               return `
                 <div class="p-2.5 rounded-2xl bg-[#070d20] border border-sky-400/15 flex items-center justify-between">
@@ -3255,7 +3185,6 @@
             <h3 class="text-base font-extrabold text-white">🛡️ Геопозиция на встречу</h3>
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
-          <p class="text-xs text-slate-300">Запустите таймер безопасности встречи с трансляцией статуса:</p>
           <div class="grid grid-cols-3 gap-2">
             ${[15, 30, 60].map((m) => `<button type="button" data-safe-min="${m}" class="py-2.5 rounded-xl blu-gradient-btn text-white text-xs font-bold">${m} мин</button>`).join('')}
           </div>
@@ -3277,7 +3206,9 @@
       }
 
       function openPrivacyBlacklistModal() {
-        const blockedPeople = state.blockedIds.map((id) => getCandidateById(id));
+        const blockedPeople = state.blockedIds
+          .map((id) => realCandidates.find((c) => c.id === id))
+          .filter(Boolean);
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
             <h3 class="text-base font-extrabold text-white">🛡️ Приватность и чёрный список</h3>
@@ -3330,57 +3261,34 @@
       function openTelegramHubModal() {
         const tg = window.Telegram && window.Telegram.WebApp;
         const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-        const refLink = `https://t.me/LoveStudioMD_bot?start=ref_${encodeURIComponent(state.userProfile.name)}`;
+        const refLink = `https://t.me/LoveStudioMD_bot?start=ref_${encodeURIComponent(getMyUid())}`;
 
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-white">⭐ Telegram Mini App & Звёзды</h3>
+            <h3 class="text-base font-extrabold text-white">⭐ Telegram Mini App & Чат</h3>
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
           <div class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/20 text-xs space-y-1">
-            <div class="font-bold text-sky-300">Среда запуска: ${tg ? 'Telegram WebApp' : 'Браузер (автономный режим)'}</div>
-            <div class="text-slate-300">Профиль: ${escapeHtml(tgUser ? `${tgUser.first_name} (@${tgUser.username || 'tg'})` : `${state.userProfile.name}, ${state.userProfile.age}`)}</div>
+            <div class="font-bold text-sky-300">Среда: ${tg ? 'Telegram WebApp' : 'Браузер'}</div>
+            <div class="text-slate-300">ID участника: ${escapeHtml(getMyUid())}</div>
+            <div class="text-slate-300">Профиль: ${escapeHtml(tgUser ? `${tgUser.first_name || ''} (@${tgUser.username || 'tg'})` : `${state.userProfile.name}, ${state.userProfile.age}`)}</div>
             <div class="text-amber-300 font-bold">Баланс звёзд: ⭐ ${state.starsBalance}</div>
           </div>
-          <div class="space-y-2">
-            <button id="btn-buy-stars-pack" type="button" class="w-full py-2.5 px-3.5 rounded-2xl blu-gradient-btn text-white text-xs font-bold flex items-center justify-between">
-              <span>Пополнить баланс (+50 ⭐)</span>
-              <span>Демо-покупка</span>
-            </button>
-            <button id="btn-copy-ref-link" type="button" class="w-full py-2.5 px-3.5 rounded-2xl blu-pill text-xs font-bold flex items-center justify-between">
-              <span class="truncate mr-2">${escapeHtml(refLink)}</span>
-              <span class="text-sky-300 shrink-0">Копировать (+15 ⭐)</span>
-            </button>
-          </div>
+          <button id="btn-copy-ref-link" type="button" class="w-full py-2.5 px-3.5 rounded-2xl blu-pill text-xs font-bold flex items-center justify-between">
+            <span class="truncate mr-2">${escapeHtml(refLink)}</span>
+            <span class="text-sky-300 shrink-0">Копировать</span>
+          </button>
         `;
         el.modalSublist.classList.remove('hidden');
         el.modalSublist.classList.add('flex');
         document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
-        document.getElementById('btn-buy-stars-pack')?.addEventListener('click', () => {
-          state.starsBalance += 50;
-          saveState();
-          window.LoveStudioDB?.syncUser(state);
-          syncStarsHeader();
-          openTelegramHubModal();
-          showToast('Начислено +50 ⭐');
-        });
         document.getElementById('btn-copy-ref-link')?.addEventListener('click', () => {
           try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(refLink).catch(() => {});
             }
-            const ta = document.createElement('textarea');
-            ta.value = refLink;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
           } catch (_) {}
-          state.starsBalance += 15;
-          saveState();
-          window.LoveStudioDB?.syncUser(state);
-          syncStarsHeader();
-          showToast('Реферальная ссылка скопирована (+15 ⭐)');
+          showToast('Ссылка приглашения скопирована');
         });
       }
 
@@ -3460,14 +3368,14 @@
         }
         el.filtersAgeDisplay.textContent = `${minV} – ${maxV} лет`;
 
-        const minPct = ((minV - 18) / (50 - 18)) * 100;
-        const maxPct = ((maxV - 18) / (50 - 18)) * 100;
+        const minPct = ((minV - 18) / (60 - 18)) * 100;
+        const maxPct = ((maxV - 18) / (60 - 18)) * 100;
         el.filtersAgeRangeBar.style.left = `${minPct}%`;
         el.filtersAgeRangeBar.style.width = `${Math.max(0, maxPct - minPct)}%`;
 
         const distV = Number(el.filtersDistanceSlider.value);
         el.filtersDistanceDisplay.textContent = `до ${distV} км`;
-        const distPct = ((distV - 2) / (100 - 2)) * 100;
+        const distPct = ((distV - 2) / (150 - 2)) * 100;
         el.filtersDistanceSlider.style.background = `linear-gradient(90deg, #2563eb 0%, #38bdf8 ${distPct}%, rgba(148,163,184,0.24) ${distPct}%, rgba(148,163,184,0.24) 100%)`;
 
         el.screenFilters.querySelectorAll('.role-filter-btn').forEach((btn) => {
@@ -3486,11 +3394,11 @@
       }
 
       function resetFiltersState() {
-        state.filters = { minAge: 18, maxAge: 35, maxDistance: 50, role: 'Все', goal: 'Все' };
+        state.filters = { minAge: 18, maxAge: 60, maxDistance: 50, role: 'Все', goal: 'Все' };
         draftRole = 'Все';
         draftGoal = 'Все';
         el.filtersAgeMin.value = '18';
-        el.filtersAgeMax.value = '35';
+        el.filtersAgeMax.value = '60';
         el.filtersDistanceSlider.value = '50';
         saveState();
         window.LoveStudioDB?.syncUser(state);
@@ -3502,7 +3410,7 @@
       function updateFilterDot() {
         const custom =
           state.filters.minAge !== 18 ||
-          state.filters.maxAge !== 35 ||
+          state.filters.maxAge !== 60 ||
           state.filters.maxDistance !== 50 ||
           (state.filters.role && state.filters.role !== 'Все') ||
           (state.filters.goal && state.filters.goal !== 'Все');
@@ -3519,13 +3427,13 @@
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
           <div class="space-y-2.5">
-            ${items.map((p, i) => `
+            ${items.length === 0 ? `<div class="py-6 text-center text-xs text-slate-400">Пока никого нет</div>` : items.map((p, i) => `
               <div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-[#070d20] border border-sky-400/15">
                 <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-11 h-11 rounded-full overflow-hidden shrink-0 border border-sky-400/25">${renderPortraitImg(p.avatarSeed, p.name)}</div>
+                  <div class="w-11 h-11 rounded-full overflow-hidden shrink-0 border border-sky-400/25">${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}</div>
                   <div class="min-w-0">
                     <div class="text-sm font-bold text-white truncate">${escapeHtml(p.name)}, ${p.age}</div>
-                    <div class="text-[11px] text-sky-300 truncate">${escapeHtml(formatDistanceText(p.distance))} • ${escapeHtml(p.role)}</div>
+                    <div class="text-[11px] text-sky-300 truncate">${escapeHtml(formatDistanceText(p))} • ${escapeHtml(p.role)}</div>
                   </div>
                 </div>
                 <button type="button" data-sub-idx="${i}" class="px-3 py-1.5 rounded-xl blu-gradient-btn text-white text-xs font-bold shrink-0">${escapeHtml(actionLabel)}</button>
@@ -3586,6 +3494,7 @@
 
         el.btnDiscoverMenu.addEventListener('click', () => setSplashVisible(true));
         el.btnDiscoverLogo.addEventListener('click', () => setSplashVisible(true));
+        el.btnSyncRealtime?.addEventListener('click', () => refreshRealMembersFromFirebase(true));
         el.btnOpenStarsShop.addEventListener('click', openTelegramHubModal);
         el.btnOpenFiltersTop.addEventListener('click', openFiltersScreen);
 
@@ -3615,9 +3524,7 @@
           renderRadarPanel();
         });
 
-        el.btnLocationSelector.addEventListener('click', () => {
-          openFiltersScreen();
-        });
+        el.btnLocationSelector.addEventListener('click', openFiltersScreen);
 
         el.btnActionRewind.addEventListener('click', handleRewindSwipe);
         el.btnActionPass.addEventListener('click', () => {
@@ -3649,12 +3556,13 @@
         el.btnSecondChance.addEventListener('click', () => {
           const passed = state.swipeHistory
             .filter((h) => h.type === 'pass' || h.type === 'secret')
-            .map((h) => getCandidateById(h.id));
+            .map((h) => realCandidates.find((c) => c.id === h.id))
+            .filter(Boolean);
           if (passed.length === 0) {
-            showToast('Нет пропущенных анкет для второго шанса');
+            showToast('Нет пропущенных реальных анкет');
             return;
           }
-          openSublistModal('↻ Второй шанс', 'Недавно пропущенные анкеты', passed.slice(-5).reverse(), 'Лайк', (p) => {
+          openSublistModal('↻ Второй шанс', 'Недавно пропущенные участники', passed.slice(-5).reverse(), 'Лайк', (p) => {
             state.swipedIds = state.swipedIds.filter((id) => id !== p.id);
             saveState();
             handleSwipeAction(p, 'like');
@@ -3671,13 +3579,16 @@
         el.btnMatchContinue.addEventListener('click', closeMatchScreen);
         el.btnMatchLightning.addEventListener('click', () => {
           triggerHaptic('success');
-          showToast('⚡ Импульс отправлен! Ваша анкета поднята в топе');
+          window.LoveStudioDB?.syncUser(state);
+          showToast('⚡ Статус активности обновлён');
         });
         el.btnMatchChat.addEventListener('click', () => {
-          const targetId = state.latestMatchId || 'u-alex';
+          const targetId = state.latestMatchId;
           closeMatchScreen();
-          switchTab('chats');
-          openChatThread(targetId);
+          if (targetId) {
+            switchTab('chats');
+            openChatThread(targetId);
+          }
         });
 
         el.btnToggleChatSearch.addEventListener('click', () => {
@@ -3781,7 +3692,7 @@
         });
 
         el.btnChangeAvatar.addEventListener('click', () => {
-          const seeds = ['my-pro-1', 'my-pro-2', 'my-pro-3', 'my-pro-4'];
+          const seeds = ['my-real-1', 'my-real-2', 'my-real-3', 'my-real-4'];
           const nextIdx = ((state.userProfile.avatarVariant || 0) + 1) % seeds.length;
           state.userProfile.avatarVariant = nextIdx;
           state.userProfile.avatarSeed = seeds[nextIdx];
@@ -3791,7 +3702,7 @@
           slots[0].url = '';
           saveState();
           renderProfileView();
-          showToast('Фото профиля обновлено');
+          showToast('Аватар обновлён');
         });
 
         el.btnEditVibeStatus.addEventListener('click', openVibeStatusModal);
@@ -3806,7 +3717,7 @@
           saveState();
           window.LoveStudioDB?.syncUser(state);
           renderProfileView();
-          showToast(state.userProfile.verified ? 'Верификация профиля активна ✓' : 'Верификация снята');
+          showToast(state.userProfile.verified ? 'Отметка профиля включена ✓' : 'Отметка профиля снята');
         });
 
         el.btnOpenEditProfile.addEventListener('click', openEditProfileModal);
@@ -3814,14 +3725,14 @@
 
         el.formEditProfile.addEventListener('submit', (e) => {
           e.preventDefault();
-          const nameVal = (el.editName.value || '').trim() || 'Александр';
+          const nameVal = (el.editName.value || '').trim() || getDefaultUserName();
           const ageVal = Math.min(99, Math.max(18, Number(el.editAge.value) || 24));
           const cityVal = (el.editCity.value || '').trim() || 'Тирасполь';
-          const roleVal = el.editRole.value || 'Актив';
+          const roleVal = el.editRole.value || 'Универсал';
           const goalVal = (el.editGoal && el.editGoal.value) || 'Общение';
-          const heightVal = (el.editHeight.value || '').trim() || '178 см';
-          const weightVal = (el.editWeight.value || '').trim() || '68 кг';
-          const bioVal = (el.editBio.value || '').trim() || 'Открыт к общению и встречам.';
+          const heightVal = (el.editHeight.value || '').trim();
+          const weightVal = (el.editWeight.value || '').trim();
+          const bioVal = (el.editBio.value || '').trim();
 
           state.userProfile = {
             ...state.userProfile,
@@ -3848,7 +3759,7 @@
             showToast('В режиме «Невидимка» гости скрыты');
             return;
           }
-          openSublistModal('Мои гости', 'Недавно заходили в ваш профиль', CANDIDATES.slice(0, 4), 'Чат', (p) => {
+          openSublistModal('Реальные гости', 'Пользователи из базы приложения и чата', realCandidates, 'Чат', (p) => {
             ensureChatExists(p, false);
             saveState();
             switchTab('chats');
@@ -3857,16 +3768,18 @@
         });
 
         el.menuItemLikers.addEventListener('click', () => {
-          openSublistModal('Кто меня лайкнул', 'Пользователи, которым понравилась ваша анкета', CANDIDATES.slice(0, 5), 'Ответить', (p) => {
-            openMatchScreen(p);
+          openSublistModal('Кто меня лайкнул', 'Реальные пользователи, лайкнувшие вас', getRealLikers(), 'Чат', (p) => {
+            ensureChatExists(p, false);
+            saveState();
+            switchTab('chats');
+            openChatThread(p.id);
           });
         });
 
         el.menuItemMatches.addEventListener('click', () => {
-          const matchedPeople = state.chats
-            .filter((c) => !state.blockedIds.includes(c.userId))
-            .map((c) => getCandidateById(c.userId));
-          openSublistModal('Мои совпадения', 'Ваши взаимные симпатии', matchedPeople, 'Открыть чат', (p) => {
+          openSublistModal('Мои совпадения', 'Взаимные лайки с реальными участниками', getRealMatches(), 'Открыть чат', (p) => {
+            ensureChatExists(p, false);
+            saveState();
             switchTab('chats');
             openChatThread(p.id);
           });
@@ -3942,200 +3855,18 @@
       setInterval(tickTimers, 1000);
 
       if (window.LoveStudioDB && window.LoveStudioDB.ready) {
-        window.LoveStudioDB.init(state).then((remoteUser) => {
+        window.LoveStudioDB.init(state).then(async (remoteUser) => {
           if (remoteUser && remoteUser.profile) {
             state.userProfile = { ...state.userProfile, ...remoteUser.profile };
             if (typeof remoteUser.starsBalance === 'number') state.starsBalance = remoteUser.starsBalance;
             if (remoteUser.filters) state.filters = { ...state.filters, ...remoteUser.filters };
             if (Array.isArray(remoteUser.favoritesIds)) state.favoritesIds = remoteUser.favoritesIds;
             saveState();
-            syncStarsHeader();
-            updateFilterDot();
-            if (state.activeTab === 'profile') renderProfileView();
-            if (state.activeTab === 'discover' && state.discoverMode === 'swipe') renderDiscoverStack();
           }
+          await refreshRealMembersFromFirebase(false);
         });
       }
     })();
   </script>
-
-  <!-- БЛОК КОМПАКТНОГО / РАСТЯНУТОГО ПРЕВЬЮ ПРОФИЛЯ -->
-  <section id="compact-profile-preview-section" class="w-full max-w-[430px] mt-4 bg-[#0b132b]/95 border border-indigo-400/25 rounded-3xl p-3.5 text-slate-100 shadow-2xl space-y-2.5">
-    <div class="flex items-center justify-between gap-2">
-      <div>
-        <h2 class="text-sm font-extrabold text-white">LoveStudio — Компактный режим профиля</h2>
-        <p id="compactPreviewModeDesc" class="text-[11px] text-slate-300/85">Компактный вид: всё на одном экране без долгой прокрутки.</p>
-      </div>
-      <div class="flex items-center gap-1 p-0.5 rounded-xl bg-slate-900/90 border border-indigo-400/25 shrink-0">
-        <button id="btnCompactStretched" type="button" onclick="setCompactPreviewMode('stretched')" class="px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-300 hover:text-white cursor-pointer">Растянутый</button>
-        <button id="btnCompactMode" type="button" onclick="setCompactPreviewMode('compact')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-gradient-to-r from-indigo-500 via-blue-500 to-violet-500 text-white cursor-pointer">Компактный</button>
-      </div>
-    </div>
-
-    <div id="compactPreviewBox" class="rounded-2xl bg-[#070b16] border border-indigo-500/20 p-2.5 space-y-2 transition-all">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-500 to-amber-400 p-[2px] shrink-0">
-            <div class="w-full h-full rounded-full bg-[#091126] flex items-center justify-center text-amber-400 text-sm">🐾</div>
-          </div>
-          <div class="min-w-0">
-            <div class="text-xs font-extrabold text-white truncate">V, 28 <span class="text-sky-400">✓</span></div>
-            <div class="text-[10px] text-slate-300 truncate">📍 Бендеры • 2 км от вас</div>
-            <button type="button" onclick="cycleCompactPreviewStatus()" class="mt-0.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-950/80 border border-sky-400/30 text-[10px] text-sky-100 cursor-pointer">
-              <span class="text-amber-300">✦</span>
-              <span id="compactPreviewStatus">Открыт к новым знакомствам</span>
-            </button>
-          </div>
-        </div>
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold text-sky-300 bg-sky-500/10 border border-sky-400/25 shrink-0">100%</span>
-      </div>
-
-      <div id="compactPreviewSlots" class="grid grid-cols-4 gap-1.5">
-        <button type="button" onclick="showCompactPreviewToast('Слот #1: Главное фото')" class="h-[54px] rounded-xl bg-gradient-to-b from-indigo-900/70 to-slate-900 border border-sky-400/50 flex flex-col items-center justify-center text-[10px] font-bold text-white cursor-pointer">
-          <span class="text-[8px] px-1 rounded bg-blue-500">Главное</span>
-          <span>#1</span>
-        </button>
-        <button type="button" onclick="showCompactPreviewToast('Слот #2: Фото профиля')" class="h-[54px] rounded-xl bg-gradient-to-b from-slate-700/70 to-slate-900 border border-indigo-400/25 flex flex-col items-center justify-center text-[10px] font-semibold text-slate-200 cursor-pointer">
-          <span>🙂</span>
-          <span>#2</span>
-        </button>
-        <button type="button" onclick="showCompactPreviewToast('Слот #3: Фото профиля')" class="h-[54px] rounded-xl bg-gradient-to-b from-slate-700/70 to-slate-900 border border-indigo-400/25 flex flex-col items-center justify-center text-[10px] font-semibold text-slate-200 cursor-pointer">
-          <span>😎</span>
-          <span>#3</span>
-        </button>
-        <button type="button" onclick="showCompactPreviewToast('Слот #4: Приватный альбом')" class="h-[54px] rounded-xl bg-gradient-to-b from-purple-900/75 to-slate-950 border border-purple-400/40 flex flex-col items-center justify-center text-[10px] font-bold text-purple-200 cursor-pointer">
-          <span class="text-[8px] px-1 rounded bg-purple-600 text-white">🔒 Приват</span>
-          <span>#4</span>
-        </button>
-      </div>
-
-      <div id="compactPreviewChips" class="flex flex-wrap gap-1">
-        <span class="px-2 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/30 text-[10px] text-slate-100">Пассив</span>
-        <span class="px-2 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/30 text-[10px] text-slate-100">Универсал</span>
-        <span class="px-2 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/30 text-[10px] text-slate-100">Общение</span>
-        <span class="px-2 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/30 text-[10px] text-sky-200">178 см • 68 кг</span>
-        <span class="px-2 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/30 text-[10px] text-slate-100">Спорт • Кино</span>
-      </div>
-
-      <div class="rounded-xl bg-[#091127]/95 border border-indigo-400/20 p-2">
-        <div class="flex items-center justify-between mb-1">
-          <span class="text-[11px] font-bold text-white">💬 Подсказки в анкете</span>
-          <button id="compactTogglePromptsBtn" type="button" onclick="toggleCompactPreviewPrompts()" class="text-[10px] font-semibold text-sky-400 hover:text-sky-300 cursor-pointer">Развернуть все</button>
-        </div>
-        <div class="space-y-1 text-[10.5px]">
-          <div>
-            <button type="button" onclick="toggleCompactPromptItem(0)" class="w-full flex items-center justify-between text-left font-semibold text-sky-300 cursor-pointer">
-              <span>Мой идеальный вечер это...</span>
-              <span id="compact-arrow-0">▾</span>
-            </button>
-            <div id="compact-answer-0" class="hidden text-slate-200 pt-0.5">Неоновый город, хорошая музыка и живой разговор.</div>
-          </div>
-          <div>
-            <button type="button" onclick="toggleCompactPromptItem(1)" class="w-full flex items-center justify-between text-left font-semibold text-sky-300 cursor-pointer">
-              <span>Главный красный флаг...</span>
-              <span id="compact-arrow-1">▾</span>
-            </button>
-            <div id="compact-answer-1" class="hidden text-slate-200 pt-0.5">Грубость и неискренность.</div>
-          </div>
-          <div>
-            <button type="button" onclick="toggleCompactPromptItem(2)" class="w-full flex items-center justify-between text-left font-semibold text-sky-300 cursor-pointer">
-              <span>Свободное время я трачу на...</span>
-              <span id="compact-arrow-2">▾</span>
-            </button>
-            <div id="compact-answer-2" class="hidden text-slate-200 pt-0.5">Спорт, путешествия и новые знакомства.</div>
-          </div>
-        </div>
-      </div>
-
-      <p id="compactPreviewToast" class="text-[11px] text-cyan-300 font-medium min-h-[16px]"></p>
-    </div>
-  </section>
-
-  <script>
-    (function () {
-      const statuses = [
-        'Открыт к новым знакомствам',
-        'Готов к встрече сегодня',
-        'Только общение и прогулки'
-      ];
-      let stIdx = 0;
-      let expandedAll = false;
-
-      window.setCompactPreviewMode = function (mode) {
-        const btnC = document.getElementById('btnCompactMode');
-        const btnS = document.getElementById('btnCompactStretched');
-        const desc = document.getElementById('compactPreviewModeDesc');
-        const box = document.getElementById('compactPreviewBox');
-        const slots = document.getElementById('compactPreviewSlots');
-        const chips = document.getElementById('compactPreviewChips');
-
-        if (mode === 'compact') {
-          btnC.className = 'px-2 py-1 rounded-lg text-[10px] font-bold bg-gradient-to-r from-indigo-500 via-blue-500 to-violet-500 text-white cursor-pointer';
-          btnS.className = 'px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-300 hover:text-white cursor-pointer';
-          desc.textContent = 'Компактный вид: всё на одном экране без долгой прокрутки.';
-          box.className = 'rounded-2xl bg-[#070b16] border border-indigo-500/20 p-2.5 space-y-2 transition-all';
-          slots.className = 'grid grid-cols-4 gap-1.5';
-          slots.querySelectorAll('button').forEach((b) => {
-            b.classList.remove('h-[84px]');
-            b.classList.add('h-[54px]');
-          });
-          chips.className = 'flex flex-wrap gap-1';
-          setAllCompactPrompts(false);
-        } else {
-          btnS.className = 'px-2 py-1 rounded-lg text-[10px] font-bold bg-gradient-to-r from-indigo-500 via-blue-500 to-violet-500 text-white cursor-pointer';
-          btnC.className = 'px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-300 hover:text-white cursor-pointer';
-          desc.textContent = 'Растянутый вид: большие отступы, высокие слоты фото и раскрытые подсказки.';
-          box.className = 'rounded-2xl bg-[#070b16] border border-indigo-500/20 p-3.5 space-y-3.5 transition-all';
-          slots.className = 'grid grid-cols-2 gap-2';
-          slots.querySelectorAll('button').forEach((b) => {
-            b.classList.remove('h-[54px]');
-            b.classList.add('h-[84px]');
-          });
-          chips.className = 'flex flex-wrap gap-2';
-          setAllCompactPrompts(true);
-        }
-      };
-
-      window.toggleCompactPromptItem = function (idx) {
-        const ans = document.getElementById(`compact-answer-${idx}`);
-        const arr = document.getElementById(`compact-arrow-${idx}`);
-        if (!ans || !arr) return;
-        const hidden = ans.classList.contains('hidden');
-        ans.classList.toggle('hidden', !hidden);
-        arr.textContent = hidden ? '▴' : '▾';
-      };
-
-      function setAllCompactPrompts(exp) {
-        expandedAll = exp;
-        for (let i = 0; i < 3; i++) {
-          const ans = document.getElementById(`compact-answer-${i}`);
-          const arr = document.getElementById(`compact-arrow-${i}`);
-          if (ans && arr) {
-            ans.classList.toggle('hidden', !exp);
-            arr.textContent = exp ? '▴' : '▾';
-          }
-        }
-        const btn = document.getElementById('compactTogglePromptsBtn');
-        if (btn) btn.textContent = exp ? 'Свернуть все' : 'Развернуть все';
-      }
-
-      window.toggleCompactPreviewPrompts = function () {
-        setAllCompactPrompts(!expandedAll);
-      };
-
-      window.cycleCompactPreviewStatus = function () {
-        stIdx = (stIdx + 1) % statuses.length;
-        const lbl = document.getElementById('compactPreviewStatus');
-        if (lbl) lbl.textContent = statuses[stIdx];
-        showCompactPreviewToast(`Статус: «${statuses[stIdx]}»`);
-      };
-
-      window.showCompactPreviewToast = function (msg) {
-        const t = document.getElementById('compactPreviewToast');
-        if (t) t.textContent = msg;
-      };
-    })();
-  </script>
-
 </body>
 </html>
