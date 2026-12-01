@@ -77,6 +77,75 @@
       </button>
     </div>
 
+    <!-- ОБЯЗАТЕЛЬНАЯ АНКЕТА И ФОТО ПЕРЕД ВХОДОМ -->
+    <div id="screen-onboarding-gate" class="hidden absolute inset-0 z-50 screen-surface flex-col justify-between p-5 overflow-y-auto custom-scroll">
+      <div class="space-y-4">
+        <div>
+          <span class="blu-logo-italic text-base">LoveStudio</span>
+          <h2 class="text-xl font-extrabold text-white mt-1">Заполните анкету и добавьте фото</h2>
+          <p class="text-xs text-slate-300 mt-1">Без реального фото и базовых данных вход в знакомства и чаты закрыт.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-[#0b132b] border border-sky-400/25 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-sky-200">Главное фото (обязательно) *</span>
+            <label class="px-3 py-1.5 rounded-xl blu-gradient-btn text-white text-xs font-bold cursor-pointer hover:brightness-110 active:scale-95 transition">
+              Выбрать фото
+              <input id="gate-photo-input" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+          <div id="gate-photo-preview" class="h-44 rounded-2xl bg-[#070d20] border border-dashed border-sky-400/35 flex items-center justify-center overflow-hidden text-xs text-slate-400">
+            Фото ещё не добавлено
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="block text-xs text-slate-300 mb-1">Имя *</label>
+              <input id="gate-name" type="text" maxlength="24" placeholder="Ваше имя" class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-sky-400/20 text-sm text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Возраст *</label>
+              <input id="gate-age" type="number" min="18" max="99" placeholder="24" class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-sky-400/20 text-sm text-white focus:outline-none focus:border-sky-400" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Город *</label>
+              <input id="gate-city" type="text" maxlength="28" placeholder="Тирасполь" class="w-full px-2.5 py-2 rounded-xl bg-[#070d20] border border-sky-400/20 text-xs text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Роль *</label>
+              <select id="gate-role" class="w-full px-2 py-2 rounded-xl bg-[#070d20] border border-sky-400/20 text-xs text-white focus:outline-none focus:border-sky-400">
+                <option value="Актив">Актив</option>
+                <option value="Пассив">Пассив</option>
+                <option value="Универсал" selected>Универсал</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Цель *</label>
+              <select id="gate-goal" class="w-full px-2 py-2 rounded-xl bg-[#070d20] border border-sky-400/20 text-xs text-white focus:outline-none focus:border-sky-400">
+                <option value="Общение">Общение</option>
+                <option value="Встречи">Встречи</option>
+                <option value="Отношения">Отношения</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">О себе (минимум 5 символов) *</label>
+            <textarea id="gate-bio" rows="2" maxlength="200" placeholder="Пара слов о себе и кого ищете..." class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-sky-400/20 text-sm text-white focus:outline-none focus:border-sky-400 resize-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <button id="gate-submit-btn" type="button" class="mt-4 w-full py-3.5 rounded-2xl blu-gradient-btn text-white text-sm font-bold shadow-bluCta hover:brightness-110 active:scale-[0.99] transition">
+        Сохранить анкету и войти
+      </button>
+    </div>
+
     <!-- ТОСТ -->
     <div id="blu-toast" class="pointer-events-none opacity-0 -translate-y-2 transition-all duration-200 absolute top-14 inset-x-4 z-50 px-3.5 py-2.5 rounded-2xl bg-[#0e1938]/95 border border-sky-400/40 text-xs font-semibold text-sky-100 shadow-xl flex items-center justify-between">
       <span id="blu-toast-text">Готово</span>
@@ -791,6 +860,9 @@
                 verified: Boolean(state.userProfile.verified),
                 avatarUrl: (state.userProfile.avatarUrl && state.userProfile.avatarUrl.length < 350000) ? state.userProfile.avatarUrl : ''
               },
+              location: (typeof state.userProfile.lat === 'number' && typeof state.userProfile.lon === 'number')
+                ? { lat: state.userProfile.lat, lon: state.userProfile.lon, updatedAt: Date.now() }
+                : null,
               starsBalance: state.starsBalance,
               boostEndTime: Number(state.boostEndTime) || 0,
               filters: state.filters,
@@ -852,6 +924,9 @@
                 verified: Boolean(state.userProfile.verified),
                 avatarUrl: (state.userProfile.avatarUrl && state.userProfile.avatarUrl.length < 350000) ? state.userProfile.avatarUrl : ''
               },
+              location: (typeof state.userProfile.lat === 'number' && typeof state.userProfile.lon === 'number')
+                ? { lat: state.userProfile.lat, lon: state.userProfile.lon, updatedAt: Date.now() }
+                : null,
               starsBalance: state.starsBalance,
               boostEndTime: Number(state.boostEndTime) || 0,
               filters: state.filters,
@@ -879,29 +954,57 @@
           if (!db) return;
           try {
             const uid = this.userId || resolveUserId();
+            const now = Date.now();
             await db.ref(`swipes/${uid}/${targetId}`).set({
               targetId,
               action,
-              updatedAt: Date.now()
+              updatedAt: now
             });
+            if (action === 'like' || action === 'super') {
+              const notifId = `like_${uid}_${targetId}_${now}`;
+              await db.ref(`bot_notifications/${notifId}`).set({
+                id: notifId,
+                type: action === 'super' ? 'super_like' : 'like',
+                fromUserId: uid,
+                fromName: (state && state.userProfile && state.userProfile.name) || 'Участник',
+                toUserId: targetId,
+                createdAt: now,
+                sent: false
+              });
+            }
             await this.syncUser(state);
           } catch (err) {
             console.warn('[LoveStudioDB.recordSwipe] Ошибка:', err);
           }
         },
 
-        async syncMessage(peerId, message) {
+        async syncMessage(peerId, message, senderName = '') {
           if (!db || !peerId || !message) return;
           try {
             const uid = this.userId || resolveUserId();
             const roomId = roomIdForPeer(uid, peerId);
+            const now = Date.now();
             await db.ref(`chats/${roomId}/messages/${message.id}`).set({
               id: message.id,
               senderId: message.sender === 'me' ? uid : peerId,
               text: message.text,
               time: message.time,
-              createdAt: Date.now()
+              createdAt: now
             });
+            if (message.sender === 'me' && peerId !== 'bot_admin') {
+              const notifId = `msg_${message.id}`;
+              await db.ref(`bot_notifications/${notifId}`).set({
+                id: notifId,
+                type: 'message',
+                roomId,
+                fromUserId: uid,
+                fromName: senderName || 'Участник',
+                toUserId: peerId,
+                preview: String(message.text || '').slice(0, 140),
+                createdAt: now,
+                sent: false
+              });
+            }
           } catch (err) {
             console.warn('[LoveStudioDB.syncMessage] Ошибка:', err);
           }
@@ -994,6 +1097,7 @@
                 interests: Array.isArray(p.interests) ? p.interests : ['Общение'],
                 bio: p.bio || 'Реальный участник приложения и чата.',
                 avatarUrl: p.avatarUrl || '',
+                location: (val && val.location && typeof val.location.lat === 'number' && typeof val.location.lon === 'number') ? val.location : null,
                 boostEndTime: Number(val && val.boostEndTime) || 0,
                 raw: val
               };
@@ -1149,6 +1253,8 @@
             name: getDefaultUserName(),
             age: 24,
             city: 'Тирасполь',
+            lat: null,
+            lon: null,
             verified: false,
             role: 'Универсал',
             secondaryRole: 'Универсал',
@@ -1243,9 +1349,119 @@
         return realCandidates.find((c) => c.id === id) || BOT_ADMIN_PEER;
       }
 
+      function calcDistanceKm(lat1, lon1, lat2, lon2) {
+        if (
+          typeof lat1 !== 'number' || typeof lon1 !== 'number' ||
+          typeof lat2 !== 'number' || typeof lon2 !== 'number' ||
+          Number.isNaN(lat1) || Number.isNaN(lon1) || Number.isNaN(lat2) || Number.isNaN(lon2)
+        ) {
+          return null;
+        }
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return Math.max(1, Math.round(R * c));
+      }
+
+      function requestRealCoordinates() {
+        return new Promise((resolve) => {
+          try {
+            const tgLm = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.LocationManager;
+            if (tgLm && typeof tgLm.getLocation === 'function') {
+              tgLm.getLocation((loc) => {
+                if (loc && typeof loc.latitude === 'number' && typeof loc.longitude === 'number') {
+                  resolve({ lat: loc.latitude, lon: loc.longitude, source: 'tg' });
+                  return;
+                }
+                fallbackBrowserGeo(resolve);
+              });
+              return;
+            }
+          } catch (_) {}
+          fallbackBrowserGeo(resolve);
+        });
+      }
+
+      function fallbackBrowserGeo(resolve) {
+        if (!navigator.geolocation) {
+          resolve(null);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+            source: 'gps'
+          }),
+          () => resolve(null),
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+        );
+      }
+
+      async function reverseGeocodeCity(lat, lon) {
+        try {
+          const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&accept-language=ru`;
+          const res = await fetch(url);
+          if (!res.ok) return '';
+          const data = await res.json();
+          const addr = (data && data.address) || {};
+          return addr.city || addr.town || addr.village || addr.municipality || '';
+        } catch (_) {
+          return '';
+        }
+      }
+
+      async function syncRealLocation(updateCityFromGeo = false) {
+        const coords = await requestRealCoordinates();
+        if (!coords) return false;
+        state.userProfile.lat = coords.lat;
+        state.userProfile.lon = coords.lon;
+        if (updateCityFromGeo) {
+          const detectedCity = await reverseGeocodeCity(coords.lat, coords.lon);
+          if (detectedCity) {
+            state.userProfile.city = detectedCity;
+          }
+        }
+        saveState();
+        if (window.LoveStudioDB && window.LoveStudioDB.db) {
+          const uid = window.LoveStudioDB.userId;
+          await window.LoveStudioDB.db.ref(`users/${uid}/location`).set({
+            lat: coords.lat,
+            lon: coords.lon,
+            source: coords.source,
+            updatedAt: Date.now()
+          });
+          await window.LoveStudioDB.syncUser(state);
+        }
+        syncLocationLabel();
+        if (realCandidates.length > 0) {
+          recomputeCandidateDistances();
+          if (state.activeTab === 'discover') {
+            if (state.discoverMode === 'radar') renderRadarPanel();
+            else renderDiscoverStack();
+          }
+        }
+        return true;
+      }
+
+      function recomputeCandidateDistances() {
+        const myLat = state.userProfile.lat;
+        const myLon = state.userProfile.lon;
+        realCandidates = realCandidates.map((u) => {
+          const dist = u.location ? calcDistanceKm(myLat, myLon, u.location.lat, u.location.lon) : null;
+          return { ...u, distance: dist };
+        });
+      }
+
       function formatDistanceText(person) {
-        if (!person || person.isBotAdmin || typeof person.distance !== 'number') {
-          return person && person.city ? person.city : 'Участник чата';
+        if (!person || person.isBotAdmin || typeof person.distance !== 'number' || Number.isNaN(person.distance)) {
+          return 'Геолокация не определена';
         }
         if (state.privacy.hideExactDistance) {
           if (person.distance <= 5) return 'до 5 км от вас';
@@ -1794,15 +2010,18 @@
         realSwipesByUser = swipesByUser || {};
 
         const now = Date.now();
+        const myLat = state.userProfile.lat;
+        const myLon = state.userProfile.lon;
         realCandidates = (users || [])
           .filter((u) => u.id && u.id !== myUid && u.inAdminChat !== false)
-          .map((u, idx) => {
+          .map((u) => {
             const online = (now - (u.lastSeen || 0)) < 15 * 60 * 1000;
+            const realDist = u.location ? calcDistanceKm(myLat, myLon, u.location.lat, u.location.lon) : null;
             return {
               ...u,
               online,
               readyTonight: online,
-              distance: (idx % 12) + 1,
+              distance: realDist,
               avatarSeed: `real-user-${u.id}`,
               extraSeeds: [],
               privatePhotosCount: 0,
@@ -1861,20 +2080,24 @@
               interests: Array.isArray(p.interests) ? p.interests : ['Общение'],
               bio: p.bio || 'Реальный участник приложения и чата.',
               avatarUrl: p.avatarUrl || '',
+              location: (val && val.location && typeof val.location.lat === 'number' && typeof val.location.lon === 'number') ? val.location : null,
               boostEndTime: Number(val && val.boostEndTime) || 0
             };
           });
 
           lastDbTotalUsers = users.length;
+          const myLat = state.userProfile.lat;
+          const myLon = state.userProfile.lon;
           realCandidates = users
             .filter((u) => u.id && u.id !== myUid && u.inAdminChat !== false)
-            .map((u, idx) => {
+            .map((u) => {
               const online = (now - (u.lastSeen || 0)) < 15 * 60 * 1000;
+              const realDist = u.location ? calcDistanceKm(myLat, myLon, u.location.lat, u.location.lon) : null;
               return {
                 ...u,
                 online,
                 readyTonight: online,
-                distance: (idx % 12) + 1,
+                distance: realDist,
                 avatarSeed: `real-user-${u.id}`,
                 extraSeeds: [],
                 privatePhotosCount: 0,
@@ -1915,7 +2138,7 @@
           .filter((c) => {
             if (swiped.has(c.id) || hidden.has(c.id) || blocked.has(c.id)) return false;
             if (c.age < f.minAge || c.age > f.maxAge) return false;
-            if (c.distance > f.maxDistance) return false;
+            if (typeof c.distance === 'number' && f.maxDistance < 150 && c.distance > f.maxDistance) return false;
             if (f.role && f.role !== 'Все' && c.role !== f.role && c.secondaryRole !== f.role) return false;
             if (f.goal && f.goal !== 'Все' && c.goal !== f.goal) return false;
             return true;
@@ -2129,7 +2352,7 @@
             const mObj = { id: 'ctx-' + Date.now(), sender: 'me', text: msg, time: nowHHMM(), read: false, reaction: '' };
             chatObj.messages.push(mObj);
             chatObj.lastTime = nowHHMM();
-            window.LoveStudioDB?.syncMessage(person.id, mObj);
+            window.LoveStudioDB?.syncMessage(person.id, mObj, state.userProfile.name);
           }
           if (!state.swipedIds.includes(person.id)) state.swipedIds.push(person.id);
           state.swipeHistory.push({ id: person.id, type: 'like' });
@@ -2206,7 +2429,7 @@
             const noteMsg = { id: 'note-' + Date.now(), sender: 'me', text: `⭐ Заметка: ${noteText}`, time: nowHHMM(), read: false, reaction: '' };
             chatObj.messages.push(noteMsg);
             chatObj.lastTime = nowHHMM();
-            window.LoveStudioDB?.syncMessage(person.id, noteMsg);
+            window.LoveStudioDB?.syncMessage(person.id, noteMsg, state.userProfile.name);
           }
         }
 
@@ -2273,7 +2496,7 @@
         const q = (state.radarSearch || '').trim().toLowerCase();
         const filtered = realCandidates.filter((c) => {
           if (state.blockedIds.includes(c.id) || state.hiddenIds.includes(c.id)) return false;
-          if (c.distance > state.radarRadius) return false;
+          if (typeof c.distance === 'number' && state.radarRadius < 999 && c.distance > state.radarRadius) return false;
           if (state.radarOnlineOnly && !c.online) return false;
           if (state.radarReadyOnly && !c.readyTonight) return false;
           if (state.radarInterest && !(c.interests || []).includes(state.radarInterest)) return false;
@@ -2569,7 +2792,7 @@
         chatObj.draft = '';
         el.threadMessageInput.value = '';
         saveState();
-        window.LoveStudioDB?.syncMessage(person.id, myMsg);
+        window.LoveStudioDB?.syncMessage(person.id, myMsg, state.userProfile.name);
         renderThreadMessages(chatObj);
         renderChatsList();
 
@@ -3048,6 +3271,7 @@
           window.LoveStudioDB?.syncUser(state);
           closeSublistModal();
           renderProfileView();
+          enforceOnboardingGate();
           showToast('Фото удалено');
         });
       }
@@ -4428,16 +4652,205 @@
         });
       }
 
+      function hasRequiredProfileAndPhoto() {
+        const u = state.userProfile || {};
+        const slots = Array.isArray(u.photoSlots) ? u.photoSlots : [];
+        const mainPhotoUrl = (slots[0] && slots[0].url) || u.avatarUrl || '';
+        const hasRealPhoto = typeof mainPhotoUrl === 'string' && (mainPhotoUrl.startsWith('data:image/') || mainPhotoUrl.startsWith('http'));
+        const nameOk = typeof u.name === 'string' && u.name.trim().length >= 2 && u.name.trim() !== 'Участник';
+        const ageOk = Number(u.age) >= 18 && Number(u.age) <= 99;
+        const cityOk = typeof u.city === 'string' && u.city.trim().length >= 2;
+        const bioOk = typeof u.bio === 'string' && u.bio.trim().length >= 5;
+        return Boolean(hasRealPhoto && nameOk && ageOk && cityOk && bioOk);
+      }
+
+      function enforceOnboardingGate() {
+        const gateEl = document.getElementById('screen-onboarding-gate');
+        if (!gateEl) return true;
+        if (hasRequiredProfileAndPhoto()) {
+          gateEl.classList.add('hidden');
+          gateEl.classList.remove('flex');
+          return true;
+        }
+        gateEl.classList.remove('hidden');
+        gateEl.classList.add('flex');
+
+        const u = state.userProfile || {};
+        const slots = ensurePhotoSlots();
+        const curUrl = (slots[0] && slots[0].url) || u.avatarUrl || '';
+        const preview = document.getElementById('gate-photo-preview');
+        if (preview && curUrl) {
+          preview.innerHTML = `<img src="${curUrl}" alt="Аватар" class="w-full h-full object-cover object-top" />`;
+        }
+        const nameInp = document.getElementById('gate-name');
+        const ageInp = document.getElementById('gate-age');
+        const cityInp = document.getElementById('gate-city');
+        const roleInp = document.getElementById('gate-role');
+        const goalInp = document.getElementById('gate-goal');
+        const bioInp = document.getElementById('gate-bio');
+        if (nameInp) nameInp.value = u.name && u.name !== 'Участник' ? u.name : '';
+        if (ageInp) ageInp.value = u.age ? String(u.age) : '';
+        if (cityInp) cityInp.value = u.city || '';
+        if (roleInp) roleInp.value = u.role || 'Универсал';
+        if (goalInp) goalInp.value = u.goal || 'Общение';
+        if (bioInp) bioInp.value = u.bio || '';
+        return false;
+      }
+
+      document.getElementById('gate-photo-input')?.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file || !file.type || !file.type.startsWith('image/')) {
+          showToast('Выберите файл изображения');
+          return;
+        }
+        showToast('Загружаю фото...');
+        try {
+          const processed = await compressUploadedPhoto(file);
+          const slots = ensurePhotoSlots();
+          slots[0] = {
+            ...(slots[0] || { id: 'slot-1', isPrivate: false }),
+            seed: 'custom-' + Date.now(),
+            url: processed.dataUrl,
+            fileName: file.name,
+            uploadedAt: Date.now(),
+            isPrivate: false
+          };
+          state.userProfile.avatarUrl = processed.dataUrl;
+          state.userProfile.avatarSeed = slots[0].seed;
+          saveState();
+          const preview = document.getElementById('gate-photo-preview');
+          if (preview) {
+            preview.innerHTML = `<img src="${processed.dataUrl}" alt="Аватар" class="w-full h-full object-cover object-top" />`;
+          }
+          showToast('Фото добавлено');
+        } catch (err) {
+          showToast('Не удалось обработать фото');
+        }
+      });
+
+      document.getElementById('gate-submit-btn')?.addEventListener('click', async () => {
+        const nameVal = (document.getElementById('gate-name')?.value || '').trim();
+        const ageVal = Number(document.getElementById('gate-age')?.value || 0);
+        const cityVal = (document.getElementById('gate-city')?.value || '').trim();
+        const roleVal = document.getElementById('gate-role')?.value || 'Универсал';
+        const goalVal = document.getElementById('gate-goal')?.value || 'Общение';
+        const bioVal = (document.getElementById('gate-bio')?.value || '').trim();
+        const slots = ensurePhotoSlots();
+        const photoUrl = (slots[0] && slots[0].url) || state.userProfile.avatarUrl || '';
+
+        if (!photoUrl || (!photoUrl.startsWith('data:image/') && !photoUrl.startsWith('http'))) {
+          triggerHaptic('warning');
+          showToast('Обязательно загрузите реальное фото');
+          return;
+        }
+        if (nameVal.length < 2 || nameVal === 'Участник') {
+          triggerHaptic('warning');
+          showToast('Введите ваше имя (минимум 2 символа)');
+          return;
+        }
+        if (ageVal < 18 || ageVal > 99) {
+          triggerHaptic('warning');
+          showToast('Укажите корректный возраст (от 18 лет)');
+          return;
+        }
+        if (cityVal.length < 2) {
+          triggerHaptic('warning');
+          showToast('Укажите ваш город');
+          return;
+        }
+        if (bioVal.length < 5) {
+          triggerHaptic('warning');
+          showToast('Заполните «О себе» (минимум 5 символов)');
+          return;
+        }
+
+        state.userProfile = {
+          ...state.userProfile,
+          name: nameVal,
+          age: ageVal,
+          city: cityVal,
+          role: roleVal,
+          goal: goalVal,
+          bio: bioVal,
+          avatarUrl: photoUrl
+        };
+        saveState();
+        await window.LoveStudioDB?.syncUser(state);
+        syncRealLocation(false);
+        enforceOnboardingGate();
+        switchTab('discover');
+        triggerHaptic('success');
+        showToast('Анкета сохранена, добро пожаловать!');
+      });
+
+      function subscribeRealtimeChatsAndLikes() {
+        const db = window.LoveStudioDB && window.LoveStudioDB.db;
+        if (!db) return;
+        const myUid = getMyUid();
+        const sessionStart = Date.now();
+
+        db.ref('chats').on('value', (snap) => {
+          const rooms = snap.exists() ? (snap.val() || {}) : {};
+          let changed = false;
+          Object.entries(rooms).forEach(([roomId, roomData]) => {
+            const parts = roomId.split('__');
+            if (parts.length !== 2 || !parts.includes(myUid)) return;
+            const peerId = parts.find((p) => p !== myUid);
+            if (!peerId || state.blockedIds.includes(peerId)) return;
+
+            const messagesObj = (roomData && roomData.messages) || {};
+            const remoteMsgs = Object.values(messagesObj).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            if (remoteMsgs.length === 0) return;
+
+            const peer = getCandidateById(peerId);
+            ensureChatExists(peer, false);
+            const chatObj = state.chats.find((c) => c.userId === peerId);
+            if (!chatObj) return;
+
+            const existingIds = new Set(chatObj.messages.map((m) => m.id));
+            remoteMsgs.forEach((rm) => {
+              if (!rm || !rm.id || existingIds.has(rm.id)) return;
+              const isFromMe = rm.senderId === myUid;
+              chatObj.messages.push({
+                id: rm.id,
+                sender: isFromMe ? 'me' : 'them',
+                text: rm.text || '',
+                time: rm.time || nowHHMM(),
+                read: isFromMe || state.activeChatUserId === peerId,
+                reaction: ''
+              });
+              chatObj.lastTime = rm.time || nowHHMM();
+              if (!isFromMe && state.activeChatUserId !== peerId) {
+                chatObj.unread = (Number(chatObj.unread) || 0) + 1;
+                if ((rm.createdAt || 0) > sessionStart) {
+                  showToast(`💬 Сообщение от ${peer.name}: ${String(rm.text || '').slice(0, 40)}`);
+                }
+              }
+              changed = true;
+            });
+          });
+
+          if (changed) {
+            saveState();
+            updateUnreadBadge();
+            if (state.activeTab === 'chats') renderChatsList();
+            if (state.activeChatUserId) {
+              const activeChat = state.chats.find((c) => c.userId === state.activeChatUserId);
+              if (activeChat) renderThreadMessages(activeChat);
+            }
+          }
+        });
+      }
+
       bindEvents();
       updateFilterDot();
       updateUnreadBadge();
       updateProfileCounters();
-      const isFirstLaunch = !localStorage.getItem(STORAGE_KEY);
       setSplashVisible(false);
-      switchTab(isFirstLaunch ? 'profile' : (state.activeTab || 'profile'));
-      if (isFirstLaunch) {
-        openEditProfileModal();
-      }
+      const gatePassed = enforceOnboardingGate();
+      switchTab(gatePassed ? (state.activeTab || 'discover') : 'profile');
+      syncRealLocation(!state.userProfile.city || state.userProfile.city === 'Тирасполь');
       tickTimers();
       setInterval(tickTimers, 1000);
 
@@ -4456,8 +4869,10 @@
             saveState();
             renderProfileView();
           }
+          enforceOnboardingGate();
           await refreshRealMembersFromFirebase(false);
           subscribeRealtimeListeners();
+          subscribeRealtimeChatsAndLikes();
         });
 
         setInterval(() => {
