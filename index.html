@@ -1357,7 +1357,7 @@
       function calcDistanceKm(lat1, lon1, lat2, lon2) {
         if (
           typeof lat1 !== 'number' || typeof lon1 !== 'number' ||
-          typeof lon2 !== 'number' || typeof lon2 !== 'number' ||
+          typeof lat2 !== 'number' || typeof lon2 !== 'number' ||
           Number.isNaN(lat1) || Number.isNaN(lon1) || Number.isNaN(lat2) || Number.isNaN(lon2)
         ) {
           return null;
@@ -3857,59 +3857,101 @@
         });
       }
 
+      function getTgInvoiceEndpoint() {
+        try {
+          const fromQuery = new URLSearchParams(window.location.search).get('invoice_url') || '';
+          const fromStorage = localStorage.getItem('lovestudio_invoice_url') || '';
+          return String(window.LOVE_STUDIO_INVOICE_URL || fromQuery || fromStorage || '').trim();
+        } catch (_) {
+          return String(window.LOVE_STUDIO_INVOICE_URL || '').trim();
+        }
+      }
+
       async function processStarPackagePurchase(baseStars, bonusStars, priceLabel) {
-        const totalStars = (Number(baseStars) || 0) + (Number(bonusStars) || 0);
+        const paidStars = Math.max(1, Number(baseStars) || 0);
+        const bonus = Math.max(0, Number(bonusStars) || 0);
+        const totalStars = paidStars + bonus;
         if (totalStars <= 0) return;
 
         const tg = window.Telegram && window.Telegram.WebApp;
-        const invoiceEndpoint = window.LOVE_STUDIO_INVOICE_URL || '';
-        const req = await window.LoveStudioDB?.createTopupRequest(baseStars, totalStars, priceLabel, state);
+        const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+        const invoiceEndpoint = getTgInvoiceEndpoint();
+        const req = await window.LoveStudioDB?.createTopupRequest(paidStars, totalStars, priceLabel, state);
 
-        // Если подключён сервер генерации инвойса Telegram Stars (XTR), открываем нативный счёт
-        if (tg && typeof tg.openInvoice === 'function' && invoiceEndpoint) {
+        if (invoiceEndpoint) {
           try {
+            showToast('Создаём счёт Telegram Stars (XTR)...');
             const res = await fetch(invoiceEndpoint, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                userId: getMyUid(),
-                stars: baseStars,
+                currency: 'XTR',
+                amount: paidStars,
+                stars: paidStars,
+                bonusStars: bonus,
                 totalStars,
-                payload: JSON.stringify({ reqId: req?.id || '', userId: getMyUid(), totalStars })
+                userId: getMyUid(),
+                telegramId: tgUser && tgUser.id ? tgUser.id : null,
+                initData: (tg && tg.initData) || '',
+                payload: JSON.stringify({
+                  reqId: req?.id || '',
+                  userId: getMyUid(),
+                  paidStars,
+                  bonusStars: bonus,
+                  totalStars
+                })
               })
             });
+            if (!res.ok) {
+              throw new Error(`HTTP ${res.status}`);
+            }
             const data = await res.json();
-            if (!data || !data.invoiceUrl) {
-              showToast('Не удалось создать счёт Telegram Stars');
+            const invoiceUrl = data && (data.invoiceUrl || data.invoice_link || data.url);
+            if (!invoiceUrl) {
+              showToast('Сервер не вернул ссылку инвойса Telegram Stars');
               return;
             }
-            tg.openInvoice(data.invoiceUrl, async (status) => {
-              if (status === 'paid') {
-                triggerHaptic('success');
-                await window.LoveStudioDB?.markTopupPaid(req?.id, totalStars);
-                addStars(totalStars, `Покупка пакета (${priceLabel}, всего +${totalStars} ⭐)`, { baseStars, bonusStars, reqId: req?.id });
-                showToast(`⭐ Оплата прошла! Начислено +${totalStars} ⭐`);
-                openTelegramHubModal('topup');
-              } else if (status === 'cancelled') {
-                showToast('Оплата звёздами отменена');
-              } else {
-                showToast('Оплата не завершена');
-              }
-            });
+
+            if (tg && typeof tg.openInvoice === 'function') {
+              tg.openInvoice(invoiceUrl, async (status) => {
+                if (status === 'paid') {
+                  triggerHaptic('success');
+                  if (req?.id) await window.LoveStudioDB?.markTopupPaid(req?.id, totalStars);
+                  addStars(totalStars, `Telegram Stars XTR (${paidStars} ⭐${bonus ? ` +${bonus} бонус` : ''})`, {
+                    currency: 'XTR',
+                    paidStars,
+                    bonusStars: bonus,
+                    reqId: req?.id
+                  });
+                  showToast(`⭐ Оплата XTR прошла! Зачислено +${totalStars} ⭐`);
+                  openTelegramHubModal('topup');
+                } else if (status === 'cancelled') {
+                  showToast('Покупка звёзд в Telegram отменена');
+                } else {
+                  showToast(`Статус оплаты: ${status || 'не завершена'}`);
+                }
+              });
+            } else {
+              window.open(invoiceUrl, '_blank', 'noopener,noreferrer');
+              showToast('Откройте счёт Telegram Stars для оплаты');
+            }
             return;
           } catch (err) {
-            console.warn('[Invoice] Ошибка:', err);
-            showToast('Ошибка соединения с сервером оплаты');
+            console.warn('[Telegram Stars XTR Invoice] Ошибка:', err);
+            showToast('Ошибка создания инвойса Telegram Stars (проверьте URL бэкенда)');
             return;
           }
         }
 
-        // Прямое пополнение звёзд в Mini App / Web с фиксацией в БД и истории операций
         if (req?.id) {
           await window.LoveStudioDB?.markTopupPaid(req.id, totalStars);
         }
         triggerHaptic('success');
-        addStars(totalStars, `Покупка пакета (${priceLabel}, +${totalStars} ⭐)`, { baseStars, bonusStars, reqId: req?.id });
+        addStars(totalStars, `Пополнение пакета (${paidStars} ⭐${bonus ? ` +${bonus} бонус` : ''})`, {
+          paidStars,
+          bonusStars: bonus,
+          reqId: req?.id
+        });
         showToast(`⭐ Начислено +${totalStars} ⭐! Баланс: ${state.starsBalance} ⭐`);
         openTelegramHubModal('topup');
       }
@@ -3935,6 +3977,7 @@
         ];
 
         const historyRows = Array.isArray(state.starsHistory) ? state.starsHistory : [];
+        const hasInvoiceEndpoint = Boolean(getTgInvoiceEndpoint());
 
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
@@ -3957,77 +4000,89 @@
 
           <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#060b1d] border border-white/[0.08]">
             <button type="button" data-stars-tab="topup" class="stars-tab-btn py-2 rounded-xl text-xs font-bold ${initialTab === 'topup' ? 'blu-active-pill' : 'text-slate-300'}">Купить ⭐</button>
-            <button type="button" data-stars-tab="spend" class="stars-tab-btn py-2 rounded-xl text-xs font-bold ${initialTab === 'spend' ? 'blu-active-pill' : 'text-slate-300'}">Покупки</button>
+            <button type="button" data-stars-tab="spend" class="stars-tab-btn py-2 rounded-xl text-xs font-bold ${initialTab === 'spend' ? 'blu-active-pill' : 'text-slate-300'}">На что тратить</button>
             <button type="button" data-stars-tab="history" class="stars-tab-btn py-2 rounded-xl text-xs font-bold ${initialTab === 'history' ? 'blu-active-pill' : 'text-slate-300'}">История (${historyRows.length})</button>
           </div>
 
-          <!-- Вкладка 1: Покупка звёзд -->
-          <div id="stars-panel-topup" class="${initialTab === 'topup' ? 'space-y-2.5' : 'hidden space-y-2.5'}">
+          <div id="stars-panel-topup" class="${initialTab === 'topup' ? '' : 'hidden'} space-y-2.5">
             <div class="grid grid-cols-2 gap-2">
               ${packages.map((pkg) => {
                 const total = pkg.stars + pkg.bonus;
                 return `
-                  <button type="button" data-buy-stars="${pkg.stars}" data-buy-bonus="${pkg.bonus}" data-buy-price="${pkg.price}" class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/25 hover:border-amber-400/70 text-left transition space-y-1 active:scale-[0.98]">
-                    <div class="flex items-center justify-between gap-1">
-                      <span class="text-sm font-extrabold text-white">+${total} ⭐</span>
-                      <span class="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-200 text-[9px] font-bold">${escapeHtml(pkg.badge)}</span>
+                  <button type="button" data-buy-stars="${pkg.stars}" data-buy-bonus="${pkg.bonus}" data-buy-price="${escapeHtml(pkg.price)}" class="p-3 rounded-2xl bg-[#070d20] border border-amber-400/25 hover:border-amber-400/70 active:scale-[0.98] text-left transition space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm font-black text-amber-300">⭐ ${total}</span>
+                      <span class="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-[9px] font-bold text-amber-200">${escapeHtml(pkg.badge)}</span>
                     </div>
                     <div class="text-[11px] text-emerald-300 font-semibold">${escapeHtml(pkg.bonusText)}</div>
-                    <div class="text-xs font-extrabold text-amber-300 pt-0.5">${escapeHtml(pkg.price)}</div>
+                    <div class="pt-1 text-xs font-extrabold text-white">${hasInvoiceEndpoint ? `Оплатить ${escapeHtml(pkg.price)} (XTR)` : `Зачислить ${escapeHtml(pkg.price)}`}</div>
                   </button>
                 `;
               }).join('')}
             </div>
 
             <div class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/15 space-y-2">
-              <div class="text-[11px] font-bold text-sky-200">🎟 Промокод на звёзды</div>
-              <div class="flex items-center gap-2">
-                <input id="promo-stars-input" type="text" placeholder="Введите промокод (например: LOVE15)" class="flex-1 px-3 py-2 rounded-xl bg-[#0b132b] border border-sky-400/20 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
-                <button id="btn-apply-promo-stars" type="button" class="px-3.5 py-2 rounded-xl blu-gradient-btn text-white text-xs font-bold shrink-0">Применить</button>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-sky-200">⚡ Режим Telegram Stars (XTR)</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasInvoiceEndpoint ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'}">
+                  ${hasInvoiceEndpoint ? 'XTR Invoice подключён' : 'Локальный режим'}
+                </span>
               </div>
+              <div class="flex items-center gap-2">
+                <input id="tg-invoice-endpoint-input" type="url" value="${escapeHtml(getTgInvoiceEndpoint())}" placeholder="https://your-bot.example.com/create-invoice" class="flex-1 px-2.5 py-1.5 rounded-xl bg-[#0b132b] border border-sky-400/20 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+                <button id="btn-save-invoice-endpoint" type="button" class="px-3 py-1.5 rounded-xl blu-pill text-[11px] font-bold shrink-0">Сохранить</button>
+              </div>
+              <p class="text-[10px] text-slate-400 leading-snug">Укажите URL вашего сервера с методом <code class="text-sky-300">createInvoiceLink</code> (<code class="text-sky-300">currency: "XTR"</code>), чтобы оплата шла напрямую через нативное окно Telegram Stars.</p>
             </div>
 
             <div class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/15 space-y-2">
               <div class="text-[11px] font-bold text-sky-200">🔗 Пригласить друга и чат сообщества</div>
-              <div class="text-[11px] text-slate-400 break-all">${escapeHtml(refLink)}</div>
               <div class="flex items-center gap-2">
-                <button id="btn-copy-ref-link" type="button" class="flex-1 py-2 px-3 rounded-xl blu-pill text-xs font-bold">Копировать ссылку</button>
-                <button id="btn-open-admin-chat-hub" type="button" class="flex-1 py-2 px-3 rounded-xl blu-gradient-btn text-white text-xs font-bold">Чат с ботом</button>
+                <input type="text" readonly value="${escapeHtml(refLink)}" class="flex-1 px-2.5 py-1.5 rounded-xl bg-[#0b132b] border border-white/10 text-[11px] text-slate-300" />
+                <button id="btn-copy-ref-link" type="button" class="px-3 py-1.5 rounded-xl blu-pill text-[11px] font-bold shrink-0">Копировать</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btn-share-tg-ref" type="button" class="py-2 px-2.5 rounded-xl blu-pill text-xs font-bold">📤 Поделиться</button>
+                <button id="btn-hub-open-admin" type="button" class="py-2 px-2.5 rounded-xl blu-gradient-btn text-white text-xs font-bold">🛡️ Чат с ботом</button>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-[#070d20] border border-purple-400/20 space-y-2">
+              <div class="text-[11px] font-bold text-purple-200">🎟 Промокод на звёзды</div>
+              <div class="flex items-center gap-2">
+                <input id="stars-promo-input" type="text" placeholder="Введите промокод (например, LOVE15)" class="flex-1 px-2.5 py-1.5 rounded-xl bg-[#0b132b] border border-purple-400/25 text-xs text-white focus:outline-none focus:border-purple-400" />
+                <button id="btn-apply-promo-stars" type="button" class="px-3 py-1.5 rounded-xl bg-purple-600/35 border border-purple-400/40 text-purple-100 text-xs font-bold shrink-0">Активировать</button>
               </div>
             </div>
           </div>
 
-          <!-- Вкладка 2: На что потратить звёзды -->
-          <div id="stars-panel-spend" class="${initialTab === 'spend' ? 'space-y-2' : 'hidden space-y-2'}">
+          <div id="stars-panel-spend" class="${initialTab === 'spend' ? '' : 'hidden'} space-y-2">
             ${spendCatalog.map((item) => `
               <div class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/15 flex items-center justify-between gap-2.5">
                 <div class="min-w-0">
                   <div class="text-xs font-bold text-white">${item.icon} ${escapeHtml(item.title)}</div>
                   <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.desc)}</div>
                 </div>
-                <button type="button" data-quick-spend="${item.id}" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-extrabold shrink-0 hover:bg-amber-500/30 transition">
-                  ⭐ ${item.cost}
-                </button>
+                <span class="px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold shrink-0">⭐ ${item.cost}</span>
               </div>
             `).join('')}
           </div>
 
-          <!-- Вкладка 3: История операций -->
-          <div id="stars-panel-history" class="${initialTab === 'history' ? 'space-y-1.5 max-h-60 overflow-y-auto custom-scroll' : 'hidden space-y-1.5 max-h-60 overflow-y-auto custom-scroll'}">
+          <div id="stars-panel-history" class="${initialTab === 'history' ? '' : 'hidden'} space-y-1.5">
             ${historyRows.length === 0
               ? `<div class="py-8 text-center text-xs text-slate-400">Операций со звёздами пока нет</div>`
               : historyRows.map((tx) => {
-                const isPlus = Number(tx.amount) >= 0;
-                return `
-                  <div class="p-2.5 rounded-xl bg-[#070d20] border border-white/[0.06] flex items-center justify-between gap-2 text-xs">
-                    <div class="min-w-0">
-                      <div class="font-semibold text-slate-100 truncate">${escapeHtml(tx.title || 'Операция')}</div>
-                      <div class="text-[10px] text-slate-400">${escapeHtml(tx.time || '')}</div>
+                  const isPlus = Number(tx.amount) >= 0;
+                  return `
+                    <div class="p-2.5 rounded-2xl bg-[#070d20] border border-white/[0.06] flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <div class="font-semibold text-slate-100 truncate">${escapeHtml(tx.title)}</div>
+                        <div class="text-[10px] text-slate-500">${escapeHtml(tx.time || '')}</div>
+                      </div>
+                      <span class="font-extrabold shrink-0 ${isPlus ? 'text-emerald-300' : 'text-amber-300'}">${isPlus ? '+' : ''}${Number(tx.amount)} ⭐</span>
                     </div>
-                    <span class="font-extrabold shrink-0 ${isPlus ? 'text-emerald-300' : 'text-amber-300'}">${isPlus ? '+' : ''}${Number(tx.amount)} ⭐</span>
-                  </div>
-                `;
-              }).join('')}
+                  `;
+                }).join('')}
           </div>
         `;
 
@@ -4036,7 +4091,7 @@
 
         document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
 
-        el.modalSublistBody.querySelectorAll('.stars-tab-btn').forEach((btn) => {
+        el.modalSublistBody.querySelectorAll('[data-stars-tab]').forEach((btn) => {
           btn.addEventListener('click', () => {
             openTelegramHubModal(btn.dataset.starsTab);
           });
@@ -4044,28 +4099,46 @@
 
         document.getElementById('btn-claim-daily-stars')?.addEventListener('click', () => {
           if (state.lastDailyBonusDate === todayStr) {
-            showToast('Ежедневный бонус уже получен сегодня');
+            showToast('Ежедневный бонус сегодня уже получен');
             return;
           }
           state.lastDailyBonusDate = todayStr;
-          addStars(5, 'Ежедневный бонус за вход (+5 ⭐)');
-          showToast('🎁 Начислено +5 ⭐!');
-          openTelegramHubModal(initialTab);
+          addStars(5, 'Ежедневный бонус входа');
+          triggerHaptic('success');
+          showToast('⭐ Получено +5 ⭐ за ежедневный вход!');
+          openTelegramHubModal('topup');
         });
 
         el.modalSublistBody.querySelectorAll('[data-buy-stars]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const baseStars = Number(btn.dataset.buyStars) || 0;
-            const bonusStars = Number(btn.dataset.buyBonus) || 0;
-            const priceLabel = btn.dataset.buyPrice || `${baseStars} ⭐`;
-            processStarPackagePurchase(baseStars, bonusStars, priceLabel);
+            const base = Number(btn.dataset.buyStars) || 0;
+            const bonus = Number(btn.dataset.buyBonus) || 0;
+            const price = btn.dataset.buyPrice || `${base} ⭐`;
+            processStarPackagePurchase(base, bonus, price);
           });
         });
 
+        document.getElementById('btn-save-invoice-endpoint')?.addEventListener('click', () => {
+          const val = (document.getElementById('tg-invoice-endpoint-input')?.value || '').trim();
+          try {
+            if (val) localStorage.setItem('lovestudio_invoice_url', val);
+            else localStorage.removeItem('lovestudio_invoice_url');
+          } catch (_) {}
+          window.LOVE_STUDIO_INVOICE_URL = val;
+          showToast(val ? 'URL сервера Telegram Stars сохранён' : 'Переключено в локальный режим');
+          openTelegramHubModal('topup');
+        });
+
         document.getElementById('btn-apply-promo-stars')?.addEventListener('click', () => {
-          const code = (document.getElementById('promo-stars-input')?.value || '').trim().toUpperCase();
+          const code = (document.getElementById('stars-promo-input')?.value || '').trim().toUpperCase();
           if (!code) {
             showToast('Введите промокод');
+            return;
+          }
+          const promoMap = { LOVE15: 15, STAR10: 10, VIP25: 25 };
+          const reward = promoMap[code];
+          if (!reward) {
+            showToast('Промокод не найден');
             return;
           }
           if (!Array.isArray(state.claimedPromoCodes)) state.claimedPromoCodes = [];
@@ -4073,65 +4146,28 @@
             showToast('Этот промокод уже активирован');
             return;
           }
-          const promoMap = {
-            LOVE15: 15,
-            START20: 20,
-            VIP50: 50
-          };
-          const reward = promoMap[code] || 10;
           state.claimedPromoCodes.push(code);
-          addStars(reward, `Промокод ${code} (+${reward} ⭐)`);
-          showToast(`🎟 Промокод ${code} активирован: +${reward} ⭐!`);
-          openTelegramHubModal(initialTab);
-        });
-
-        el.modalSublistBody.querySelectorAll('[data-quick-spend]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const kind = btn.dataset.quickSpend;
-            if (kind === 'boost15') {
-              openBoostModal();
-            } else if (kind === 'super') {
-              const cand = getFilteredCandidates()[0] || realCandidates[0];
-              if (!cand) {
-                showToast('Нет доступных анкет для суперлайка');
-                return;
-              }
-              closeSublistModal();
-              switchTab('discover');
-              setDiscoverMode('swipe');
-              openSuperLikeNoteModal(cand);
-            } else if (kind === 'secret') {
-              closeSublistModal();
-              switchTab('discover');
-              setDiscoverMode('swipe');
-              el.btnSecretLike.click();
-            } else if (kind === 'rewind') {
-              closeSublistModal();
-              switchTab('discover');
-              setDiscoverMode('swipe');
-              el.btnSecondChance.click();
-            } else if (kind === 'gifts') {
-              closeSublistModal();
-              switchTab('chats');
-              if (!state.activeChatUserId && state.chats[0]) {
-                openChatThread(state.chats[0].userId);
-              } else if (state.activeChatUserId) {
-                openChatThread(state.activeChatUserId);
-              } else {
-                showToast('Откройте чат с участником, чтобы отправить подарок');
-              }
-            }
-          });
+          addStars(reward, `Промокод ${code}`);
+          triggerHaptic('success');
+          showToast(`⭐ Промокод ${code}: начислено +${reward} ⭐!`);
+          openTelegramHubModal('topup');
         });
 
         document.getElementById('btn-copy-ref-link')?.addEventListener('click', () => {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(refLink).catch(() => {});
-          }
-          showToast('Ссылка скопирована');
+          navigator.clipboard?.writeText(refLink).catch(() => {});
+          showToast('Реферальная ссылка скопирована');
         });
-
-        document.getElementById('btn-open-admin-chat-hub')?.addEventListener('click', () => {
+        document.getElementById('btn-share-tg-ref')?.addEventListener('click', () => {
+          const tg = window.Telegram && window.Telegram.WebApp;
+          const shareText = encodeURIComponent('Заходи в LoveStudio — реальные участники и живой чат!');
+          const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${shareText}`;
+          if (tg && typeof tg.openTelegramLink === 'function') {
+            tg.openTelegramLink(shareUrl);
+          } else {
+            window.open(shareUrl, '_blank', 'noopener,noreferrer');
+          }
+        });
+        document.getElementById('btn-hub-open-admin')?.addEventListener('click', () => {
           closeSublistModal();
           switchTab('chats');
           openChatThread(BOT_ADMIN_PEER.id);
@@ -4139,42 +4175,51 @@
       }
 
       function openActivitySublistModal(type) {
-        const isGuests = type === 'guests';
-        const isLikers = type === 'likers';
-        const title = isGuests ? '👁 Реальные гости' : (isLikers ? '♡ Кто меня лайкнул' : '☆ Мои совпадения');
-        const list = isGuests
-          ? (state.privacy.incognito ? [] : realCandidates)
-          : (isLikers ? getRealLikers() : getRealMatches());
+        let title = '';
+        let people = [];
+        if (type === 'guests') {
+          title = '👁 Реальные гости';
+          people = state.privacy.incognito ? [] : realCandidates;
+        } else if (type === 'likers') {
+          title = '♡ Кто меня лайкнул';
+          people = getRealLikers();
+        } else if (type === 'matches') {
+          title = '☆ Мои совпадения';
+          people = getRealMatches();
+        }
 
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-white">${title}</h3>
+            <h3 class="text-base font-extrabold text-white">${escapeHtml(title)}</h3>
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
           <div class="space-y-2">
-            ${list.length === 0 ? `<div class="py-8 text-center text-xs text-slate-400">Записей пока нет</div>` : list.map((p) => `
-              <div class="p-2.5 rounded-2xl bg-[#070d20] border border-sky-400/15 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-11 h-11 rounded-full overflow-hidden shrink-0">${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}</div>
-                  <div class="min-w-0">
-                    <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}, ${p.age}</div>
-                    <div class="text-[11px] text-slate-400 truncate">${escapeHtml(p.city)} • ${escapeHtml(p.role)}</div>
+            ${people.length === 0
+              ? `<div class="py-8 text-center text-xs text-slate-400">Пока никого нет (в базе users: ${lastDbTotalUsers})</div>`
+              : people.map((p) => `
+                <div class="p-2.5 rounded-2xl bg-[#070d20] border border-sky-400/15 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-full overflow-hidden shrink-0">${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}</div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}${state.privacy.hideAge ? '' : `, ${p.age}`}</div>
+                      <div class="text-[11px] text-sky-300 truncate">${escapeHtml(p.city)} • ${escapeHtml(p.role)}</div>
+                    </div>
                   </div>
+                  <button type="button" data-sub-chat="${p.id}" class="px-3 py-1.5 rounded-xl blu-gradient-btn text-white text-xs font-bold shrink-0">Чат</button>
                 </div>
-                <button type="button" data-sublist-chat="${p.id}" class="px-3 py-1.5 rounded-xl blu-gradient-btn text-white text-xs font-bold shrink-0">Чат</button>
-              </div>
-            `).join('')}
+              `).join('')}
           </div>
         `;
+
         el.modalSublist.classList.remove('hidden');
         el.modalSublist.classList.add('flex');
         document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
-        el.modalSublistBody.querySelectorAll('[data-sublist-chat]').forEach((btn) => {
+        el.modalSublistBody.querySelectorAll('[data-sub-chat]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const person = getCandidateById(btn.dataset.sublistChat);
+            const person = getCandidateById(btn.dataset.subChat);
+            closeSublistModal();
             ensureChatExists(person, false);
             saveState();
-            closeSublistModal();
             switchTab('chats');
             openChatThread(person.id);
           });
@@ -4186,204 +4231,38 @@
         el.modalSublist.classList.remove('flex');
       }
 
-      function hasCompletedRequiredProfile() {
-        const u = state.userProfile || {};
-        const slots = ensurePhotoSlots();
-        const hasPhoto = Boolean((slots[0] && (slots[0].url || slots[0].seed)) || u.avatarUrl || u.avatarSeed);
-        const hasName = Boolean(u.name && u.name.trim().length >= 2);
-        const hasAge = Number(u.age) >= 18 && Number(u.age) <= 99;
-        const hasCity = Boolean(u.city && u.city.trim().length >= 2);
-        const hasBio = Boolean(u.bio && u.bio.trim().length >= 5);
-        return Boolean(hasPhoto && hasName && hasAge && hasCity && hasBio);
-      }
-
-      function enforceOnboardingGate() {
-        const gateEl = document.getElementById('screen-onboarding-gate');
-        if (!gateEl) return;
-        const ok = hasCompletedRequiredProfile();
-        if (ok) {
-          gateEl.classList.add('hidden');
-          gateEl.classList.remove('flex');
-          return;
-        }
-        const u = state.userProfile || {};
-        const nameInp = document.getElementById('gate-name');
-        const ageInp = document.getElementById('gate-age');
-        const cityInp = document.getElementById('gate-city');
-        const roleSel = document.getElementById('gate-role');
-        const goalSel = document.getElementById('gate-goal');
-        const bioInp = document.getElementById('gate-bio');
-        const previewEl = document.getElementById('gate-photo-preview');
-        if (nameInp && !nameInp.value) nameInp.value = u.name && u.name !== 'Участник' ? u.name : '';
-        if (ageInp && !ageInp.value) ageInp.value = u.age || 24;
-        if (cityInp && !cityInp.value) cityInp.value = u.city || 'Тирасполь';
-        if (roleSel && u.role) roleSel.value = u.role;
-        if (goalSel && u.goal) goalSel.value = u.goal;
-        if (bioInp && !bioInp.value) bioInp.value = u.bio || '';
-        if (previewEl && u.avatarUrl) {
-          previewEl.innerHTML = `<img src="${u.avatarUrl}" alt="Фото" class="w-full h-full object-cover" />`;
-        }
-        gateEl.classList.remove('hidden');
-        gateEl.classList.add('flex');
-      }
-
-      function bindOnboardingGate() {
-        let pendingGatePhotoUrl = state.userProfile.avatarUrl || '';
-        const photoInput = document.getElementById('gate-photo-input');
-        const previewEl = document.getElementById('gate-photo-preview');
-        const submitBtn = document.getElementById('gate-submit-btn');
-
-        photoInput?.addEventListener('change', async (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          try {
-            const compressed = await compressUploadedPhoto(file, 640, 0.78);
-            pendingGatePhotoUrl = compressed.dataUrl;
-            if (previewEl) {
-              previewEl.innerHTML = `<img src="${pendingGatePhotoUrl}" alt="Фото" class="w-full h-full object-cover" />`;
-            }
-            showToast(`Фото загружено (${compressed.width}×${compressed.height}, ~${compressed.sizeKb} КБ)`);
-          } catch (_) {
-            showToast('Ошибка загрузки фото');
-          }
-          e.target.value = '';
-        });
-
-        submitBtn?.addEventListener('click', async () => {
-          const nameVal = (document.getElementById('gate-name')?.value || '').trim();
-          const ageVal = Number(document.getElementById('gate-age')?.value);
-          const cityVal = (document.getElementById('gate-city')?.value || '').trim();
-          const roleVal = document.getElementById('gate-role')?.value || 'Универсал';
-          const goalVal = document.getElementById('gate-goal')?.value || 'Общение';
-          const bioVal = (document.getElementById('gate-bio')?.value || '').trim();
-
-          if (!pendingGatePhotoUrl) {
-            showToast('Добавьте реальное фото профиля');
-            return;
-          }
-          if (nameVal.length < 2) {
-            showToast('Введите ваше имя');
-            return;
-          }
-          if (!ageVal || ageVal < 18 || ageVal > 99) {
-            showToast('Укажите корректный возраст (18+)');
-            return;
-          }
-          if (cityVal.length < 2) {
-            showToast('Укажите ваш город');
-            return;
-          }
-          if (bioVal.length < 5) {
-            showToast('Напишите пару слов о себе (от 5 символов)');
-            return;
-          }
-
-          state.userProfile.name = nameVal;
-          state.userProfile.age = ageVal;
-          state.userProfile.city = cityVal;
-          state.userProfile.role = roleVal;
-          state.userProfile.secondaryRole = roleVal;
-          state.userProfile.goal = goalVal;
-          state.userProfile.bio = bioVal;
-          state.userProfile.avatarUrl = pendingGatePhotoUrl;
-          state.userProfile.photoSlots = [
-            { id: 'slot-1', seed: 'my-real-1', url: pendingGatePhotoUrl, isPrivate: false }
-          ];
-          saveState();
-          enforceOnboardingGate();
-          renderProfileView();
-          await window.LoveStudioDB?.init(state);
-          await syncRealLocation(false);
-          await refreshRealMembersFromFirebase(false);
-          switchTab('discover');
-          showToast('Анкета сохранена! Добро пожаловать в LoveStudio');
-        });
-      }
-
-      let draftFilters = { ...state.filters };
-      let draftInterests = [...(state.userProfile.interests || [])];
-
-      function openFiltersScreen() {
-        draftFilters = { ...state.filters };
-        syncFilterControlsFromDraft();
-        el.screenFilters.classList.remove('hidden');
-        el.screenFilters.classList.add('flex');
-      }
-
-      function closeFiltersScreen() {
-        el.screenFilters.classList.add('hidden');
-        el.screenFilters.classList.remove('flex');
-      }
-
-      function syncFilterControlsFromDraft() {
-        if (draftFilters.minAge > draftFilters.maxAge) {
-          const tmp = draftFilters.minAge;
-          draftFilters.minAge = draftFilters.maxAge;
-          draftFilters.maxAge = tmp;
-        }
-        el.filtersAgeMin.value = String(draftFilters.minAge);
-        el.filtersAgeMax.value = String(draftFilters.maxAge);
-        el.filtersAgeDisplay.textContent = `${draftFilters.minAge} – ${draftFilters.maxAge} лет`;
-
-        const minBound = 18;
-        const maxBound = 60;
-        const leftPct = ((draftFilters.minAge - minBound) / (maxBound - minBound)) * 100;
-        const rightPct = ((draftFilters.maxAge - minBound) / (maxBound - minBound)) * 100;
-        el.filtersAgeRangeBar.style.left = `${leftPct}%`;
-        el.filtersAgeRangeBar.style.width = `${Math.max(0, rightPct - leftPct)}%`;
-
-        el.filtersDistanceSlider.value = String(draftFilters.maxDistance);
-        el.filtersDistanceDisplay.textContent = draftFilters.maxDistance >= 150 ? '150+ км (любое)' : `до ${draftFilters.maxDistance} км`;
-        const distPct = ((draftFilters.maxDistance - 2) / (150 - 2)) * 100;
-        el.filtersDistanceSlider.style.background = `linear-gradient(90deg, #2563eb 0%, #38bdf8 ${distPct}%, rgba(148,163,184,0.24) ${distPct}%)`;
-
-        el.filtersRoleGroup.parentElement.querySelectorAll('.role-filter-btn').forEach((btn) => {
-          const active = btn.dataset.role === draftFilters.role;
-          btn.className = `role-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition ${active ? 'blu-active-pill' : 'blu-pill hover:border-sky-400/50'}`;
-        });
-
-        el.filtersGoalGroup.querySelectorAll('.goal-filter-btn').forEach((btn) => {
-          const active = btn.dataset.goal === draftFilters.goal;
-          btn.className = `goal-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition ${active ? 'blu-active-pill' : 'blu-pill hover:border-sky-400/50'}`;
-        });
-      }
-
-      function updateFilterActiveDot() {
-        const f = state.filters;
-        const isFiltered = f.minAge !== 18 || f.maxAge !== 60 || f.maxDistance !== 50 || f.role !== 'Все' || f.goal !== 'Все';
-        el.filterActiveDot.classList.toggle('hidden', !isFiltered);
-      }
+      let draftInterests = [];
 
       function openEditProfileModal() {
         const u = state.userProfile;
-        draftInterests = [...(u.interests || [])];
         el.editName.value = u.name || '';
-        el.editAge.value = String(u.age || 24);
-        el.editCity.value = u.city || '';
+        el.editAge.value = u.age || 24;
+        el.editCity.value = u.city || 'Тирасполь';
         el.editRole.value = u.role || 'Универсал';
         el.editGoal.value = u.goal || 'Общение';
         el.editHeight.value = u.height || '';
         el.editWeight.value = u.weight || '';
         el.editBio.value = u.bio || '';
+        draftInterests = Array.isArray(u.interests) ? [...u.interests] : [];
         renderEditInterestChips();
+
         el.modalEditProfile.classList.remove('hidden');
         el.modalEditProfile.classList.add('flex');
-      }
-
-      function closeEditProfileModal() {
-        el.modalEditProfile.classList.add('hidden');
-        el.modalEditProfile.classList.remove('flex');
       }
 
       function renderEditInterestChips() {
         el.editInterestsChips.innerHTML = INTEREST_OPTIONS.map((tag) => {
           const active = draftInterests.includes(tag);
-          return `<button type="button" data-int-tag="${escapeHtml(tag)}" class="px-2.5 py-1 rounded-full text-xs font-semibold transition ${active ? 'blu-active-pill' : 'blu-pill text-slate-300'}">${escapeHtml(tag)}</button>`;
+          return `
+            <button type="button" data-edit-tag="${escapeHtml(tag)}" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+              active ? 'blu-active-pill' : 'blu-pill text-slate-300'
+            }">${escapeHtml(tag)}</button>
+          `;
         }).join('');
 
-        el.editInterestsChips.querySelectorAll('[data-int-tag]').forEach((btn) => {
+        el.editInterestsChips.querySelectorAll('[data-edit-tag]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const tag = btn.dataset.intTag;
+            const tag = btn.dataset.editTag;
             if (draftInterests.includes(tag)) {
               draftInterests = draftInterests.filter((t) => t !== tag);
             } else {
@@ -4398,40 +4277,243 @@
         });
       }
 
+      function closeEditProfileModal() {
+        el.modalEditProfile.classList.add('hidden');
+        el.modalEditProfile.classList.remove('flex');
+      }
+
+      let draftFilters = { ...state.filters };
+
+      function openFiltersScreen() {
+        draftFilters = { ...state.filters };
+        syncFilterInputsFromDraft();
+        el.screenFilters.classList.remove('hidden');
+        el.screenFilters.classList.add('flex');
+      }
+
+      function closeFiltersScreen() {
+        el.screenFilters.classList.add('hidden');
+        el.screenFilters.classList.remove('flex');
+      }
+
+      function syncFilterInputsFromDraft() {
+        const minV = Number(draftFilters.minAge);
+        const maxV = Number(draftFilters.maxAge);
+        const distV = Number(draftFilters.maxDistance);
+
+        el.filtersAgeMin.value = String(minV);
+        el.filtersAgeMax.value = String(maxV);
+        el.filtersAgeDisplay.textContent = `${minV} – ${maxV} лет`;
+
+        const minPct = ((minV - 18) / (60 - 18)) * 100;
+        const maxPct = ((maxV - 18) / (60 - 18)) * 100;
+        el.filtersAgeRangeBar.style.left = `${minPct}%`;
+        el.filtersAgeRangeBar.style.width = `${Math.max(0, maxPct - minPct)}%`;
+
+        el.filtersDistanceSlider.value = String(distV);
+        el.filtersDistanceDisplay.textContent = distV >= 150 ? 'до 150+ км' : `до ${distV} км`;
+        const distPct = ((distV - 2) / (150 - 2)) * 100;
+        el.filtersDistanceSlider.style.background = `linear-gradient(90deg, #2563eb 0%, #38bdf8 ${distPct}%, rgba(148,163,184,0.24) ${distPct}%)`;
+
+        el.filtersRoleGroup.querySelectorAll('.role-filter-btn').forEach((btn) => {
+          const active = btn.dataset.role === draftFilters.role;
+          btn.className = `role-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
+            active ? 'blu-active-pill' : 'blu-pill hover:border-sky-400/50'
+          }`;
+        });
+
+        el.filtersGoalGroup.querySelectorAll('.goal-filter-btn').forEach((btn) => {
+          const active = btn.dataset.goal === draftFilters.goal;
+          btn.className = `goal-filter-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
+            active ? 'blu-active-pill' : 'blu-pill hover:border-sky-400/50'
+          }`;
+        });
+      }
+
+      function updateFilterActiveDot() {
+        const f = state.filters;
+        const isDefault = f.minAge === 18 && f.maxAge === 60 && f.maxDistance === 50 && f.role === 'Все' && f.goal === 'Все';
+        el.filterActiveDot.classList.toggle('hidden', isDefault);
+      }
+
       function nowHHMM() {
         const d = new Date();
         return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       }
 
+      function isProfileCompleteForGate() {
+        const u = state.userProfile || {};
+        const slots = ensurePhotoSlots();
+        const hasPhoto = Boolean((slots[0] && slots[0].url) || u.avatarUrl);
+        const hasName = Boolean(u.name && u.name.trim().length >= 2 && u.name.trim() !== 'Участник');
+        const hasAge = Number(u.age) >= 18 && Number(u.age) <= 99;
+        const hasCity = Boolean(u.city && u.city.trim().length >= 2);
+        const hasBio = Boolean(u.bio && u.bio.trim().length >= 5);
+        return hasPhoto && hasName && hasAge && hasCity && hasBio;
+      }
+
+      function enforceOnboardingGate() {
+        const gateEl = document.getElementById('screen-onboarding-gate');
+        if (!gateEl) return false;
+        if (isProfileCompleteForGate()) {
+          gateEl.classList.add('hidden');
+          gateEl.classList.remove('flex');
+          return false;
+        }
+        const u = state.userProfile || {};
+        const nameInp = document.getElementById('gate-name');
+        const ageInp = document.getElementById('gate-age');
+        const cityInp = document.getElementById('gate-city');
+        const roleSel = document.getElementById('gate-role');
+        const goalSel = document.getElementById('gate-goal');
+        const bioInp = document.getElementById('gate-bio');
+        const prevBox = document.getElementById('gate-photo-preview');
+        const slots = ensurePhotoSlots();
+        const photoUrl = (slots[0] && slots[0].url) || u.avatarUrl || '';
+
+        if (nameInp && !nameInp.value && u.name && u.name !== 'Участник') nameInp.value = u.name;
+        if (ageInp && !ageInp.value && u.age) ageInp.value = String(u.age);
+        if (cityInp && !cityInp.value) cityInp.value = u.city || 'Тирасполь';
+        if (roleSel && u.role) roleSel.value = u.role;
+        if (goalSel && u.goal) goalSel.value = u.goal;
+        if (bioInp && !bioInp.value && u.bio) bioInp.value = u.bio;
+        if (prevBox) {
+          prevBox.innerHTML = photoUrl
+            ? `<img src="${photoUrl}" alt="Фото анкеты" class="w-full h-full object-cover" />`
+            : 'Фото ещё не добавлено';
+        }
+
+        gateEl.classList.remove('hidden');
+        gateEl.classList.add('flex');
+        return true;
+      }
+
+      function bindOnboardingGate() {
+        const photoInput = document.getElementById('gate-photo-input');
+        const prevBox = document.getElementById('gate-photo-preview');
+        const submitBtn = document.getElementById('gate-submit-btn');
+
+        photoInput?.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (!file.type || !file.type.startsWith('image/')) {
+            showToast('Выберите изображение');
+            return;
+          }
+          try {
+            const compressed = await compressUploadedPhoto(file, 640, 0.78);
+            const slots = ensurePhotoSlots();
+            slots[0] = {
+              id: slots[0]?.id || 'slot-1',
+              seed: slots[0]?.seed || 'my-real-1',
+              url: compressed.dataUrl,
+              isPrivate: false
+            };
+            state.userProfile.avatarUrl = compressed.dataUrl;
+            saveState();
+            if (prevBox) {
+              prevBox.innerHTML = `<img src="${compressed.dataUrl}" alt="Фото анкеты" class="w-full h-full object-cover" />`;
+            }
+            showToast(`Фото загружено (${compressed.sizeKb} КБ)`);
+          } catch (_) {
+            showToast('Не удалось обработать фото');
+          }
+          e.target.value = '';
+        });
+
+        submitBtn?.addEventListener('click', async () => {
+          const nameVal = (document.getElementById('gate-name')?.value || '').trim();
+          const ageVal = Number(document.getElementById('gate-age')?.value);
+          const cityVal = (document.getElementById('gate-city')?.value || '').trim();
+          const roleVal = document.getElementById('gate-role')?.value || 'Универсал';
+          const goalVal = document.getElementById('gate-goal')?.value || 'Общение';
+          const bioVal = (document.getElementById('gate-bio')?.value || '').trim();
+          const slots = ensurePhotoSlots();
+          const photoUrl = (slots[0] && slots[0].url) || state.userProfile.avatarUrl || '';
+
+          if (!photoUrl) {
+            showToast('Добавьте реальное фото анкеты');
+            return;
+          }
+          if (nameVal.length < 2) {
+            showToast('Введите ваше имя (минимум 2 буквы)');
+            return;
+          }
+          if (!Number.isFinite(ageVal) || ageVal < 18 || ageVal > 99) {
+            showToast('Укажите корректный возраст (18–99)');
+            return;
+          }
+          if (cityVal.length < 2) {
+            showToast('Укажите ваш город');
+            return;
+          }
+          if (bioVal.length < 5) {
+            showToast('Напишите пару слов о себе (минимум 5 символов)');
+            return;
+          }
+
+          state.userProfile.name = nameVal;
+          state.userProfile.age = ageVal;
+          state.userProfile.city = cityVal;
+          state.userProfile.role = roleVal;
+          state.userProfile.secondaryRole = roleVal;
+          state.userProfile.goal = goalVal;
+          state.userProfile.bio = bioVal;
+          state.userProfile.avatarUrl = photoUrl;
+          saveState();
+
+          await window.LoveStudioDB?.init(state);
+          await window.LoveStudioDB?.syncUser(state);
+          await refreshRealMembersFromFirebase(false);
+
+          enforceOnboardingGate();
+          renderProfileView();
+          switchTab('discover');
+          showToast('Анкета сохранена! Добро пожаловать в LoveStudio');
+        });
+      }
+
       function bindEvents() {
-        bindOnboardingGate();
+        el.splashHeartTrigger?.addEventListener('click', () => setSplashVisible(false));
+        el.splashLogoBtn?.addEventListener('click', () => setSplashVisible(false));
+        el.splashEnterBtn?.addEventListener('click', () => setSplashVisible(false));
 
-        el.splashHeartTrigger?.addEventListener('click', () => {
-          setSplashVisible(false);
-          switchTab('discover');
-        });
-        el.splashLogoBtn?.addEventListener('click', () => {
-          setSplashVisible(false);
-          switchTab('discover');
-        });
-        el.splashEnterBtn?.addEventListener('click', () => {
-          setSplashVisible(false);
-          switchTab('discover');
+        el.btnStopSafetyTimer?.addEventListener('click', () => {
+          state.safetyTimerEndTime = 0;
+          saveState();
+          tickTimers();
+          showToast('Таймер встречи остановлен');
         });
 
-        el.btnDiscoverMenu?.addEventListener('click', () => openTelegramHubModal('topup'));
-        el.btnDiscoverLogo?.addEventListener('click', () => setSplashVisible(true));
+        el.navBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (enforceOnboardingGate()) return;
+            switchTab(btn.dataset.tab);
+          });
+        });
+
+        el.btnDiscoverMenu?.addEventListener('click', () => {
+          switchTab('profile');
+          openProfileMoreMenuModal();
+        });
+        el.btnDiscoverLogo?.addEventListener('click', () => {
+          state.swipedIds = [];
+          state.swipeHistory = [];
+          state.hiddenIds = [];
+          saveState();
+          refreshRealMembersFromFirebase(true);
+        });
         el.btnSyncRealtime?.addEventListener('click', () => refreshRealMembersFromFirebase(true));
         el.btnOpenStarsShop?.addEventListener('click', () => openTelegramHubModal('topup'));
         el.btnOpenFiltersTop?.addEventListener('click', openFiltersScreen);
 
         el.btnLocationSelector?.addEventListener('click', async () => {
-          showToast('Определяем вашу реальную геопозицию...');
+          showToast('Определяем вашу геолокацию...');
           const ok = await syncRealLocation(true);
           if (ok) {
-            showToast(`Геопозиция обновлена: ${state.userProfile.city}`);
+            showToast(`Геолокация обновлена: ${state.userProfile.city}`);
           } else {
-            showToast('Разрешите доступ к геолокации в браузере или Telegram');
+            showToast('Разрешите доступ к геолокации в настройках устройства');
           }
         });
 
@@ -4443,6 +4525,13 @@
           saveState();
           renderRadarPanel();
         });
+        el.discoverRadarPanel?.querySelectorAll('.radar-radius-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.radarRadius = Number(btn.dataset.radarRadius);
+            saveState();
+            renderRadarPanel();
+          });
+        });
         el.btnRadarOnline?.addEventListener('click', () => {
           state.radarOnlineOnly = !state.radarOnlineOnly;
           saveState();
@@ -4452,13 +4541,6 @@
           state.radarReadyOnly = !state.radarReadyOnly;
           saveState();
           renderRadarPanel();
-        });
-        el.discoverRadarPanel.querySelectorAll('.radar-radius-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.radarRadius = Number(btn.dataset.radarRadius);
-            saveState();
-            renderRadarPanel();
-          });
         });
 
         el.btnActionPass?.addEventListener('click', () => {
@@ -4478,7 +4560,7 @@
         el.btnSecretLike?.addEventListener('click', () => {
           const top = getFilteredCandidates()[0];
           if (!top) {
-            showToast('Нет доступных анкет для секретного лайка');
+            showToast('Нет доступных реальных анкет');
             return;
           }
           if (!spendStars(4, `Секретный лайк (${top.name})`)) return;
@@ -4488,27 +4570,24 @@
           saveState();
           window.LoveStudioDB?.recordSwipe(top.id, 'secret', state);
           renderDiscoverStack();
-          showToast(`🕵️ ⭐ -4 • Секретный лайк отправлен для ${top.name}`);
+          showToast(`⭐ -4 • Секретный лайк отправлен для ${top.name}`);
         });
 
         el.btnSecondChance?.addEventListener('click', () => {
-          const passedEntry = [...state.swipeHistory].reverse().find((x) => x.type === 'pass');
-          if (!passedEntry) {
-            showToast('Нет пропущенных анкет для возврата');
+          const passedIds = state.swipeHistory.filter((x) => x.type === 'pass').map((x) => x.id);
+          if (passedIds.length === 0) {
+            showToast('Нет пропущенных анкет для «Второго шанса»');
             return;
           }
-          const person = getCandidateById(passedEntry.id);
+          const targetId = passedIds[passedIds.length - 1];
+          const person = getCandidateById(targetId);
           if (!spendStars(3, `Второй шанс (${person.name})`)) return;
-          state.swipedIds = state.swipedIds.filter((id) => id !== passedEntry.id);
-          state.swipeHistory = state.swipeHistory.filter((x) => x !== passedEntry);
+          state.swipedIds = state.swipedIds.filter((id) => id !== targetId);
+          state.swipeHistory = state.swipeHistory.filter((x) => !(x.id === targetId && x.type === 'pass'));
           saveState();
           window.LoveStudioDB?.syncUser(state);
           renderDiscoverStack();
-          showToast(`↻ ⭐ -3 • Анкета ${person.name} возвращена в колоду`);
-        });
-
-        el.navBtns.forEach((btn) => {
-          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+          showToast(`⭐ -3 • Второй шанс для ${person.name}`);
         });
 
         el.btnToggleChatSearch?.addEventListener('click', () => {
@@ -4522,34 +4601,25 @@
           saveState();
           renderChatsList();
         });
-
         el.btnCloseThread?.addEventListener('click', () => {
-          if (state.activeChatUserId) {
-            const chatObj = state.chats.find((c) => c.userId === state.activeChatUserId);
-            if (chatObj) chatObj.draft = el.threadMessageInput.value.trim();
-          }
-          state.activeChatUserId = null;
-          saveState();
           el.modalChatThread.classList.add('hidden');
           el.modalChatThread.classList.remove('flex');
+          state.activeChatUserId = null;
+          saveState();
           renderChatsList();
         });
-
-        el.threadMessageInput?.addEventListener('input', () => {
+        el.threadMessageInput?.addEventListener('input', (e) => {
           if (!state.activeChatUserId) return;
           const chatObj = state.chats.find((c) => c.userId === state.activeChatUserId);
           if (chatObj) {
-            chatObj.draft = el.threadMessageInput.value;
+            chatObj.draft = e.target.value;
             saveState();
           }
         });
-
         el.formThreadSend?.addEventListener('submit', (e) => {
           e.preventDefault();
           sendMessageInThread(el.threadMessageInput.value);
         });
-
-        el.btnThreadGift?.addEventListener('click', openGiftShopModal);
         el.btnThreadEphemeral?.addEventListener('click', openEphemeralPhotoModal);
         el.btnThreadMeet?.addEventListener('click', () => {
           const chatObj = state.chats.find((c) => c.userId === state.activeChatUserId);
@@ -4559,12 +4629,68 @@
           const q = COUPLE_QUESTIONS[Math.floor(Math.random() * COUPLE_QUESTIONS.length)];
           sendMessageInThread(`🎲 Вопрос на двоих: ${q}`);
         });
-        el.btnThreadVoice?.addEventListener('click', () => sendMessageInThread('🎤 Голосовое сообщение (0:06)'));
-        el.btnThreadVideoNote?.addEventListener('click', () => sendMessageInThread('⏺ Видеокружочек (0:05)'));
-        el.btnThreadPhoto?.addEventListener('click', () => sendMessageInThread('🖼 Фотография отправлена в чат'));
+        el.btnThreadGift?.addEventListener('click', openGiftShopModal);
+        el.btnThreadVoice?.addEventListener('click', () => {
+          sendMessageInThread('🎤 Голосовое сообщение (0:06)');
+        });
+        el.btnThreadVideoNote?.addEventListener('click', () => {
+          sendMessageInThread('⏺ Видео-кружочек (0:04)');
+        });
+        el.btnThreadPhoto?.addEventListener('click', () => {
+          sendMessageInThread('🖼 Фото в чате');
+        });
 
-        el.btnProfileBack?.addEventListener('click', () => switchTab('discover'));
+        el.btnProfileBack?.addEventListener('click', () => {
+          if (enforceOnboardingGate()) return;
+          switchTab('discover');
+        });
         el.btnProfileMoreMenu?.addEventListener('click', openProfileMoreMenuModal);
+
+        el.profileSubtabBtns.forEach((btn) => {
+          btn.addEventListener('click', () => switchProfileSubtab(btn.dataset.profileSubtab));
+        });
+
+        el.profileSubtabPrivacy?.querySelectorAll('[data-inline-priv]').forEach((chk) => {
+          chk.addEventListener('change', () => {
+            state.privacy[chk.dataset.inlinePriv] = chk.checked;
+            saveState();
+            window.LoveStudioDB?.syncUser(state);
+            renderProfileView();
+            showToast('Настройка приватности сохранена');
+          });
+        });
+
+        el.profilePhotoUploadInput?.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (!file.type || !file.type.startsWith('image/')) {
+            showToast('Выберите файл изображения');
+            return;
+          }
+          try {
+            const compressed = await compressUploadedPhoto(file, 640, 0.78);
+            const slots = ensurePhotoSlots();
+            const newIdx = slots.length;
+            slots.push({
+              id: 'slot-' + Date.now(),
+              seed: 'my-real-' + (newIdx + 1),
+              url: compressed.dataUrl,
+              isPrivate: false
+            });
+            if (newIdx === 0) {
+              state.userProfile.avatarUrl = compressed.dataUrl;
+            }
+            saveState();
+            window.LoveStudioDB?.syncUser(state);
+            renderProfileView();
+            enforceOnboardingGate();
+            showToast(`Фото добавлено (${compressed.sizeKb} КБ)`);
+          } catch (_) {
+            showToast('Не удалось загрузить фото');
+          }
+          e.target.value = '';
+        });
+
         el.btnChangeAvatar?.addEventListener('click', () => {
           const slots = ensurePhotoSlots();
           const seeds = ['my-real-1', 'my-real-2', 'my-real-3', 'my-real-4'];
@@ -4572,73 +4698,32 @@
           state.userProfile.avatarVariant = nextIdx;
           slots[0].seed = seeds[nextIdx];
           slots[0].url = '';
-          state.userProfile.avatarSeed = slots[0].seed;
+          state.userProfile.avatarSeed = seeds[nextIdx];
           state.userProfile.avatarUrl = '';
           saveState();
           window.LoveStudioDB?.syncUser(state);
           renderProfileView();
+          enforceOnboardingGate();
           showToast('Фото профиля обновлено');
         });
-        el.profilePhotoUploadInput?.addEventListener('change', async (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          try {
-            const compressed = await compressUploadedPhoto(file, 640, 0.78);
-            const slots = ensurePhotoSlots();
-            const nextNum = slots.length + 1;
-            slots.push({
-              id: `slot-${Date.now()}`,
-              seed: `my-real-${nextNum}`,
-              url: compressed.dataUrl,
-              isPrivate: false
-            });
-            if (slots.length === 1) {
-              state.userProfile.avatarUrl = compressed.dataUrl;
-            }
-            saveState();
-            await window.LoveStudioDB?.syncUser(state);
-            renderProfileView();
-            showToast(`Фото загружено (${compressed.width}×${compressed.height}, ~${compressed.sizeKb} КБ)`);
-          } catch (_) {
-            showToast('Не удалось загрузить фото');
-          }
-          e.target.value = '';
-        });
-
-        el.profileSubtabBtns.forEach((btn) => {
-          btn.addEventListener('click', () => switchProfileSubtab(btn.dataset.profileSubtab));
-        });
-
-        el.profileSubtabPrivacy.querySelectorAll('[data-inline-priv]').forEach((chk) => {
-          chk.addEventListener('change', () => {
-            state.privacy[chk.dataset.inlinePriv] = chk.checked;
-            saveState();
-            updateProfileCounters();
-            if (chk.dataset.inlinePriv === 'hideAge') {
-              const u = state.userProfile;
-              el.profileNameAge.textContent = state.privacy.hideAge ? u.name : `${u.name}, ${u.age}`;
-            }
-            showToast('Настройка приватности сохранена');
-          });
-        });
-
-        el.btnEditVibeStatus?.addEventListener('click', openVibeStatusModal);
-        el.btnOpenEditProfile?.addEventListener('click', openEditProfileModal);
-        el.btnInlineEditProfile?.addEventListener('click', openEditProfileModal);
-        el.btnEditPrompts?.addEventListener('click', openEditPromptsModal);
-        el.btnOpenBoostModal?.addEventListener('click', openBoostModal);
-        el.btnOpenPrivatePhotos?.addEventListener('click', openPrivatePhotosModal);
-        el.btnOpenSafetyTimer?.addEventListener('click', openSafetyTimerModal);
-        el.btnOpenTelegramHub?.addEventListener('click', () => openTelegramHubModal('topup'));
-        el.btnProfilePreviewCard?.addEventListener('click', openProfilePreviewModal);
 
         el.btnProfileVerify?.addEventListener('click', () => {
           state.userProfile.verified = !state.userProfile.verified;
           saveState();
           window.LoveStudioDB?.syncUser(state);
           renderProfileView();
-          showToast(state.userProfile.verified ? '✓ Верификация профиля подтверждена' : 'Верификация снята');
+          showToast(state.userProfile.verified ? 'Профиль подтверждён ✓' : 'Отметка подтверждения снята');
         });
+
+        el.btnProfilePreviewCard?.addEventListener('click', openProfilePreviewModal);
+        el.btnEditVibeStatus?.addEventListener('click', openVibeStatusModal);
+        el.btnEditPrompts?.addEventListener('click', openEditPromptsModal);
+        el.btnOpenEditProfile?.addEventListener('click', openEditProfileModal);
+        el.btnInlineEditProfile?.addEventListener('click', openEditProfileModal);
+        el.btnOpenBoostModal?.addEventListener('click', openBoostModal);
+        el.btnOpenPrivatePhotos?.addEventListener('click', openPrivatePhotosModal);
+        el.btnOpenSafetyTimer?.addEventListener('click', openSafetyTimerModal);
+        el.btnOpenTelegramHub?.addEventListener('click', () => openTelegramHubModal('topup'));
 
         el.menuItemGuests?.addEventListener('click', () => openActivitySublistModal('guests'));
         el.menuItemLikers?.addEventListener('click', () => openActivitySublistModal('likers'));
@@ -4646,47 +4731,74 @@
         el.menuItemPrivacy?.addEventListener('click', openPrivacyBlacklistModal);
         el.menuItemSettings?.addEventListener('click', openFiltersScreen);
 
-        el.btnStopSafetyTimer?.addEventListener('click', () => {
-          state.safetyTimerEndTime = 0;
+        el.btnCloseEditProfile?.addEventListener('click', closeEditProfileModal);
+        el.formEditProfile?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const nameVal = el.editName.value.trim();
+          const ageVal = Number(el.editAge.value);
+          if (!nameVal || !Number.isFinite(ageVal) || ageVal < 18 || ageVal > 99) {
+            showToast('Проверьте имя и возраст (18–99)');
+            return;
+          }
+          state.userProfile.name = nameVal;
+          state.userProfile.age = ageVal;
+          state.userProfile.city = el.editCity.value.trim() || 'Тирасполь';
+          state.userProfile.role = el.editRole.value;
+          state.userProfile.secondaryRole = el.editRole.value;
+          state.userProfile.goal = el.editGoal.value;
+          state.userProfile.height = el.editHeight.value.trim();
+          state.userProfile.weight = el.editWeight.value.trim();
+          state.userProfile.interests = [...draftInterests];
+          state.userProfile.bio = el.editBio.value.trim();
+
           saveState();
-          tickTimers();
-          showToast('Таймер встречи остановлен');
+          await window.LoveStudioDB?.syncUser(state);
+          closeEditProfileModal();
+          enforceOnboardingGate();
+          renderProfileView();
+          syncLocationLabel();
+          showToast('Профиль сохранён');
         });
 
         el.btnFiltersBack?.addEventListener('click', closeFiltersScreen);
         el.btnFiltersReset?.addEventListener('click', () => {
           draftFilters = { minAge: 18, maxAge: 60, maxDistance: 50, role: 'Все', goal: 'Все' };
-          syncFilterControlsFromDraft();
+          syncFilterInputsFromDraft();
         });
-        el.filtersAgeMin?.addEventListener('input', (e) => {
-          draftFilters.minAge = Number(e.target.value);
-          syncFilterControlsFromDraft();
+        el.filtersAgeMin?.addEventListener('input', () => {
+          const v = Number(el.filtersAgeMin.value);
+          if (v > draftFilters.maxAge) draftFilters.maxAge = v;
+          draftFilters.minAge = v;
+          syncFilterInputsFromDraft();
         });
-        el.filtersAgeMax?.addEventListener('input', (e) => {
-          draftFilters.maxAge = Number(e.target.value);
-          syncFilterControlsFromDraft();
+        el.filtersAgeMax?.addEventListener('input', () => {
+          const v = Number(el.filtersAgeMax.value);
+          if (v < draftFilters.minAge) draftFilters.minAge = v;
+          draftFilters.maxAge = v;
+          syncFilterInputsFromDraft();
         });
-        el.filtersDistanceSlider?.addEventListener('input', (e) => {
-          draftFilters.maxDistance = Number(e.target.value);
-          syncFilterControlsFromDraft();
+        el.filtersDistanceSlider?.addEventListener('input', () => {
+          draftFilters.maxDistance = Number(el.filtersDistanceSlider.value);
+          syncFilterInputsFromDraft();
         });
-        el.filtersRoleGroup.parentElement.querySelectorAll('.role-filter-btn').forEach((btn) => {
+        el.filtersRoleGroup?.querySelectorAll('.role-filter-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             draftFilters.role = btn.dataset.role;
-            syncFilterControlsFromDraft();
+            syncFilterInputsFromDraft();
           });
         });
-        el.filtersGoalGroup.querySelectorAll('.goal-filter-btn').forEach((btn) => {
+        el.filtersGoalGroup?.querySelectorAll('.goal-filter-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             draftFilters.goal = btn.dataset.goal;
-            syncFilterControlsFromDraft();
+            syncFilterInputsFromDraft();
           });
         });
-        el.btnFiltersApply?.addEventListener('click', () => {
+        el.btnFiltersApply?.addEventListener('click', async () => {
           state.filters = { ...draftFilters };
           saveState();
-          window.LoveStudioDB?.syncUser(state);
+          await window.LoveStudioDB?.syncUser(state);
           updateFilterActiveDot();
+          syncLocationLabel();
           closeFiltersScreen();
           if (state.activeTab === 'discover') {
             if (state.discoverMode === 'radar') renderRadarPanel();
@@ -4695,57 +4807,16 @@
           showToast('Фильтры применены');
         });
 
-        el.btnMatchContinue?.addEventListener('click', () => {
+        el.btnMatchContinue?.addEventListener('click', closeMatchScreen);
+        el.btnMatchLightning?.addEventListener('click', () => {
           closeMatchScreen();
-          renderDiscoverStack();
+          showToast('Мгновенный импульс отправлен');
         });
         el.btnMatchChat?.addEventListener('click', () => {
           const targetId = state.latestMatchId || BOT_ADMIN_PEER.id;
-          const person = getCandidateById(targetId);
-          ensureChatExists(person, false);
-          saveState();
           closeMatchScreen();
           switchTab('chats');
-          openChatThread(person.id);
-        });
-        el.btnMatchLightning?.addEventListener('click', () => {
-          const targetId = state.latestMatchId || BOT_ADMIN_PEER.id;
-          const person = getCandidateById(targetId);
-          ensureChatExists(person, false);
-          const chatObj = state.chats.find((c) => c.userId === person.id);
-          if (chatObj) {
-            const impMsg = { id: 'imp-' + Date.now(), sender: 'me', text: '⚡ Привет! Отличный мэтч, как настроение?', time: nowHHMM(), read: false, reaction: '' };
-            chatObj.messages.push(impMsg);
-            chatObj.lastTime = nowHHMM();
-            window.LoveStudioDB?.syncMessage(person.id, impMsg, state.userProfile.name);
-          }
-          saveState();
-          closeMatchScreen();
-          switchTab('chats');
-          openChatThread(person.id);
-          showToast('⚡ Импульс отправлен');
-        });
-
-        el.btnCloseEditProfile?.addEventListener('click', closeEditProfileModal);
-        el.formEditProfile?.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const u = state.userProfile;
-          u.name = el.editName.value.trim() || 'Участник';
-          u.age = Math.min(99, Math.max(18, Number(el.editAge.value) || 24));
-          u.city = el.editCity.value.trim() || 'Тирасполь';
-          u.role = el.editRole.value || 'Универсал';
-          u.secondaryRole = u.role;
-          u.goal = el.editGoal.value || 'Общение';
-          u.height = el.editHeight.value.trim();
-          u.weight = el.editWeight.value.trim();
-          u.interests = draftInterests.length ? [...draftInterests] : ['Общение'];
-          u.bio = el.editBio.value.trim();
-          saveState();
-          await window.LoveStudioDB?.syncUser(state);
-          closeEditProfileModal();
-          renderProfileView();
-          enforceOnboardingGate();
-          showToast('Профиль сохранён');
+          openChatThread(targetId);
         });
 
         [el.modalEditProfile, el.modalProfileInfo, el.modalSublist].forEach((m) => {
@@ -4758,36 +4829,48 @@
         });
       }
 
-      async function initApp() {
+      async function init() {
         try {
           const tg = window.Telegram && window.Telegram.WebApp;
           if (tg) {
             tg.ready();
-            tg.expand();
+            if (typeof tg.expand === 'function') tg.expand();
+            if (typeof tg.requestLocation === 'function') {
+              try { tg.requestLocation(); } catch (_) {}
+            }
           }
         } catch (_) {}
 
         bindEvents();
+        bindOnboardingGate();
         updateFilterActiveDot();
-        updateUnreadBadge();
+        syncLocationLabel();
         syncStarsHeader();
-        tickTimers();
-        setInterval(tickTimers, 1000);
-
-        enforceOnboardingGate();
-
-        await window.LoveStudioDB?.init(state);
-        subscribeRealtimeListeners();
-        await syncRealLocation(false);
-        await refreshRealMembersFromFirebase(false);
-
-        if (state.showSplash) {
-          setSplashVisible(true);
-        }
+        updateUnreadBadge();
+        setSplashVisible(Boolean(state.showSplash));
         switchTab(state.activeTab || 'profile');
+
+        const gateActive = enforceOnboardingGate();
+
+        if (window.LoveStudioDB && window.LoveStudioDB.ready) {
+          await window.LoveStudioDB.init(state);
+          subscribeRealtimeListeners();
+          await refreshRealMembersFromFirebase(false);
+        }
+
+        if (!gateActive) {
+          syncRealLocation(false);
+        }
+
+        setInterval(tickTimers, 1000);
+        setInterval(() => {
+          if (window.LoveStudioDB && window.LoveStudioDB.ready) {
+            window.LoveStudioDB.syncUser(state);
+          }
+        }, 60000);
       }
 
-      initApp();
+      init();
     })();
   </script>
 </body>
