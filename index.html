@@ -13,7 +13,15 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { margin: 0; background: #040712; color: #f8fafc; overflow-x: hidden; }
+    html, body { width: 100%; max-width: 100%; margin: 0; background: #040712; color: #f8fafc; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+    #app-shell { width: 100%; max-width: 430px; height: var(--tg-viewport-stable-height, 100dvh); overflow: hidden; }
+    #tab-profile { width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; overflow-y: auto; }
+    #tab-profile > div,
+    #profile-subtab-dossier > div,
+    #profile-subtab-activity > div,
+    #profile-subtab-privacy > div { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+    #profile-gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    #profile-gallery-grid > div { min-width: 0; overflow: hidden; }
     .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
     .custom-scroll::-webkit-scrollbar-track { background: transparent; }
     .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.28); border-radius: 9999px; }
@@ -40,7 +48,7 @@
     .single-blu-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 9999px; background: #ffffff; border: 3px solid #38bdf8; box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: pointer; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-start bg-[#040712] text-slate-100 p-2 sm:p-4">
+<body class="min-h-screen flex flex-col items-center justify-start bg-[#040712] text-slate-100 p-0 sm:p-4">
   <div id="app-shell" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[820px] sm:max-h-[95dvh] sm:rounded-[34px] overflow-hidden bg-[#060a17] border border-sky-400/15 shadow-2xl flex flex-col">
 
     <!-- ЗАСТАВКА -->
@@ -1018,8 +1026,8 @@
 
       function createDefaultState() {
         return {
-          showSplash: true,
-          activeTab: 'discover',
+          showSplash: false,
+          activeTab: 'profile',
           profileSubtab: 'dossier',
           discoverMode: 'swipe',
           starsBalance: 45,
@@ -3659,7 +3667,8 @@
           node?.addEventListener('click', () => {
             triggerHaptic('impact');
             setSplashVisible(false);
-            switchTab('discover');
+            switchTab('profile');
+            openEditProfileModal();
           });
         });
 
@@ -3860,11 +3869,10 @@
               uploadedAt: Date.now(),
               isPrivate: false
             };
-            slots.push(newSlot);
-            if (!state.userProfile.avatarUrl) {
-              state.userProfile.avatarUrl = processed.dataUrl;
-              state.userProfile.avatarSeed = newSlot.seed;
-            }
+            slots.unshift(newSlot);
+            if (slots.length > 6) slots.length = 6;
+            state.userProfile.avatarUrl = processed.dataUrl;
+            state.userProfile.avatarSeed = newSlot.seed;
             saveState();
             window.LoveStudioDB?.syncUser(state);
             renderProfileGallery();
@@ -4044,8 +4052,12 @@
       updateFilterDot();
       updateUnreadBadge();
       updateProfileCounters();
-      setSplashVisible(state.showSplash);
-      switchTab(state.activeTab || 'discover');
+      const isFirstLaunch = !localStorage.getItem(STORAGE_KEY);
+      setSplashVisible(false);
+      switchTab(isFirstLaunch ? 'profile' : (state.activeTab || 'profile'));
+      if (isFirstLaunch) {
+        openEditProfileModal();
+      }
       tickTimers();
       setInterval(tickTimers, 1000);
 
@@ -4057,6 +4069,10 @@
             if (typeof remoteUser.starsBalance === 'number') state.starsBalance = remoteUser.starsBalance;
             if (remoteUser.filters) state.filters = { ...state.filters, ...remoteUser.filters };
             if (Array.isArray(remoteUser.favoritesIds)) state.favoritesIds = remoteUser.favoritesIds;
+            if (remoteUser.profile.avatarUrl) {
+              const slots = ensurePhotoSlots();
+              slots[0].url = remoteUser.profile.avatarUrl;
+            }
             saveState();
             renderProfileView();
           }
