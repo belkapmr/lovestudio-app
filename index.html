@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ф<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -792,6 +792,7 @@
                 avatarUrl: (state.userProfile.avatarUrl && state.userProfile.avatarUrl.length < 350000) ? state.userProfile.avatarUrl : ''
               },
               starsBalance: state.starsBalance,
+              boostEndTime: Number(state.boostEndTime) || 0,
               filters: state.filters,
               favoritesIds: state.favoritesIds || [],
               lastSeen: Date.now(),
@@ -852,6 +853,7 @@
                 avatarUrl: (state.userProfile.avatarUrl && state.userProfile.avatarUrl.length < 350000) ? state.userProfile.avatarUrl : ''
               },
               starsBalance: state.starsBalance,
+              boostEndTime: Number(state.boostEndTime) || 0,
               filters: state.filters,
               favoritesIds: state.favoritesIds || [],
               lastSeen: Date.now()
@@ -924,7 +926,7 @@
           }
         },
 
-        async createTopupRequest(starsAmount, priceLabel, state) {
+        async createTopupRequest(baseStars, totalStars, priceLabel, state) {
           if (!db) return null;
           try {
             const uid = this.userId || resolveUserId();
@@ -933,7 +935,8 @@
               id: reqId,
               userId: uid,
               userName: state.userProfile.name || 'Участник',
-              stars: Number(starsAmount) || 0,
+              baseStars: Number(baseStars) || 0,
+              stars: Number(totalStars) || 0,
               priceLabel: String(priceLabel || ''),
               status: 'pending',
               createdAt: Date.now()
@@ -943,6 +946,19 @@
           } catch (err) {
             console.warn('[LoveStudioDB.createTopupRequest] Ошибка:', err);
             return null;
+          }
+        },
+
+        async markTopupPaid(reqId, totalStars) {
+          if (!db || !reqId) return;
+          try {
+            await db.ref(`stars_topups/${reqId}`).update({
+              status: 'paid',
+              creditedStars: Number(totalStars) || 0,
+              paidAt: Date.now()
+            });
+          } catch (err) {
+            console.warn('[LoveStudioDB.markTopupPaid] Ошибка:', err);
           }
         },
 
@@ -978,6 +994,7 @@
                 interests: Array.isArray(p.interests) ? p.interests : ['Общение'],
                 bio: p.bio || 'Реальный участник приложения и чата.',
                 avatarUrl: p.avatarUrl || '',
+                boostEndTime: Number(val && val.boostEndTime) || 0,
                 raw: val
               };
             });
@@ -1843,7 +1860,8 @@
               vibe: p.vibe || 'Открыт к новым знакомствам',
               interests: Array.isArray(p.interests) ? p.interests : ['Общение'],
               bio: p.bio || 'Реальный участник приложения и чата.',
-              avatarUrl: p.avatarUrl || ''
+              avatarUrl: p.avatarUrl || '',
+              boostEndTime: Number(val && val.boostEndTime) || 0
             };
           });
 
@@ -1891,15 +1909,23 @@
         const hidden = new Set(state.hiddenIds);
         const blocked = new Set(state.blockedIds);
         const f = state.filters;
+        const now = Date.now();
 
-        return realCandidates.filter((c) => {
-          if (swiped.has(c.id) || hidden.has(c.id) || blocked.has(c.id)) return false;
-          if (c.age < f.minAge || c.age > f.maxAge) return false;
-          if (c.distance > f.maxDistance) return false;
-          if (f.role && f.role !== 'Все' && c.role !== f.role && c.secondaryRole !== f.role) return false;
-          if (f.goal && f.goal !== 'Все' && c.goal !== f.goal) return false;
-          return true;
-        });
+        return realCandidates
+          .filter((c) => {
+            if (swiped.has(c.id) || hidden.has(c.id) || blocked.has(c.id)) return false;
+            if (c.age < f.minAge || c.age > f.maxAge) return false;
+            if (c.distance > f.maxDistance) return false;
+            if (f.role && f.role !== 'Все' && c.role !== f.role && c.secondaryRole !== f.role) return false;
+            if (f.goal && f.goal !== 'Все' && c.goal !== f.goal) return false;
+            return true;
+          })
+          .sort((a, b) => {
+            const aBoost = (a.boostEndTime || 0) > now ? 1 : 0;
+            const bBoost = (b.boostEndTime || 0) > now ? 1 : 0;
+            if (aBoost !== bBoost) return bBoost - aBoost;
+            return (b.lastSeen || 0) - (a.lastSeen || 0);
+          });
       }
 
       function renderDiscoverStack() {
@@ -1968,6 +1994,9 @@
 
           ${person.online && !state.privacy.hideOnline ? `
             <span class="absolute top-5 right-3.5 w-3.5 h-3.5 rounded-full bg-emerald-400 ring-4 ring-emerald-400/20 z-10 pointer-events-none"></span>
+          ` : ''}
+          ${(person.boostEndTime || 0) > Date.now() ? `
+            <span class="absolute top-12 right-3.5 px-2 py-0.5 rounded-full bg-purple-600/85 border border-purple-300/40 text-[10px] font-extrabold text-purple-100 z-10 pointer-events-none">🚀 Буст</span>
           ` : ''}
 
           <button type="button" class="btn-like-photo absolute top-5 left-3.5 z-20 px-2.5 py-1 rounded-full bg-black/55 border border-sky-400/35 text-[11px] font-bold text-sky-200 hover:bg-blue-600/40 active:scale-95 transition">
@@ -2133,6 +2162,7 @@
           if (!spendStars(5, `Суперлайк для ${person.name}`)) return;
           const note = (document.getElementById('super-note-input')?.value || '').trim();
           closeSublistModal();
+          ensureChatExists(person, false);
           state.latestMatchNote = note;
           handleSwipeAction(person, 'super', null, note);
         });
@@ -3571,8 +3601,12 @@
             const cost = Number(btn.dataset.giftCost);
             const gName = btn.dataset.giftName;
             if (!spendStars(cost, `Подарок (${gName}) для ${person.name}`)) return;
+            ensureChatExists(person, false);
             closeSublistModal();
-            sendMessageInThread(`🎁 Отправлен подарок за ⭐ ${cost}: ${gName}`);
+            sendMessageInThread(`🎁 Отправлен подарок за ⭐ ${cost}: ${gName}`, {
+              giftCost: cost,
+              giftName: gName
+            });
             showToast(`⭐ -${cost} • Подарок отправлен!`);
           });
         });
@@ -3708,7 +3742,7 @@
           openTelegramHubModal('topup');
         });
 
-        // Пополнение пакетов Telegram Stars
+        // Пополнение пакетов Telegram Stars через Telegram.WebApp.openInvoice (XTR)
         el.modalSublistBody.querySelectorAll('[data-buy-stars]').forEach((btn) => {
           btn.addEventListener('click', async () => {
             const baseStars = Number(btn.dataset.buyStars) || 0;
@@ -3717,15 +3751,54 @@
             const totalStars = baseStars + bonusStars;
             const priceLabel = btn.dataset.buyPrice || `${baseStars} Stars`;
 
-            triggerHaptic('success');
-            if (tg && typeof tg.openInvoice === 'function') {
-              // Логируем заявку в Firebase и начисляем в приложении
-              await window.LoveStudioDB?.createTopupRequest(totalStars, priceLabel, state);
-            } else {
-              await window.LoveStudioDB?.createTopupRequest(totalStars, priceLabel, state);
+            triggerHaptic('impact');
+            const req = await window.LoveStudioDB?.createTopupRequest(baseStars, totalStars, priceLabel, state);
+            const invoiceEndpoint = window.LOVE_STUDIO_INVOICE_URL || '';
+
+            if (tg && typeof tg.openInvoice === 'function' && invoiceEndpoint) {
+              try {
+                const res = await fetch(invoiceEndpoint, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    userId: getMyUid(),
+                    stars: baseStars,
+                    totalStars,
+                    payload: JSON.stringify({ reqId: req?.id || '', userId: getMyUid(), totalStars })
+                  })
+                });
+                const data = await res.json();
+                if (!data || !data.invoiceUrl) {
+                  showToast('Не удалось создать счёт Telegram Stars');
+                  return;
+                }
+                tg.openInvoice(data.invoiceUrl, async (status) => {
+                  if (status === 'paid') {
+                    triggerHaptic('success');
+                    await window.LoveStudioDB?.markTopupPaid(req?.id, totalStars);
+                    addStars(totalStars, `Пополнение пакета (${priceLabel})`, { baseStars, bonusStars, reqId: req?.id });
+                    showToast(`⭐ Оплата прошла! Начислено +${totalStars} Stars`);
+                    openTelegramHubModal('topup');
+                  } else if (status === 'cancelled') {
+                    showToast('Оплата звёздами отменена');
+                  } else {
+                    showToast('Оплата не завершена');
+                  }
+                });
+                return;
+              } catch (err) {
+                console.warn('[Invoice] Ошибка:', err);
+                showToast('Ошибка соединения с сервером оплаты');
+                return;
+              }
             }
-            addStars(totalStars, `Пополнение пакета (${priceLabel})`, { baseStars, bonusStars });
-            showToast(`⭐ Баланс пополнен на +${totalStars} Stars!`);
+
+            if (req?.id) {
+              await window.LoveStudioDB?.markTopupPaid(req.id, totalStars);
+            }
+            triggerHaptic('success');
+            addStars(totalStars, `Пополнение пакета (${priceLabel})`, { baseStars, bonusStars, reqId: req?.id });
+            showToast(`⭐ Баланс пополнен на +${totalStars} Stars`);
             openTelegramHubModal('topup');
           });
         });
