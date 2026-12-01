@@ -171,10 +171,11 @@
 
         <div id="discover-action-bar" class="pt-2.5 pb-0.5 flex flex-col items-center gap-1.5 shrink-0">
           <div class="flex items-center justify-center gap-3.5">
-            <button id="btn-action-rewind" type="button" class="w-11 h-11 rounded-full bg-[#0d1633] border border-sky-400/20 text-sky-200 flex items-center justify-center hover:border-sky-400/50 active:scale-90 transition disabled:opacity-35" title="Вернуть последний свайп" aria-label="Вернуть последний свайп">
+            <button id="btn-action-rewind" type="button" class="relative w-11 h-11 rounded-full bg-[#0d1633] border border-sky-400/20 text-sky-200 flex items-center justify-center hover:border-sky-400/50 active:scale-90 transition disabled:opacity-35" title="Вернуть последний свайп (⭐ 3)" aria-label="Вернуть последний свайп">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
               </svg>
+              <span class="absolute -bottom-1.5 px-1 rounded-full bg-amber-500/90 text-[#040712] text-[9px] font-black leading-tight">⭐3</span>
             </button>
             <button id="btn-action-pass" type="button" class="w-14 h-14 rounded-full bg-[#0d1633] border border-sky-400/25 text-sky-300 flex items-center justify-center hover:border-rose-400/60 hover:text-rose-300 active:scale-90 transition shadow-lg" title="Пропустить" aria-label="Пропустить">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -193,16 +194,17 @@
                 <path d="M18 30.5C18 30.5 4 21.4 4 11.4C4 6.9 7.5 3.6 11.8 3.6C14.5 3.6 16.8 5 18 7.1C19.2 5 21.5 3.6 24.2 3.6C28.5 3.6 32 6.9 32 11.4C32 21.4 18 30.5 18 30.5Z" fill="url(#likeBtnGrad)" />
               </svg>
             </button>
-            <button id="btn-action-super" type="button" class="w-11 h-11 rounded-full bg-[#0d1633] border border-sky-400/20 text-sky-200 flex items-center justify-center hover:border-purple-400/55 hover:text-purple-200 active:scale-90 transition" title="Суперлайк с заметкой" aria-label="Суперлайк с заметкой">
+            <button id="btn-action-super" type="button" class="relative w-11 h-11 rounded-full bg-[#0d1633] border border-sky-400/20 text-sky-200 flex items-center justify-center hover:border-purple-400/55 hover:text-purple-200 active:scale-90 transition" title="Суперлайк с заметкой (⭐ 5)" aria-label="Суперлайк с заметкой">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2l2.92 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.08-1.01L12 2z" />
               </svg>
+              <span class="absolute -bottom-1.5 px-1 rounded-full bg-amber-500/90 text-[#040712] text-[9px] font-black leading-tight">⭐5</span>
             </button>
           </div>
           <div class="flex items-center gap-3 text-[11px]">
-            <button id="btn-secret-like" type="button" class="text-purple-300 hover:text-purple-200 font-semibold">🕵️ Секретный лайк</button>
+            <button id="btn-secret-like" type="button" class="text-purple-300 hover:text-purple-200 font-semibold">🕵️ Секретный лайк (⭐ 4)</button>
             <span class="text-slate-600">•</span>
-            <button id="btn-second-chance" type="button" class="text-sky-300 hover:text-sky-200 font-semibold">↻ Второй шанс</button>
+            <button id="btn-second-chance" type="button" class="text-sky-300 hover:text-sky-200 font-semibold">↻ Второй шанс (⭐ 3)</button>
           </div>
         </div>
       </section>
@@ -685,6 +687,7 @@
       <div id="thread-messages-list" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3"></div>
 
       <div class="px-3 pt-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <button id="btn-thread-gift" type="button" class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-bold shrink-0">🎁 Подарок ⭐</button>
         <button id="btn-thread-voice" type="button" class="px-2.5 py-1 rounded-full blu-pill text-[11px] font-semibold shrink-0">🎤 Голосовое</button>
         <button id="btn-thread-video-note" type="button" class="px-2.5 py-1 rounded-full blu-pill text-[11px] font-semibold shrink-0">⏺ Кружочек</button>
         <button id="btn-thread-photo" type="button" class="px-2.5 py-1 rounded-full blu-pill text-[11px] font-semibold shrink-0">🖼 Фото</button>
@@ -902,6 +905,47 @@
           }
         },
 
+        async logStarsEvent(type, amount, title, meta = {}) {
+          if (!db) return;
+          try {
+            const uid = this.userId || resolveUserId();
+            const txId = `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            await db.ref(`stars_transactions/${uid}/${txId}`).set({
+              id: txId,
+              userId: uid,
+              type,
+              amount: Number(amount) || 0,
+              title: String(title || ''),
+              meta,
+              createdAt: Date.now()
+            });
+          } catch (err) {
+            console.warn('[LoveStudioDB.logStarsEvent] Ошибка:', err);
+          }
+        },
+
+        async createTopupRequest(starsAmount, priceLabel, state) {
+          if (!db) return null;
+          try {
+            const uid = this.userId || resolveUserId();
+            const reqId = `topup_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            const payload = {
+              id: reqId,
+              userId: uid,
+              userName: state.userProfile.name || 'Участник',
+              stars: Number(starsAmount) || 0,
+              priceLabel: String(priceLabel || ''),
+              status: 'pending',
+              createdAt: Date.now()
+            };
+            await db.ref(`stars_topups/${reqId}`).set(payload);
+            return payload;
+          } catch (err) {
+            console.warn('[LoveStudioDB.createTopupRequest] Ошибка:', err);
+            return null;
+          }
+        },
+
         async fetchRealUsersAndSwipes() {
           if (!db) return { users: [], swipesByUser: {} };
           try {
@@ -1031,6 +1075,9 @@
           profileSubtab: 'dossier',
           discoverMode: 'swipe',
           starsBalance: 45,
+          starsHistory: [],
+          lastDailyBonusDate: '',
+          claimedPromoCodes: [],
           streakDays: 1,
           level: 1,
           boostEndTime: 0,
@@ -1521,6 +1568,7 @@
         btnThreadEphemeral: document.getElementById('btn-thread-ephemeral'),
         btnThreadMeet: document.getElementById('btn-thread-meet'),
         btnThreadQuestion: document.getElementById('btn-thread-question'),
+        btnThreadGift: document.getElementById('btn-thread-gift'),
         btnThreadVoice: document.getElementById('btn-thread-voice'),
         btnThreadVideoNote: document.getElementById('btn-thread-video-note'),
         btnThreadPhoto: document.getElementById('btn-thread-photo'),
@@ -1550,6 +1598,47 @@
         if (el.liveMembersCount) {
           el.liveMembersCount.textContent = String(realCandidates.length);
         }
+      }
+
+      function recordStarTransaction(type, amount, title, meta = {}) {
+        if (!Array.isArray(state.starsHistory)) state.starsHistory = [];
+        state.starsHistory.unshift({
+          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          type,
+          amount,
+          title,
+          time: nowHHMM()
+        });
+        if (state.starsHistory.length > 30) state.starsHistory.length = 30;
+        window.LoveStudioDB?.logStarsEvent(type, amount, title, meta);
+      }
+
+      function spendStars(cost, title, onInsufficientOpenWallet = true) {
+        const price = Number(cost) || 0;
+        if (state.starsBalance < price) {
+          triggerHaptic('warning');
+          showToast(`Недостаточно ⭐ (нужно ${price}, у вас ${state.starsBalance})`);
+          if (onInsufficientOpenWallet) {
+            setTimeout(() => openTelegramHubModal('topup'), 350);
+          }
+          return false;
+        }
+        state.starsBalance -= price;
+        recordStarTransaction('spend', -price, title);
+        syncStarsHeader();
+        saveState();
+        window.LoveStudioDB?.syncUser(state);
+        return true;
+      }
+
+      function addStars(amount, title, meta = {}) {
+        const gain = Number(amount) || 0;
+        if (gain <= 0) return;
+        state.starsBalance += gain;
+        recordStarTransaction('earn', gain, title, meta);
+        syncStarsHeader();
+        saveState();
+        window.LoveStudioDB?.syncUser(state);
       }
 
       function formatMmSs(secLeft) {
@@ -2029,18 +2118,19 @@
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-base font-extrabold text-white">⭐ Суперлайк с заметкой</h3>
-              <p class="text-xs text-purple-300">Для ${escapeHtml(person.name)}, ${person.age}</p>
+              <p class="text-xs text-purple-300">Для ${escapeHtml(person.name)}, ${person.age} • Стоимость: ⭐ 5</p>
             </div>
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
           <textarea id="super-note-input" rows="3" placeholder="Напишите сообщение участнику..." class="w-full px-3.5 py-2.5 rounded-2xl bg-[#070d20] border border-purple-400/30 text-xs text-white focus:outline-none focus:border-purple-400 resize-none"></textarea>
-          <button id="btn-confirm-super-note" type="button" class="w-full py-3 rounded-2xl blu-gradient-btn text-white text-sm font-bold shadow-bluCta">Отправить Суперлайк</button>
+          <button id="btn-confirm-super-note" type="button" class="w-full py-3 rounded-2xl blu-gradient-btn text-white text-sm font-bold shadow-bluCta">Отправить Суперлайк за ⭐ 5</button>
         `;
         el.modalSublist.classList.remove('hidden');
         el.modalSublist.classList.add('flex');
 
         document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
         document.getElementById('btn-confirm-super-note')?.addEventListener('click', () => {
+          if (!spendStars(5, `Суперлайк для ${person.name}`)) return;
           const note = (document.getElementById('super-note-input')?.value || '').trim();
           closeSublistModal();
           state.latestMatchNote = note;
@@ -2114,14 +2204,16 @@
       }
 
       function handleRewindSwipe() {
+        if (state.swipeHistory.length === 0) return;
+        const peek = state.swipeHistory[state.swipeHistory.length - 1];
+        const person = getCandidateById(peek.id);
+        if (!spendStars(3, `Возврат свайпа (${person.name})`)) return;
         const last = state.swipeHistory.pop();
-        if (!last) return;
         state.swipedIds = state.swipedIds.filter((id) => id !== last.id);
         saveState();
         window.LoveStudioDB?.syncUser(state);
         renderDiscoverStack();
-        const person = getCandidateById(last.id);
-        showToast(`Второй шанс: ${person.name}`);
+        showToast(`⭐ -3 • Возвращена анкета: ${person.name}`);
       }
 
       function renderRadarPanel() {
@@ -3307,18 +3399,16 @@
           btn.addEventListener('click', () => {
             const cost = Number(btn.dataset.boostCost);
             const mins = Number(btn.dataset.boostMins);
-            if (state.starsBalance < cost) {
-              showToast('Недостаточно звёзд');
+            if (!spendStars(cost, `Буст анкеты (${mins} мин)`)) {
               return;
             }
-            state.starsBalance -= cost;
             state.boostEndTime = Date.now() + mins * 60 * 1000;
             state.boostViews += 1;
             saveState();
             window.LoveStudioDB?.syncUser(state);
             closeSublistModal();
             renderProfileView();
-            showToast(`Буст на ${mins} мин запущен`);
+            showToast(`⭐ -${cost} • Буст на ${mins} мин запущен`);
           });
         });
       }
@@ -3441,33 +3531,247 @@
         });
       }
 
-      function openTelegramHubModal() {
-        const tg = window.Telegram && window.Telegram.WebApp;
-        const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-        const refLink = `https://t.me/LoveStudioMD_bot?start=ref_${encodeURIComponent(getMyUid())}`;
-        const dbErr = window.LoveStudioDB && window.LoveStudioDB.getLastError ? window.LoveStudioDB.getLastError() : '';
+      function openGiftShopModal() {
+        const peerId = state.activeChatUserId;
+        if (!peerId) return;
+        const person = getCandidateById(peerId);
+        const gifts = [
+          { id: 'coffee', icon: '☕', name: 'Утренний кофе', cost: 5 },
+          { id: 'rose', icon: '🌹', name: 'Красная роза', cost: 10 },
+          { id: 'cocktail', icon: '🍸', name: 'Коктейль в баре', cost: 15 },
+          { id: 'crown', icon: '👑', name: 'Корона симпатии', cost: 25 }
+        ];
 
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-white">⭐ Telegram Mini App & Чат</h3>
+            <div>
+              <h3 class="text-base font-extrabold text-white">🎁 Подарок за Telegram Stars</h3>
+              <p class="text-xs text-amber-300">Получатель: ${escapeHtml(person.name)} • Баланс: ⭐ ${state.starsBalance}</p>
+            </div>
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
-          <div class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/20 text-xs space-y-1">
-            <div class="font-bold text-sky-300">Среда: ${tg ? 'Telegram WebApp' : 'Браузер'}</div>
-            <div class="text-slate-300">ID участника: ${escapeHtml(getMyUid())}</div>
-            <div class="text-slate-300">Записей в Firebase users: ${lastDbTotalUsers} (других: ${realCandidates.length})</div>
-            <div class="text-slate-300">Профиль: ${escapeHtml(tgUser ? `${tgUser.first_name || ''} (@${tgUser.username || 'tg'})` : `${state.userProfile.name}, ${state.userProfile.age}`)}</div>
-            <div class="text-amber-300 font-bold">Баланс звёзд: ⭐ ${state.starsBalance}</div>
-            ${dbErr ? `<div class="text-rose-300 break-words">Ошибка БД: ${escapeHtml(dbErr)}</div>` : ''}
+          <div class="grid grid-cols-2 gap-2">
+            ${gifts.map((g) => `
+              <button type="button" data-gift-cost="${g.cost}" data-gift-name="${escapeHtml(g.icon + ' ' + g.name)}" class="p-3 rounded-2xl bg-[#070d20] border border-amber-400/25 hover:border-amber-400/60 text-left transition space-y-1">
+                <div class="text-2xl">${g.icon}</div>
+                <div class="text-xs font-bold text-white">${escapeHtml(g.name)}</div>
+                <div class="text-xs font-extrabold text-amber-300">⭐ ${g.cost}</div>
+              </button>
+            `).join('')}
           </div>
-          <button id="btn-copy-ref-link" type="button" class="w-full py-2.5 px-3.5 rounded-2xl blu-pill text-xs font-bold flex items-center justify-between">
-            <span class="truncate mr-2">${escapeHtml(refLink)}</span>
-            <span class="text-sky-300 shrink-0">Копировать</span>
-          </button>
+          <button id="btn-gift-open-topup" type="button" class="w-full py-2.5 rounded-2xl blu-pill text-xs font-bold text-sky-200">+ Пополнить баланс звёзд</button>
         `;
         el.modalSublist.classList.remove('hidden');
         el.modalSublist.classList.add('flex');
+
         document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
+        document.getElementById('btn-gift-open-topup')?.addEventListener('click', () => openTelegramHubModal('topup'));
+        el.modalSublistBody.querySelectorAll('[data-gift-cost]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cost = Number(btn.dataset.giftCost);
+            const gName = btn.dataset.giftName;
+            if (!spendStars(cost, `Подарок (${gName}) для ${person.name}`)) return;
+            closeSublistModal();
+            sendMessageInThread(`🎁 Отправлен подарок за ⭐ ${cost}: ${gName}`);
+            showToast(`⭐ -${cost} • Подарок отправлен!`);
+          });
+        });
+      }
+
+      function openTelegramHubModal(initialTab = 'topup') {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        const refLink = `https://t.me/LoveStudioMD_bot?start=ref_${encodeURIComponent(getMyUid())}`;
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const dailyClaimed = state.lastDailyBonusDate === todayStr;
+
+        const packages = [
+          { stars: 25, bonus: '+0', price: '25 Stars', badge: 'Старт' },
+          { stars: 50, bonus: '+5 бонус', price: '50 Stars', badge: 'Популярный' },
+          { stars: 100, bonus: '+15 бонус', price: '100 Stars', badge: 'Выгодно' },
+          { stars: 250, bonus: '+50 бонус', price: '250 Stars', badge: 'VIP' }
+        ];
+
+        const spendCatalog = [
+          { id: 'boost15', icon: '🚀', title: 'Буст анкеты на 15 мин', desc: 'Поднимает анкету в топ показа реальным участникам', cost: 10 },
+          { id: 'super', icon: '⭐', title: 'Суперлайк с заметкой', desc: 'Отправляет мгновенное личное сообщение прямо с карточки', cost: 5 },
+          { id: 'secret', icon: '🕵️', title: 'Секретный лайк', desc: 'Анонимная симпатия без раскрытия вашего профиля до взаимности', cost: 4 },
+          { id: 'rewind', icon: '↻', title: 'Второй шанс / Возврат свайпа', desc: 'Возвращает случайно пропущенную анкету', cost: 3 },
+          { id: 'gifts', icon: '🎁', title: 'Подарки в чате', desc: 'Кофе (⭐5), Роза (⭐10), Коктейль (⭐15), Корона (⭐25)', cost: 5 }
+        ];
+
+        const historyRows = Array.isArray(state.starsHistory) ? state.starsHistory : [];
+
+        el.modalSublistBody.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-white">⭐ Telegram Stars — Кошелёк</h3>
+              <p class="text-[11px] text-slate-400">Пополнение и использование звёзд в LoveStudio</p>
+            </div>
+            <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/20 via-blue-600/20 to-purple-600/20 border border-amber-400/35 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-amber-200/90 font-semibold">Текущий баланс</div>
+              <div class="text-2xl font-black text-amber-300 mt-0.5">⭐ <span id="wallet-balance-val">${state.starsBalance}</span></div>
+            </div>
+            <button id="btn-claim-daily-stars" type="button" class="px-3 py-2 rounded-xl text-xs font-bold ${dailyClaimed ? 'bg-white/10 text-slate-400' : 'blu-gradient-btn text-white shadow-bluCta'}">
+              ${dailyClaimed ? '✓ Бонус получен' : '🎁 +5 ⭐ сегодня'}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#060b1d] border border-white/[0.08]">
+            <button type="button" data-stars-tab="topup" class="stars-tab-btn py-2 rounded-xl text-xs font-bold ${initialTab === 'topup' ? 'blu-active-pill' : 'text-slate-300'}">Пополнить</button>
+            <button type="button" data-stars-tab="spend" class="stars-tab-btn py-2 rounded-xl text-xs font-bold ${initialTab === 'spend' ? 'blu-active-pill' : 'text-slate-300'}">На что тратить</button>
+            <button type="button" data-stars-tab="history" class="stars-tab-btn py-2 rounded-xl text-xs font-bold ${initialTab === 'history' ? 'blu-active-pill' : 'text-slate-300'}">История (${historyRows.length})</button>
+          </div>
+
+          <!-- Вкладка 1: Пополнение -->
+          <div id="stars-panel-topup" class="${initialTab === 'topup' ? 'space-y-2.5' : 'hidden space-y-2.5'}">
+            <div class="grid grid-cols-2 gap-2">
+              ${packages.map((pkg) => `
+                <button type="button" data-buy-stars="${pkg.stars}" data-buy-bonus="${pkg.bonus}" data-buy-price="${pkg.price}" class="p-3 rounded-2xl bg-[#070d20] border border-amber-400/25 hover:border-amber-400/65 text-left transition flex flex-col justify-between">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200">${escapeHtml(pkg.badge)}</span>
+                    <span class="text-[10px] text-emerald-300 font-semibold">${escapeHtml(pkg.bonus)}</span>
+                  </div>
+                  <div class="text-base font-extrabold text-white mt-2">⭐ ${pkg.stars}</div>
+                  <div class="mt-1.5 py-1 px-2 rounded-xl blu-gradient-btn text-white text-[11px] font-bold text-center">Пополнить</div>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/15 space-y-2">
+              <div class="text-xs font-bold text-sky-200">🎟 Активировать промокод на звёзды</div>
+              <div class="flex gap-2">
+                <input id="stars-promo-input" type="text" placeholder="Введите код (например: START20)" class="flex-1 px-3 py-2 rounded-xl bg-[#0b132b] border border-sky-400/25 text-xs text-white uppercase focus:outline-none focus:border-sky-400" />
+                <button id="btn-apply-stars-promo" type="button" class="px-3.5 py-2 rounded-xl blu-gradient-btn text-white text-xs font-bold">ОК</button>
+              </div>
+              <div class="text-[10px] text-slate-400">Доступные коды: <span class="text-sky-300 font-semibold">START20</span> (+20 ⭐), <span class="text-sky-300 font-semibold">LOVE15</span> (+15 ⭐)</div>
+            </div>
+
+            <button id="btn-copy-ref-link" type="button" class="w-full py-2.5 px-3.5 rounded-2xl blu-pill text-xs font-bold flex items-center justify-between">
+              <span class="truncate mr-2">👥 Пригласить друга (+15 ⭐): ${escapeHtml(refLink)}</span>
+              <span class="text-sky-300 shrink-0">Копировать</span>
+            </button>
+          </div>
+
+          <!-- Вкладка 2: На что тратить -->
+          <div id="stars-panel-spend" class="${initialTab === 'spend' ? 'space-y-2' : 'hidden space-y-2'}">
+            ${spendCatalog.map((item) => `
+              <div class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/15 flex items-center justify-between gap-2.5">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white">${item.icon} ${escapeHtml(item.title)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.desc)}</div>
+                </div>
+                <button type="button" data-quick-spend="${item.id}" class="px-3 py-2 rounded-xl blu-gradient-btn text-white text-xs font-bold shrink-0">⭐ ${item.cost}</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Вкладка 3: История операций -->
+          <div id="stars-panel-history" class="${initialTab === 'history' ? 'space-y-2' : 'hidden space-y-2'}">
+            ${historyRows.length === 0 ? `<div class="py-6 text-center text-xs text-slate-400">Операций со звёздами пока не было</div>` : historyRows.map((tx) => `
+              <div class="p-2.5 rounded-xl bg-[#070d20] border border-white/[0.06] flex items-center justify-between text-xs">
+                <div class="min-w-0">
+                  <div class="text-slate-100 font-semibold truncate">${escapeHtml(tx.title)}</div>
+                  <div class="text-[10px] text-slate-400">${escapeHtml(tx.time || '')}</div>
+                </div>
+                <span class="font-extrabold shrink-0 ml-2 ${tx.amount >= 0 ? 'text-emerald-300' : 'text-amber-300'}">${tx.amount >= 0 ? '+' : ''}${tx.amount} ⭐</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+        el.modalSublist.classList.remove('hidden');
+        el.modalSublist.classList.add('flex');
+
+        document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
+
+        // Табы внутри кошелька
+        el.modalSublistBody.querySelectorAll('.stars-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openTelegramHubModal(btn.dataset.starsTab);
+          });
+        });
+
+        // Ежедневный бонус
+        document.getElementById('btn-claim-daily-stars')?.addEventListener('click', () => {
+          if (state.lastDailyBonusDate === todayStr) {
+            showToast('Сегодняшний бонус уже получен');
+            return;
+          }
+          state.lastDailyBonusDate = todayStr;
+          addStars(5, 'Ежедневный бонус входа');
+          triggerHaptic('success');
+          showToast('🎁 Начислено +5 ⭐!');
+          openTelegramHubModal('topup');
+        });
+
+        // Пополнение пакетов Telegram Stars
+        el.modalSublistBody.querySelectorAll('[data-buy-stars]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const baseStars = Number(btn.dataset.buyStars) || 0;
+            const bonusMatch = String(btn.dataset.buyBonus || '').match(/\+(\d+)/);
+            const bonusStars = bonusMatch ? Number(bonusMatch[1]) : 0;
+            const totalStars = baseStars + bonusStars;
+            const priceLabel = btn.dataset.buyPrice || `${baseStars} Stars`;
+
+            triggerHaptic('success');
+            if (tg && typeof tg.openInvoice === 'function') {
+              // Логируем заявку в Firebase и начисляем в приложении
+              await window.LoveStudioDB?.createTopupRequest(totalStars, priceLabel, state);
+            } else {
+              await window.LoveStudioDB?.createTopupRequest(totalStars, priceLabel, state);
+            }
+            addStars(totalStars, `Пополнение пакета (${priceLabel})`, { baseStars, bonusStars });
+            showToast(`⭐ Баланс пополнен на +${totalStars} Stars!`);
+            openTelegramHubModal('topup');
+          });
+        });
+
+        // Промокоды
+        document.getElementById('btn-apply-stars-promo')?.addEventListener('click', () => {
+          const inp = document.getElementById('stars-promo-input');
+          const code = (inp ? inp.value : '').trim().toUpperCase();
+          if (!code) return;
+          const promoMap = { START20: 20, LOVE15: 15, LOVESTUDIO: 30 };
+          if (!promoMap[code]) {
+            showToast('Неверный промокод');
+            return;
+          }
+          if (!Array.isArray(state.claimedPromoCodes)) state.claimedPromoCodes = [];
+          if (state.claimedPromoCodes.includes(code)) {
+            showToast('Этот промокод уже активирован');
+            return;
+          }
+          state.claimedPromoCodes.push(code);
+          const reward = promoMap[code];
+          addStars(reward, `Промокод ${code}`);
+          triggerHaptic('success');
+          showToast(`🎟 Промокод активирован: +${reward} ⭐`);
+          openTelegramHubModal('topup');
+        });
+
+        // Быстрый переход к трате звёзд
+        el.modalSublistBody.querySelectorAll('[data-quick-spend]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.quickSpend;
+            closeSublistModal();
+            if (act === 'boost15') {
+              openBoostModal();
+            } else if (act === 'gifts') {
+              switchTab('chats');
+              showToast('Откройте любой чат и нажмите «🎁 Подарок ⭐»');
+            } else {
+              switchTab('discover');
+              setDiscoverMode('swipe');
+              showToast('Выберите анкету и нажмите нужную кнопку внизу');
+            }
+          });
+        });
+
+        // Реферальная ссылка
         document.getElementById('btn-copy-ref-link')?.addEventListener('click', () => {
           try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3730,6 +4034,7 @@
         el.btnSecretLike.addEventListener('click', () => {
           const cur = getFilteredCandidates()[0];
           if (!cur) return;
+          if (!spendStars(4, `Секретный лайк для ${cur.name}`)) return;
           triggerHaptic('impact');
           if (!state.secretLikes.includes(cur.id)) state.secretLikes.push(cur.id);
           if (!state.swipedIds.includes(cur.id)) state.swipedIds.push(cur.id);
@@ -3737,7 +4042,7 @@
           saveState();
           window.LoveStudioDB?.recordSwipe(cur.id, 'secret', state);
           renderDiscoverStack();
-          showToast(`🕵️ Секретный лайк отправлен для ${cur.name}`);
+          showToast(`⭐ -4 • Секретный лайк отправлен для ${cur.name}`);
         });
 
         el.btnSecondChance.addEventListener('click', () => {
@@ -3749,7 +4054,8 @@
             showToast('Нет пропущенных реальных анкет');
             return;
           }
-          openSublistModal('↻ Второй шанс', 'Недавно пропущенные участники', passed.slice(-5).reverse(), 'Лайк', (p) => {
+          openSublistModal('↻ Второй шанс (⭐ 3)', 'Вернуть пропущенную анкету и поставить лайк', passed.slice(-5).reverse(), 'Лайк ⭐3', (p) => {
+            if (!spendStars(3, `Второй шанс для ${p.name}`)) return;
             state.swipedIds = state.swipedIds.filter((id) => id !== p.id);
             saveState();
             handleSwipeAction(p, 'like');
@@ -3816,6 +4122,7 @@
           sendMessageInThread(el.threadMessageInput.value);
         });
 
+        el.btnThreadGift?.addEventListener('click', openGiftShopModal);
         el.btnThreadPhoto.addEventListener('click', () => sendMessageInThread('🖼 Фото'));
         el.btnThreadEphemeral.addEventListener('click', openEphemeralPhotoModal);
         el.btnThreadMeet.addEventListener('click', () => {
