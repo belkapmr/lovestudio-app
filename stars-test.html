@@ -3,73 +3,197 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Покупка звёзд</title>
+  <title>Покупка звёзд — LoveStudio</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0;
       padding: 24px;
+      background: #060b1d;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #0d1633;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 20px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
-    button {
+    h3 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    p.sub {
+      margin: 0;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    button.pay-btn {
       padding: 14px 18px;
-      font-size: 16px;
+      font-size: 15px;
+      font-weight: 700;
       border: none;
-      border-radius: 10px;
-      background: #2481cc;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 50%, #38bdf8 100%);
       color: #fff;
       cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
     }
-    button:active {
-      opacity: 0.85;
+    button.pay-btn:active {
+      transform: scale(0.99);
+      opacity: 0.9;
+    }
+    button.pay-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    #status-box {
+      min-height: 20px;
+      font-size: 13px;
+      color: #7dd3fc;
+      word-break: break-word;
     }
   </style>
 </head>
 <body>
-  <h3>Покупка звёзд</h3>
-  <button id="buy-50">Купить за 50 звёзд</button>
-  <button id="buy-100">Купить за 100 звёзд</button>
+  <div class="card">
+    <h3>Покупка звёзд</h3>
+    <p class="sub">Оплата через Telegram Stars (XTR)</p>
+    <button id="buy-50" class="pay-btn" type="button">Купить за 50 звёзд</button>
+    <button id="buy-100" class="pay-btn" type="button">Купить за 100 звёзд</button>
+    <div id="status-box" role="status" aria-live="polite"></div>
+  </div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-
-    const API_URL = 'https://stars-pay-api.khd7tbwjsz.workers.dev';
-
-    async function buyStars(amount) {
-      try {
-        const response = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            amount: amount,
-            initData: tg.initData
-          })
-        });
-
-        const data = await response.json();
-        if (!data.ok || !data.invoiceLink) {
-          throw new Error(data.error || 'Не удалось создать счёт');
+    (function () {
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tg && typeof tg.ready === 'function') {
+        tg.ready();
+        if (typeof tg.expand === 'function') {
+          try { tg.expand(); } catch (_) {}
         }
-
-        tg.openInvoice(data.invoiceLink, (status) => {
-          if (status === 'paid') {
-            tg.showAlert(`Оплачено ${amount} звёзд!`);
-          } else if (status === 'cancelled') {
-            tg.showAlert('Оплата отменена');
-          } else {
-            tg.showAlert('Ошибка при оплате');
-          }
-        });
-      } catch (err) {
-        tg.showAlert('Ошибка: ' + err.message);
       }
-    }
 
-    document.getElementById('buy-50').addEventListener('click', () => buyStars(50));
-    document.getElementById('buy-100').addEventListener('click', () => buyStars(100));
+      const DEFAULT_API_URL = 'https://stars-pay-api.khd7tbwjsz.workers.dev';
+      function getApiUrl() {
+        try {
+          const fromQuery = new URLSearchParams(window.location.search).get('api_url') || '';
+          const fromStorage = localStorage.getItem('lovestudio_stars_api_url') || '';
+          return String(window.LOVE_STUDIO_STARS_API_URL || fromQuery || fromStorage || DEFAULT_API_URL).trim();
+        } catch (_) {
+          return DEFAULT_API_URL;
+        }
+      }
+
+      const statusBox = document.getElementById('status-box');
+      const buttons = Array.from(document.querySelectorAll('button.pay-btn'));
+      let busy = false;
+
+      function setStatus(msg, isError) {
+        if (!statusBox) return;
+        statusBox.textContent = msg || '';
+        statusBox.style.color = isError ? '#fda4af' : '#7dd3fc';
+      }
+
+      function notifyUser(msg) {
+        setStatus(msg, false);
+        if (tg && typeof tg.showAlert === 'function') {
+          try {
+            tg.showAlert(msg);
+            return;
+          } catch (_) {}
+        }
+        alert(msg);
+      }
+
+      function setBusy(state) {
+        busy = state;
+        buttons.forEach((b) => { b.disabled = state; });
+      }
+
+      async function buyStars(amount) {
+        if (busy) return;
+        const starsAmount = Number(amount) || 0;
+        if (starsAmount <= 0) return;
+
+        const apiUrl = getApiUrl();
+        const initData = tg && typeof tg.initData === 'string' ? tg.initData : '';
+        const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+
+        setBusy(true);
+        setStatus(`Создаём счёт на ${starsAmount} звёзд...`, false);
+
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              amount: starsAmount,
+              stars: starsAmount,
+              currency: 'XTR',
+              initData: initData,
+              telegramId: tgUser && tgUser.id ? tgUser.id : null
+            })
+          });
+
+          const rawText = await response.text();
+          let data = {};
+          try {
+            data = rawText ? JSON.parse(rawText) : {};
+          } catch (_) {
+            throw new Error(`Некорректный ответ сервера (HTTP ${response.status})`);
+          }
+
+          if (!response.ok || data.ok === false) {
+            throw new Error(data.error || data.message || `Ошибка сервера (HTTP ${response.status})`);
+          }
+
+          const invoiceLink = data.invoiceLink || data.invoiceUrl || data.invoice_link || data.url || '';
+          if (!invoiceLink) {
+            throw new Error('Сервер не вернул ссылку на счёт');
+          }
+
+          if (tg && typeof tg.openInvoice === 'function') {
+            tg.openInvoice(invoiceLink, (status) => {
+              setBusy(false);
+              if (status === 'paid') {
+                notifyUser(`Оплачено ${starsAmount} звёзд!`);
+              } else if (status === 'cancelled') {
+                notifyUser('Оплата отменена');
+              } else {
+                setStatus(`Статус оплаты: ${status || 'ошибка'}`, true);
+                notifyUser('Ошибка при оплате');
+              }
+            });
+          } else {
+            window.open(invoiceLink, '_blank', 'noopener,noreferrer');
+            setBusy(false);
+            setStatus('Ссылка на счёт открыта в новой вкладке.', false);
+          }
+        } catch (err) {
+          setBusy(false);
+          const message = err && err.message ? err.message : 'Неизвестная ошибка';
+          setStatus('Ошибка: ' + message, true);
+          notifyUser('Ошибка: ' + message);
+        }
+      }
+
+      document.getElementById('buy-50').addEventListener('click', () => buyStars(50));
+      document.getElementById('buy-100').addEventListener('click', () => buyStars(100));
+    })();
   </script>
 </body>
 </html>
