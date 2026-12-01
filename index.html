@@ -777,7 +777,8 @@
                 bio: state.userProfile.bio,
                 vibe: state.userProfile.vibe,
                 interests: state.userProfile.interests || [],
-                verified: Boolean(state.userProfile.verified)
+                verified: Boolean(state.userProfile.verified),
+                avatarUrl: (state.userProfile.avatarUrl && state.userProfile.avatarUrl.length < 350000) ? state.userProfile.avatarUrl : ''
               },
               starsBalance: state.starsBalance,
               filters: state.filters,
@@ -836,7 +837,8 @@
                 bio: state.userProfile.bio,
                 vibe: state.userProfile.vibe,
                 interests: state.userProfile.interests || [],
-                verified: Boolean(state.userProfile.verified)
+                verified: Boolean(state.userProfile.verified),
+                avatarUrl: (state.userProfile.avatarUrl && state.userProfile.avatarUrl.length < 350000) ? state.userProfile.avatarUrl : ''
               },
               starsBalance: state.starsBalance,
               filters: state.filters,
@@ -2592,6 +2594,58 @@
         return u.photoSlots;
       }
 
+      function compressUploadedPhoto(file, maxSide = 640, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
+          reader.onload = () => {
+            const rawDataUrl = String(reader.result || '');
+            const img = new Image();
+            img.onerror = () => resolve({
+              dataUrl: rawDataUrl,
+              width: 0,
+              height: 0,
+              sizeKb: Math.round((rawDataUrl.length * 3) / 4 / 1024)
+            });
+            img.onload = () => {
+              let w = img.naturalWidth || img.width || maxSide;
+              let h = img.naturalHeight || img.height || maxSide;
+              if (w > maxSide || h > maxSide) {
+                if (w >= h) {
+                  h = Math.round((h * maxSide) / w);
+                  w = maxSide;
+                } else {
+                  w = Math.round((w * maxSide) / h);
+                  h = maxSide;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, w);
+              canvas.height = Math.max(1, h);
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                resolve({ dataUrl: rawDataUrl, width: w, height: h, sizeKb: Math.round(file.size / 1024) });
+                return;
+              }
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              let outUrl = canvas.toDataURL('image/jpeg', quality);
+              if (outUrl.length > 260000) {
+                outUrl = canvas.toDataURL('image/jpeg', 0.58);
+              }
+              const approxBytes = Math.round((outUrl.length * 3) / 4);
+              resolve({
+                dataUrl: outUrl,
+                width: canvas.width,
+                height: canvas.height,
+                sizeKb: Math.max(1, Math.round(approxBytes / 1024))
+              });
+            };
+            img.src = rawDataUrl;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
       function computeProfileCompletion() {
         const u = state.userProfile;
         const slots = ensurePhotoSlots();
@@ -2821,6 +2875,7 @@
           state.userProfile.avatarSeed = picked.seed || 'my-real-1';
           state.userProfile.avatarUrl = picked.url || '';
           saveState();
+          window.LoveStudioDB?.syncUser(state);
           closeSublistModal();
           renderProfileView();
           showToast('Фото установлено главным');
@@ -2837,6 +2892,7 @@
             state.userProfile.avatarUrl = '';
           }
           saveState();
+          window.LoveStudioDB?.syncUser(state);
           closeSublistModal();
           renderProfileView();
           showToast('Аватар обновлён');
@@ -2859,6 +2915,7 @@
           state.userProfile.avatarSeed = slots[0].seed || 'my-real-1';
           state.userProfile.avatarUrl = slots[0].url || '';
           saveState();
+          window.LoveStudioDB?.syncUser(state);
           closeSublistModal();
           renderProfileView();
           showToast('Фото удалено');
@@ -3778,29 +3835,45 @@
         el.btnProfilePreviewCard.addEventListener('click', openProfilePreviewModal);
         el.btnInlineEditProfile.addEventListener('click', openEditProfileModal);
 
-        el.profilePhotoUploadInput?.addEventListener('change', (e) => {
+        el.profilePhotoUploadInput?.addEventListener('change', async (e) => {
           const file = e.target.files && e.target.files[0];
+          e.target.value = '';
           if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            const slots = ensurePhotoSlots();
-            if (slots.length >= 6) {
-              showToast('Максимум 6 слотов фото');
-              return;
-            }
-            slots.push({
-              id: 'slot-' + Date.now(),
+          if (!file.type || !file.type.startsWith('image/')) {
+            showToast('Выберите файл изображения');
+            return;
+          }
+          const slots = ensurePhotoSlots();
+          if (slots.length >= 6) {
+            showToast('Максимум 6 слотов фото');
+            return;
+          }
+          showToast(`Считываю фото: ${file.name}...`);
+          try {
+            const processed = await compressUploadedPhoto(file);
+            const slotId = 'slot-' + Date.now();
+            const newSlot = {
+              id: slotId,
               seed: 'custom-' + Date.now(),
-              url: String(reader.result || ''),
+              url: processed.dataUrl,
+              fileName: file.name,
+              uploadedAt: Date.now(),
               isPrivate: false
-            });
+            };
+            slots.push(newSlot);
+            if (!state.userProfile.avatarUrl) {
+              state.userProfile.avatarUrl = processed.dataUrl;
+              state.userProfile.avatarSeed = newSlot.seed;
+            }
             saveState();
+            window.LoveStudioDB?.syncUser(state);
             renderProfileGallery();
             renderProfileView();
-            showToast('Фото добавлено в профиль');
-          };
-          reader.readAsDataURL(file);
-          e.target.value = '';
+            const dims = processed.width && processed.height ? ` (${processed.width}×${processed.height}, ~${processed.sizeKb} КБ)` : ` (~${processed.sizeKb} КБ)`;
+            showToast(`Фото загружено${dims}`);
+          } catch (err) {
+            showToast(err && err.message ? err.message : 'Ошибка при чтении фото');
+          }
         });
 
         el.profileSubtabPrivacy?.querySelectorAll('[data-inline-priv]').forEach((chk) => {
@@ -3822,6 +3895,7 @@
           slots[0].seed = seeds[nextIdx];
           slots[0].url = '';
           saveState();
+          window.LoveStudioDB?.syncUser(state);
           renderProfileView();
           showToast('Аватар обновлён');
         });
