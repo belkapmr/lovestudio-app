@@ -1412,7 +1412,10 @@
       async function reverseGeocodeCity(lat, lon) {
         try {
           const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&accept-language=ru`;
-          const res = await fetch(url);
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+          const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
+          if (timer) clearTimeout(timer);
           if (!res.ok) return '';
           const data = await res.json();
           const addr = (data && data.address) || {};
@@ -3845,7 +3848,10 @@
           btn.addEventListener('click', () => {
             const cost = Number(btn.dataset.giftCost);
             const gName = btn.dataset.giftName;
-            if (!spendStars(cost, `Подарок (${gName}) для ${person.name}`)) return;
+            if (!spendStars(cost, `Подарок (${gName}) для ${person.name}`)) {
+              closeSublistModal();
+              return;
+            }
             ensureChatExists(person, false);
             closeSublistModal();
             sendMessageInThread(`🎁 Отправлен подарок за ⭐ ${cost}: ${gName}`, {
@@ -3858,12 +3864,13 @@
       }
 
       function getTgInvoiceEndpoint() {
+        const DEFAULT_INVOICE_URL = 'https://stars-pay-api.khd7tbwjsz.workers.dev';
         try {
           const fromQuery = new URLSearchParams(window.location.search).get('invoice_url') || '';
           const fromStorage = localStorage.getItem('lovestudio_invoice_url') || '';
-          return String(window.LOVE_STUDIO_INVOICE_URL || fromQuery || fromStorage || '').trim();
+          return String(window.LOVE_STUDIO_INVOICE_URL || fromQuery || fromStorage || DEFAULT_INVOICE_URL).trim();
         } catch (_) {
-          return String(window.LOVE_STUDIO_INVOICE_URL || '').trim();
+          return String(window.LOVE_STUDIO_INVOICE_URL || DEFAULT_INVOICE_URL).trim();
         }
       }
 
@@ -3906,7 +3913,10 @@
               throw new Error(`HTTP ${res.status}`);
             }
             const data = await res.json();
-            const invoiceUrl = data && (data.invoiceUrl || data.invoice_link || data.url);
+            if (data && data.ok === false) {
+              throw new Error(data.error || data.message || 'Сервер отклонил создание счёта');
+            }
+            const invoiceUrl = data && (data.invoiceLink || data.invoiceUrl || data.invoice_link || data.url);
             if (!invoiceUrl) {
               showToast('Сервер не вернул ссылку инвойса Telegram Stars');
               return;
