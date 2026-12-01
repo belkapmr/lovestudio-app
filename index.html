@@ -15,7 +15,7 @@
     * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
     html, body { width: 100%; max-width: 100%; margin: 0; background: #040712; color: #f8fafc; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
     #app-shell { width: 100%; max-width: 430px; height: var(--tg-viewport-stable-height, 100dvh); overflow: hidden; }
-    #tab-profile { width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; overflow-y: auto; }
+    #tab-profile { width: 100%; max-width: 100%; min-width: 0; flex-direction: column !important; overflow-x: hidden; overflow-y: auto; }
     #tab-profile > div,
     #profile-subtab-dossier > div,
     #profile-subtab-activity > div,
@@ -236,7 +236,7 @@
       </section>
 
       <!-- ВКЛАДКА 4: ПРОФИЛЬ -->
-      <section id="tab-profile" class="hidden flex-1 overflow-y-auto custom-scroll px-4 pt-3 pb-5">
+      <section id="tab-profile" class="hidden flex-1 flex-col overflow-y-auto custom-scroll px-4 pt-3 pb-5">
         <div class="flex items-center justify-between mb-2.5">
           <button id="btn-profile-back" type="button" class="w-9 h-9 rounded-xl flex items-center justify-center text-sky-200 hover:bg-white/[0.06] active:scale-95 transition" title="На главный экран знакомств" aria-label="На главный экран знакомств">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -1614,10 +1614,10 @@
         Object.keys(el.tabs).forEach((k) => {
           if (k === tabName) {
             el.tabs[k].classList.remove('hidden');
-            el.tabs[k].classList.add('flex');
+            el.tabs[k].classList.add('flex', 'flex-col');
           } else {
             el.tabs[k].classList.add('hidden');
-            el.tabs[k].classList.remove('flex');
+            el.tabs[k].classList.remove('flex', 'flex-col');
           }
         });
 
