@@ -841,6 +841,12 @@
             const snap = await userRef.get();
             const existing = snap.exists() ? snap.val() : null;
 
+            const slots = (state.userProfile && Array.isArray(state.userProfile.photoSlots)) ? state.userProfile.photoSlots : [];
+            const validPhotos = slots.map(s => s && s.url).filter(u => u && u.length < 350000);
+            const mainAvatar = (state.userProfile.avatarUrl && state.userProfile.avatarUrl.length < 350000)
+              ? state.userProfile.avatarUrl
+              : (validPhotos[0] || '');
+
             const payload = {
               id: this.userId,
               telegramId: tgUser && tgUser.id ? tgUser.id : null,
@@ -858,7 +864,8 @@
                 vibe: state.userProfile.vibe,
                 interests: state.userProfile.interests || [],
                 verified: Boolean(state.userProfile.verified),
-                avatarUrl: (state.userProfile.avatarUrl && state.userProfile.avatarUrl.length < 350000) ? state.userProfile.avatarUrl : ''
+                avatarUrl: mainAvatar,
+                photos: validPhotos
               },
               location: (typeof state.userProfile.lat === 'number' && typeof state.userProfile.lon === 'number')
                 ? { lat: state.userProfile.lat, lon: state.userProfile.lon, updatedAt: Date.now() }
@@ -905,6 +912,12 @@
             lastDbError = '';
             const uid = this.userId || resolveUserId();
             const tgUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+            const slots = (state.userProfile && Array.isArray(state.userProfile.photoSlots)) ? state.userProfile.photoSlots : [];
+            const validPhotos = slots.map(s => s && s.url).filter(u => u && u.length < 350000);
+            const mainAvatar = (state.userProfile.avatarUrl && state.userProfile.avatarUrl.length < 350000)
+              ? state.userProfile.avatarUrl
+              : (validPhotos[0] || '');
+
             await db.ref(`users/${uid}`).update({
               id: uid,
               telegramId: tgUser && tgUser.id ? tgUser.id : null,
@@ -922,7 +935,8 @@
                 vibe: state.userProfile.vibe,
                 interests: state.userProfile.interests || [],
                 verified: Boolean(state.userProfile.verified),
-                avatarUrl: (state.userProfile.avatarUrl && state.userProfile.avatarUrl.length < 350000) ? state.userProfile.avatarUrl : ''
+                avatarUrl: mainAvatar,
+                photos: validPhotos
               },
               location: (typeof state.userProfile.lat === 'number' && typeof state.userProfile.lon === 'number')
                 ? { lat: state.userProfile.lat, lon: state.userProfile.lon, updatedAt: Date.now() }
@@ -962,14 +976,24 @@
             });
             if (action === 'like' || action === 'super' || action === 'secret') {
               const notifId = `${action}_${uid}_${targetId}_${now}`;
+              const fromName = action === 'secret' ? 'Кто-то' : ((state && state.userProfile && state.userProfile.name) || 'Участник');
+              const nType = action === 'super' ? 'super_like' : (action === 'secret' ? 'secret_like' : 'like');
               await db.ref(`bot_notifications/${notifId}`).set({
                 id: notifId,
-                type: action === 'super' ? 'super_like' : (action === 'secret' ? 'secret_like' : 'like'),
+                type: nType,
                 fromUserId: uid,
-                fromName: action === 'secret' ? 'Кто-то' : ((state && state.userProfile && state.userProfile.name) || 'Участник'),
+                fromName,
                 toUserId: targetId,
                 createdAt: now,
                 sent: false
+              });
+              await db.ref(`user_notifications/${targetId}/${notifId}`).set({
+                id: notifId,
+                type: nType,
+                fromUserId: uid,
+                fromName,
+                createdAt: now,
+                read: false
               });
             }
             await this.syncUser(state);
@@ -1004,9 +1028,54 @@
                 createdAt: now,
                 sent: false
               });
+              await db.ref(`user_notifications/${peerId}/${notifId}`).set({
+                id: notifId,
+                type: 'message',
+                fromUserId: uid,
+                fromName: senderName || 'Участник',
+                preview: String(message.text || '').slice(0, 140),
+                createdAt: now,
+                read: false
+              });
             }
           } catch (err) {
             console.warn('[LoveStudioDB.syncMessage] Ошибка:', err);
+          }
+        },
+
+        async recordProfileView(targetId, state) {
+          if (!db || !targetId || targetId === 'bot_admin') return;
+          if (state && state.privacy && state.privacy.incognito) return;
+          try {
+            const uid = this.userId || resolveUserId();
+            if (uid === targetId) return;
+            const now = Date.now();
+            const viewerName = (state && state.userProfile && state.userProfile.name) || 'Участник';
+            await db.ref(`profile_views/${targetId}/${uid}`).set({
+              viewerId: uid,
+              viewerName,
+              viewedAt: now
+            });
+            const notifId = `view_${uid}_${targetId}_${Math.floor(now / 600000)}`;
+            await db.ref(`user_notifications/${targetId}/${notifId}`).set({
+              id: notifId,
+              type: 'view',
+              fromUserId: uid,
+              fromName: viewerName,
+              createdAt: now,
+              read: false
+            });
+            await db.ref(`bot_notifications/${notifId}`).set({
+              id: notifId,
+              type: 'view',
+              fromUserId: uid,
+              fromName: viewerName,
+              toUserId: targetId,
+              createdAt: now,
+              sent: false
+            });
+          } catch (err) {
+            console.warn('[LoveStudioDB.recordProfileView] Ошибка:', err);
           }
         },
 
@@ -1096,7 +1165,8 @@
                 vibe: p.vibe || 'Открыт к новым знакомствам',
                 interests: Array.isArray(p.interests) ? p.interests : ['Общение'],
                 bio: p.bio || 'Реальный участник приложения и чата.',
-                avatarUrl: p.avatarUrl || '',
+                avatarUrl: p.avatarUrl || (Array.isArray(p.photos) && p.photos[0]) || '',
+                photos: Array.isArray(p.photos) && p.photos.length ? p.photos : (p.avatarUrl ? [p.avatarUrl] : []),
                 location: (val && val.location && typeof val.location.lat === 'number' && typeof val.location.lon === 'number') ? val.location : null,
                 boostEndTime: Number(val && val.boostEndTime) || 0,
                 raw: val
@@ -1354,7 +1424,7 @@
         return realCandidates.find((c) => c.id === id) || BOT_ADMIN_PEER;
       }
 
-      function calcDistanceKm(lat1, lon1, lat2, lon2) {
+      function calcDistanceMeters(lat1, lon1, lat2, lon2) {
         if (
           typeof lat1 !== 'number' || typeof lon1 !== 'number' ||
           typeof lat2 !== 'number' || typeof lon2 !== 'number' ||
@@ -1363,7 +1433,7 @@
           return null;
         }
         const toRad = (deg) => (deg * Math.PI) / 180;
-        const R = 6371;
+        const R = 6371000;
         const dLat = toRad(lat2 - lat1);
         const dLon = toRad(lon2 - lon1);
         const a =
@@ -1372,6 +1442,23 @@
           Math.sin(dLon / 2) * Math.sin(dLon / 2);
         const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         return Math.max(1, Math.round(R * c));
+      }
+
+      function formatLastSeenStatus(lastSeenMs) {
+        if (!lastSeenMs || Number(lastSeenMs) <= 0) return 'Был(а) недавно';
+        const diffSec = Math.floor((Date.now() - Number(lastSeenMs)) / 1000);
+        if (diffSec < 120) return 'В сети';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `Был(а) ${diffMin} мин назад`;
+        const d = new Date(Number(lastSeenMs));
+        const now = new Date();
+        const timeStr = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        if (d.toDateString() === now.toDateString()) return `Был(а) сегодня в ${timeStr}`;
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        if (d.toDateString() === yesterday.toDateString()) return `Был(а) вчера в ${timeStr}`;
+        const dateStr = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+        return `Был(а) ${dateStr} в ${timeStr}`;
       }
 
       function requestRealCoordinates() {
@@ -1462,21 +1549,33 @@
         const myLat = state.userProfile.lat;
         const myLon = state.userProfile.lon;
         realCandidates = realCandidates.map((u) => {
-          const dist = u.location ? calcDistanceKm(myLat, myLon, u.location.lat, u.location.lon) : null;
-          return { ...u, distance: dist };
+          const distM = u.location ? calcDistanceMeters(myLat, myLon, u.location.lat, u.location.lon) : null;
+          const distKm = typeof distM === 'number' ? distM / 1000 : null;
+          return { ...u, distanceMeters: distM, distance: distKm };
         });
       }
 
       function formatDistanceText(person) {
-        if (!person || person.isBotAdmin || typeof person.distance !== 'number' || Number.isNaN(person.distance)) {
-          return 'Геолокация не определена';
+        if (!person || person.isBotAdmin) return 'Рядом';
+        const distM = typeof person.distanceMeters === 'number' && !Number.isNaN(person.distanceMeters)
+          ? person.distanceMeters
+          : (typeof person.distance === 'number' && !Number.isNaN(person.distance) ? Math.round(person.distance * 1000) : null);
+
+        if (distM === null) {
+          return person.city ? `${person.city} • гео не включено` : 'Геолокация скрыта';
         }
         if (state.privacy.hideExactDistance) {
-          if (person.distance <= 5) return 'до 5 км от вас';
-          if (person.distance <= 15) return 'до 15 км от вас';
+          if (distM <= 1000) return 'до 1 км от вас';
+          if (distM <= 5000) return 'до 5 км от вас';
+          if (distM <= 15000) return 'до 15 км от вас';
           return 'до 50 км от вас';
         }
-        return `${person.distance} км от вас`;
+        if (distM < 1000) {
+          return `${Math.max(5, Math.round(distM / 5) * 5)} м от вас`;
+        }
+        const km = distM / 1000;
+        const kmFormatted = km < 10 ? km.toFixed(1).replace('.', ',') : String(Math.round(km));
+        return `${kmFormatted} км от вас`;
       }
 
       const portraitDataCache = new Map();
@@ -2028,13 +2127,19 @@
         realCandidates = (users || [])
           .filter((u) => u.id && u.id !== myUid && u.inAdminChat !== false)
           .map((u) => {
-            const online = (now - (u.lastSeen || 0)) < 15 * 60 * 1000;
-            const realDist = u.location ? calcDistanceKm(myLat, myLon, u.location.lat, u.location.lon) : null;
+            const online = (now - (u.lastSeen || 0)) < 2 * 60 * 1000;
+            const distM = u.location ? calcDistanceMeters(myLat, myLon, u.location.lat, u.location.lon) : null;
+            const distKm = typeof distM === 'number' ? distM / 1000 : null;
+            const userPhotos = Array.isArray(u.photos) && u.photos.length ? u.photos : (u.avatarUrl ? [u.avatarUrl] : []);
             return {
               ...u,
+              avatarUrl: u.avatarUrl || userPhotos[0] || '',
+              photos: userPhotos,
               online,
-              readyTonight: online,
-              distance: realDist,
+              lastSeenText: formatLastSeenStatus(u.lastSeen),
+              readyTonight: (now - (u.lastSeen || 0)) < 15 * 60 * 1000,
+              distanceMeters: distM,
+              distance: distKm,
               avatarSeed: `real-user-${u.id}`,
               extraSeeds: [],
               privatePhotosCount: 0,
@@ -2092,7 +2197,8 @@
               vibe: p.vibe || 'Открыт к новым знакомствам',
               interests: Array.isArray(p.interests) ? p.interests : ['Общение'],
               bio: p.bio || 'Реальный участник приложения и чата.',
-              avatarUrl: p.avatarUrl || '',
+              avatarUrl: p.avatarUrl || (Array.isArray(p.photos) && p.photos[0]) || '',
+              photos: Array.isArray(p.photos) && p.photos.length ? p.photos : (p.avatarUrl ? [p.avatarUrl] : []),
               location: (val && val.location && typeof val.location.lat === 'number' && typeof val.location.lon === 'number') ? val.location : null,
               boostEndTime: Number(val && val.boostEndTime) || 0
             };
@@ -2104,13 +2210,19 @@
           realCandidates = users
             .filter((u) => u.id && u.id !== myUid && u.inAdminChat !== false)
             .map((u) => {
-              const online = (now - (u.lastSeen || 0)) < 15 * 60 * 1000;
-              const realDist = u.location ? calcDistanceKm(myLat, myLon, u.location.lat, u.location.lon) : null;
+              const online = (now - (u.lastSeen || 0)) < 2 * 60 * 1000;
+              const distM = u.location ? calcDistanceMeters(myLat, myLon, u.location.lat, u.location.lon) : null;
+              const distKm = typeof distM === 'number' ? distM / 1000 : null;
+              const userPhotos = Array.isArray(u.photos) && u.photos.length ? u.photos : (u.avatarUrl ? [u.avatarUrl] : []);
               return {
                 ...u,
+                avatarUrl: u.avatarUrl || userPhotos[0] || '',
+                photos: userPhotos,
                 online,
-                readyTonight: online,
-                distance: realDist,
+                lastSeenText: formatLastSeenStatus(u.lastSeen),
+                readyTonight: (now - (u.lastSeen || 0)) < 15 * 60 * 1000,
+                distanceMeters: distM,
+                distance: distKm,
                 avatarSeed: `real-user-${u.id}`,
                 extraSeeds: [],
                 privatePhotosCount: 0,
@@ -2137,6 +2249,106 @@
         swipesRef.on('value', (snap) => {
           realSwipesByUser = snap.exists() ? (snap.val() || {}) : {};
           updateProfileCounters();
+        });
+
+        const myUid = getMyUid();
+        let initialNotifsLoaded = false;
+        db.ref(`user_notifications/${myUid}`).limitToLast(25).on('value', (snap) => {
+          const raw = snap.exists() ? (snap.val() || {}) : {};
+          const items = Object.values(raw).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+          if (!initialNotifsLoaded) {
+            initialNotifsLoaded = true;
+            const unreadCount = items.filter((n) => !n.read).length;
+            if (unreadCount > 0) {
+              showToast(`🔔 У вас ${unreadCount} новых уведомлений`);
+            }
+            return;
+          }
+          const latest = items[items.length - 1];
+          if (latest && !latest.read) {
+            triggerHaptic('success');
+            if (latest.type === 'like') {
+              showToast(`💙 ${latest.fromName || 'Участник'} лайкнул(а) вашу анкету!`);
+            } else if (latest.type === 'super_like') {
+              showToast(`⭐ ${latest.fromName || 'Участник'} отправил(а) вам Суперлайк!`);
+            } else if (latest.type === 'secret_like') {
+              showToast(`🕵️ Кто-то тайно лайкнул вашу анкету!`);
+            } else if (latest.type === 'view') {
+              showToast(`👁 ${latest.fromName || 'Участник'} посмотрел(а) ваш профиль`);
+            } else if (latest.type === 'message') {
+              if (state.activeChatUserId !== latest.fromUserId) {
+                showToast(`💬 Новое сообщение от ${latest.fromName || 'участника'}: ${latest.preview || ''}`);
+              }
+            }
+            db.ref(`user_notifications/${myUid}/${latest.id}/read`).set(true).catch(() => {});
+          }
+        });
+
+        db.ref('chats').on('value', (snap) => {
+          const allRooms = snap.exists() ? (snap.val() || {}) : {};
+          const uid = getMyUid();
+          let changed = false;
+
+          Object.entries(allRooms).forEach(([roomId, roomVal]) => {
+            const parts = roomId.split('__');
+            if (parts.length !== 2 || !parts.includes(uid)) return;
+            const peerId = parts[0] === uid ? parts[1] : parts[0];
+            if (!peerId || peerId === 'bot_admin') return;
+
+            const msgsRaw = (roomVal && roomVal.messages) || {};
+            const remoteMsgs = Object.values(msgsRaw).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            if (remoteMsgs.length === 0) return;
+
+            let chatObj = state.chats.find((c) => c.userId === peerId);
+            if (!chatObj) {
+              chatObj = {
+                userId: peerId,
+                lastTime: remoteMsgs[remoteMsgs.length - 1].time || nowHHMM(),
+                unread: 0,
+                draft: '',
+                messages: []
+              };
+              state.chats.unshift(chatObj);
+              changed = true;
+            }
+
+            const existingIds = new Set((chatObj.messages || []).map((m) => m.id));
+            let addedIncoming = 0;
+
+            remoteMsgs.forEach((rm) => {
+              if (!rm || !rm.id || existingIds.has(rm.id)) return;
+              const isMine = rm.senderId === uid;
+              chatObj.messages.push({
+                id: rm.id,
+                sender: isMine ? 'me' : 'them',
+                text: rm.text || '',
+                time: rm.time || nowHHMM(),
+                read: isMine ? true : (state.activeChatUserId === peerId),
+                reaction: ''
+              });
+              chatObj.lastTime = rm.time || chatObj.lastTime;
+              if (!isMine && state.activeChatUserId !== peerId) {
+                addedIncoming += 1;
+              }
+              changed = true;
+            });
+
+            if (addedIncoming > 0) {
+              chatObj.unread = (Number(chatObj.unread) || 0) + addedIncoming;
+            }
+          });
+
+          if (changed) {
+            saveState();
+            updateUnreadBadge();
+            if (state.activeChatUserId) {
+              const activeChat = state.chats.find((c) => c.userId === state.activeChatUserId);
+              if (activeChat) renderThreadMessages(activeChat);
+            }
+            if (state.activeTab === 'chats') {
+              renderChatsList();
+            }
+          }
         });
       }
 
@@ -2228,8 +2440,11 @@
             <div class="absolute inset-0 bg-gradient-to-t from-[#040712] via-[#040712]/35 to-transparent"></div>
           </div>
 
-          ${person.online && !state.privacy.hideOnline ? `
-            <span class="absolute top-5 right-3.5 w-3.5 h-3.5 rounded-full bg-emerald-400 ring-4 ring-emerald-400/20 z-10 pointer-events-none"></span>
+          ${!state.privacy.hideOnline ? `
+            <span class="absolute top-5 right-3.5 px-2.5 py-1 rounded-full bg-black/65 border ${person.online ? 'border-emerald-400/50 text-emerald-300' : 'border-white/15 text-slate-300'} text-[10px] font-bold flex items-center gap-1.5 z-10 pointer-events-none">
+              <span class="w-2 h-2 rounded-full ${person.online ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
+              <span>${escapeHtml(person.online ? 'В сети' : formatLastSeenStatus(person.lastSeen))}</span>
+            </span>
           ` : ''}
           ${(person.boostEndTime || 0) > Date.now() ? `
             <span class="absolute top-12 right-3.5 px-2 py-0.5 rounded-full bg-purple-600/85 border border-purple-300/40 text-[10px] font-extrabold text-purple-100 z-10 pointer-events-none">🚀 Буст</span>
@@ -2532,7 +2747,12 @@
           <div data-radar-card="${p.id}" class="relative h-44 rounded-2xl overflow-hidden border border-sky-400/20 bg-[#0c1530] flex flex-col justify-end cursor-pointer">
             ${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}
             <div class="absolute inset-0 bg-gradient-to-t from-[#040712] via-transparent to-transparent"></div>
-            ${p.online && !state.privacy.hideOnline ? `<span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-emerald-400"></span>` : ''}
+            ${!state.privacy.hideOnline ? `
+              <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full bg-black/65 text-[9px] font-bold ${p.online ? 'text-emerald-300' : 'text-slate-300'} flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full ${p.online ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
+                <span>${escapeHtml(p.online ? 'В сети' : formatLastSeenStatus(p.lastSeen))}</span>
+              </span>
+            ` : ''}
             <div class="relative z-10 p-2.5">
               <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}${state.privacy.hideAge ? '' : `, ${p.age}`}</div>
               <div class="text-[10px] text-sky-300 truncate">${escapeHtml(formatDistanceText(p))} • ${escapeHtml(p.role)}</div>
@@ -2627,12 +2847,22 @@
           const displayName = person.isBotAdmin ? 'Бот-администратор 🛡️' : person.name;
           const previewText = chat.draft ? `Черновик: ${chat.draft}` : lastMsg.text;
 
+          const onlineDot = (!person.isBotAdmin && !state.privacy.hideOnline && person.online)
+            ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#060a17]"></span>'
+            : '';
+          const statusMini = (!person.isBotAdmin && !state.privacy.hideOnline && !person.online)
+            ? ` • ${formatLastSeenStatus(person.lastSeen)}`
+            : '';
+
           return `
             <button type="button" data-chat-user="${person.id}" class="w-full py-3 px-1 flex items-center gap-3 text-left hover:bg-white/[0.04] transition">
-              <div class="w-12 h-12 rounded-full overflow-hidden border border-sky-400/25 shrink-0">${renderPortraitImg(person.avatarSeed, person.name, 'w-full h-full object-cover object-top', person.avatarUrl)}</div>
+              <div class="relative w-12 h-12 shrink-0">
+                <div class="w-full h-full rounded-full overflow-hidden border border-sky-400/25">${renderPortraitImg(person.avatarSeed, person.name, 'w-full h-full object-cover object-top', person.avatarUrl)}</div>
+                ${onlineDot}
+              </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-bold text-white truncate">${escapeHtml(displayName)}</span>
+                  <span class="text-sm font-bold text-white truncate">${escapeHtml(displayName)}<span class="text-[10px] font-normal text-slate-400">${escapeHtml(statusMini)}</span></span>
                   <span class="text-[11px] text-slate-400 shrink-0">${escapeHtml(lastMsg.time || chat.lastTime)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 mt-0.5">
@@ -2669,7 +2899,7 @@
           ? `Администратор чата • Участников: ${realCandidates.length}`
           : (state.privacy.hideOnline
             ? `${person.city} • ${formatDistanceText(person)}`
-            : (person.online ? `В сети • ${person.city}` : `${person.city} • ${formatDistanceText(person)}`));
+            : `${person.online ? '🟢 В сети' : formatLastSeenStatus(person.lastSeen)} • ${formatDistanceText(person)}`);
 
         el.threadMessageInput.value = chatObj.draft || '';
         renderThreadMessages(chatObj);
@@ -3457,16 +3687,40 @@
 
       function openProfileInfoModal(personId) {
         const p = getCandidateById(personId);
+        if (!p.isBotAdmin) {
+          window.LoveStudioDB?.recordProfileView(p.id, state);
+        }
         const isFav = state.favoritesIds.includes(p.id);
         const compat = computeCompatibility(p);
+        const photosList = (Array.isArray(p.photos) && p.photos.length) ? p.photos : (p.avatarUrl ? [p.avatarUrl] : ['']);
+        const statusLabel = p.isBotAdmin ? 'Всегда на связи' : (state.privacy.hideOnline ? '' : (p.online ? '🟢 В сети' : `🕒 ${formatLastSeenStatus(p.lastSeen)}`));
 
         el.modalProfileInfoBody.innerHTML = `
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-lg font-extrabold text-white">${escapeHtml(p.name)}${state.privacy.hideAge || p.isBotAdmin ? '' : `, ${p.age}`} ${p.verified ? '<span class="text-sky-400 text-sm">✓</span>' : ''}</h3>
               <p class="text-xs text-slate-300">${escapeHtml(p.city)} • ${escapeHtml(formatDistanceText(p))} • <span class="text-cyan-300 font-bold">Совместимость ${compat}%</span></p>
+              ${statusLabel ? `<p class="text-[11px] font-semibold ${p.online ? 'text-emerald-300' : 'text-slate-400'} mt-0.5">${escapeHtml(statusLabel)}</p>` : ''}
             </div>
             <button id="btn-close-info-modal" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="relative h-72 rounded-2xl overflow-hidden border border-sky-400/25 bg-[#070d20]">
+              <div id="info-modal-main-photo" class="w-full h-full">
+                ${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', photosList[0] || p.avatarUrl)}
+              </div>
+              ${photosList.length > 1 ? `<span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/65 text-[11px] font-bold text-white" id="info-modal-photo-counter">1 / ${photosList.length}</span>` : ''}
+            </div>
+            ${photosList.length > 1 ? `
+              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                ${photosList.map((phUrl, idx) => `
+                  <button type="button" data-info-photo-idx="${idx}" class="w-14 h-16 rounded-xl overflow-hidden border-2 ${idx === 0 ? 'border-sky-400' : 'border-white/15'} shrink-0 bg-[#070d20]">
+                    ${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', phUrl)}
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
           </div>
 
           <div class="flex flex-wrap gap-1.5">
@@ -3500,6 +3754,22 @@
         el.modalProfileInfo.classList.add('flex');
 
         document.getElementById('btn-close-info-modal')?.addEventListener('click', closeProfileInfoModal);
+        el.modalProfileInfoBody.querySelectorAll('[data-info-photo-idx]').forEach((thumbBtn) => {
+          thumbBtn.addEventListener('click', () => {
+            const idx = Number(thumbBtn.dataset.infoPhotoIdx);
+            const mainBox = document.getElementById('info-modal-main-photo');
+            const counterBox = document.getElementById('info-modal-photo-counter');
+            if (mainBox) {
+              mainBox.innerHTML = renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', photosList[idx] || p.avatarUrl);
+            }
+            if (counterBox) {
+              counterBox.textContent = `${idx + 1} / ${photosList.length}`;
+            }
+            el.modalProfileInfoBody.querySelectorAll('[data-info-photo-idx]').forEach((b, bIdx) => {
+              b.className = `w-14 h-16 rounded-xl overflow-hidden border-2 ${bIdx === idx ? 'border-sky-400' : 'border-white/15'} shrink-0 bg-[#070d20]`;
+            });
+          });
+        });
         document.getElementById('btn-like-bio')?.addEventListener('click', () => {
           closeProfileInfoModal();
           ensureChatExists(p, false);
@@ -4354,7 +4624,8 @@
       function isProfileCompleteForGate() {
         const u = state.userProfile || {};
         const slots = ensurePhotoSlots();
-        const hasPhoto = Boolean((slots[0] && slots[0].url) || u.avatarUrl);
+        const firstUrl = (slots[0] && slots[0].url) || u.avatarUrl || '';
+        const hasPhoto = Boolean(firstUrl && (firstUrl.startsWith('data:image/') || firstUrl.startsWith('http')));
         const hasName = Boolean(u.name && u.name.trim().length >= 2 && u.name.trim() !== 'Участник');
         const hasAge = Number(u.age) >= 18 && Number(u.age) <= 99;
         const hasCity = Boolean(u.city && u.city.trim().length >= 2);
@@ -4863,21 +5134,34 @@
         const gateActive = enforceOnboardingGate();
 
         if (window.LoveStudioDB && window.LoveStudioDB.ready) {
-          await window.LoveStudioDB.init(state);
+          const existingRemote = await window.LoveStudioDB.init(state);
+          if (existingRemote && existingRemote.profile) {
+            const rp = existingRemote.profile;
+            const slots = ensurePhotoSlots();
+            if (!slots[0].url && rp.avatarUrl) {
+              slots[0].url = rp.avatarUrl;
+              state.userProfile.avatarUrl = rp.avatarUrl;
+              if (rp.name) state.userProfile.name = rp.name;
+              if (rp.age) state.userProfile.age = Number(rp.age);
+              if (rp.city) state.userProfile.city = rp.city;
+              if (rp.bio) state.userProfile.bio = rp.bio;
+              saveState();
+              enforceOnboardingGate();
+              renderProfileView();
+            }
+          }
           subscribeRealtimeListeners();
           await refreshRealMembersFromFirebase(false);
         }
 
-        if (!gateActive) {
-          syncRealLocation(false);
-        }
+        syncRealLocation(false);
 
         setInterval(tickTimers, 1000);
         setInterval(() => {
           if (window.LoveStudioDB && window.LoveStudioDB.ready) {
             window.LoveStudioDB.syncUser(state);
           }
-        }, 60000);
+        }, 30000);
       }
 
       init();
