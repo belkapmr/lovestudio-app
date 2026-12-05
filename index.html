@@ -164,6 +164,19 @@
       </div>
     </div>
 
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ АКТУАЛЬНЫХ НЕПРОЧИТАННЫХ СМС -->
+    <div id="top-unread-sms-bar" class="hidden items-center justify-between gap-2 px-3.5 py-2 bg-gradient-to-r from-[#0e1e48] via-[#132963] to-[#1a184b] border-b border-sky-400/35 text-xs shrink-0 z-30">
+      <button id="btn-top-unread-open" type="button" class="flex items-center gap-2 min-w-0 flex-1 text-left">
+        <span class="px-2 py-0.5 rounded-full bg-sky-500 text-[#040712] text-[10px] font-black shrink-0" id="top-unread-sms-count">1</span>
+        <div class="min-w-0 flex-1 truncate">
+          <span class="font-bold text-white" id="top-unread-sms-sender">Новое СМС</span>
+          <span class="text-sky-200/90 ml-1" id="top-unread-sms-text">Сообщение...</span>
+        </div>
+        <span class="text-sky-300 text-[11px] font-bold shrink-0">Открыть ›</span>
+      </button>
+      <button id="btn-top-unread-dismiss" type="button" class="w-6 h-6 rounded-full bg-white/10 text-slate-300 hover:text-white flex items-center justify-center text-[11px] shrink-0" title="Скрыть плашку">✕</button>
+    </div>
+
     <!-- ОСНОВНОЙ КОНТЕЙНЕР ВКЛАДОК -->
     <div class="flex-1 flex flex-col overflow-hidden screen-surface">
 
@@ -188,6 +201,10 @@
           </div>
 
           <div class="flex items-center gap-1.5">
+            <button type="button" class="btn-open-notifications relative w-8 h-8 rounded-xl bg-[#0d1633] border border-sky-400/25 text-sky-200 flex items-center justify-center hover:border-sky-400/60 active:scale-95 transition" title="Оповещения">
+              <span class="text-sm">🔔</span>
+              <span class="notif-bell-badge hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold items-center justify-center">0</span>
+            </button>
             <button id="btn-sync-realtime" type="button" class="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 text-xs font-bold" title="Обновить список реальных участников">
               ↻ <span id="live-members-count">0</span>
             </button>
@@ -281,12 +298,21 @@
       <!-- ВКЛАДКА 2: ЧАТЫ -->
       <section id="tab-chats" class="hidden flex-1 flex-col overflow-hidden px-4 pt-3.5 pb-2">
         <div class="flex items-center justify-between mb-2 shrink-0">
-          <h1 class="text-xl font-extrabold text-white tracking-tight">Чаты</h1>
-          <button id="btn-toggle-chat-search" type="button" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-200 hover:bg-white/[0.06] active:scale-95 transition" title="Поиск по чатам" aria-label="Поиск по чатам">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z" />
-            </svg>
-          </button>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-extrabold text-white tracking-tight">Чаты</h1>
+            <span id="chats-header-unread-pill" class="hidden px-2 py-0.5 rounded-full bg-blue-600 text-white text-xs font-extrabold">0</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="btn-open-notifications relative w-9 h-9 rounded-xl bg-[#0d1633] border border-sky-400/25 text-sky-200 flex items-center justify-center hover:border-sky-400/60 active:scale-95 transition" title="Оповещения">
+              <span class="text-sm">🔔</span>
+              <span class="notif-bell-badge hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold items-center justify-center">0</span>
+            </button>
+            <button id="btn-toggle-chat-search" type="button" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-200 hover:bg-white/[0.06] active:scale-95 transition" title="Поиск по чатам" aria-label="Поиск по чатам">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z" />
+              </svg>
+            </button>
+          </div>
         </div>
         <div id="chat-search-box" class="hidden mb-2.5 shrink-0">
           <input id="chat-search-input" type="text" placeholder="Поиск по имени, сообщению или черновику..." class="w-full px-3.5 py-2 rounded-2xl bg-[#0d1633] border border-sky-400/25 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
@@ -301,7 +327,13 @@
             <h1 class="text-xl font-extrabold text-white tracking-tight">Избранное</h1>
             <p class="text-xs text-slate-400">Сохранённые реальные анкеты</p>
           </div>
-          <span id="favorites-count-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-600/25 text-sky-300 border border-sky-400/30">0</span>
+          <div class="flex items-center gap-2">
+            <button type="button" class="btn-open-notifications relative w-8 h-8 rounded-xl bg-[#0d1633] border border-sky-400/25 text-sky-200 flex items-center justify-center hover:border-sky-400/60 active:scale-95 transition" title="Оповещения">
+              <span class="text-sm">🔔</span>
+              <span class="notif-bell-badge hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold items-center justify-center">0</span>
+            </button>
+            <span id="favorites-count-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-600/25 text-sky-300 border border-sky-400/30">0</span>
+          </div>
         </div>
         <div id="favorites-grid-container" class="flex-1 overflow-y-auto custom-scroll grid grid-cols-2 gap-3 content-start pb-2"></div>
       </section>
@@ -315,6 +347,10 @@
             </svg>
           </button>
           <div class="flex items-center gap-1.5">
+            <button type="button" class="btn-open-notifications relative w-8 h-8 rounded-xl bg-[#0d1633] border border-sky-400/25 text-sky-200 flex items-center justify-center hover:border-sky-400/60 active:scale-95 transition" title="Оповещения">
+              <span class="text-sm">🔔</span>
+              <span class="notif-bell-badge hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold items-center justify-center">0</span>
+            </button>
             <span id="profile-streak-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 border border-amber-400/30 text-amber-200">🔥 1 дн. • Ур. 1</span>
             <button id="btn-profile-more-menu" type="button" class="w-9 h-9 rounded-xl bg-[#0d1633] border border-sky-400/25 text-sky-200 hover:border-sky-400/60 hover:text-white active:scale-95 transition flex items-center justify-center text-sm font-black tracking-tighter" title="Меню и выбор функций профиля" aria-label="Меню и выбор функций профиля">•••</button>
           </div>
@@ -978,12 +1014,18 @@
               const notifId = `${action}_${uid}_${targetId}_${now}`;
               const fromName = action === 'secret' ? 'Кто-то' : ((state && state.userProfile && state.userProfile.name) || 'Участник');
               const nType = action === 'super' ? 'super_like' : (action === 'secret' ? 'secret_like' : 'like');
+              const targetMeta = await this.getTargetTelegramMeta(targetId);
+              const notifText = nType === 'super_like'
+                ? `⭐ ${fromName} отправил(а) вам Суперлайк!`
+                : (nType === 'secret_like' ? `🕵️ Кто-то тайно лайкнул вашу анкету!` : `💙 ${fromName} лайкнул(а) вашу анкету!`);
               await db.ref(`bot_notifications/${notifId}`).set({
                 id: notifId,
                 type: nType,
                 fromUserId: uid,
                 fromName,
                 toUserId: targetId,
+                toTelegramId: targetMeta.telegramId,
+                text: notifText,
                 createdAt: now,
                 sent: false
               });
@@ -995,6 +1037,7 @@
                 createdAt: now,
                 read: false
               });
+              this.dispatchBotPush(targetMeta.telegramId, notifText, { type: nType, fromUserId: uid, notifId });
             }
             await this.syncUser(state);
           } catch (err) {
@@ -1017,6 +1060,9 @@
             });
             if (message.sender === 'me' && peerId !== 'bot_admin') {
               const notifId = `msg_${message.id}`;
+              const targetMeta = await this.getTargetTelegramMeta(peerId);
+              const preview = String(message.text || '').slice(0, 140);
+              const notifText = `💬 Новое сообщение от ${senderName || 'Участника'}: ${preview}`;
               await db.ref(`bot_notifications/${notifId}`).set({
                 id: notifId,
                 type: 'message',
@@ -1024,7 +1070,9 @@
                 fromUserId: uid,
                 fromName: senderName || 'Участник',
                 toUserId: peerId,
-                preview: String(message.text || '').slice(0, 140),
+                toTelegramId: targetMeta.telegramId,
+                preview,
+                text: notifText,
                 createdAt: now,
                 sent: false
               });
@@ -1033,14 +1081,59 @@
                 type: 'message',
                 fromUserId: uid,
                 fromName: senderName || 'Участник',
-                preview: String(message.text || '').slice(0, 140),
+                preview,
                 createdAt: now,
                 read: false
               });
+              this.dispatchBotPush(targetMeta.telegramId, notifText, { type: 'message', fromUserId: uid, notifId });
             }
           } catch (err) {
             console.warn('[LoveStudioDB.syncMessage] Ошибка:', err);
           }
+        },
+
+        async getTargetTelegramMeta(targetId) {
+          const parsedTg = String(targetId || '').startsWith('tg_') ? Number(String(targetId).slice(3)) : null;
+          let telegramId = Number.isFinite(parsedTg) && parsedTg > 0 ? parsedTg : null;
+          let isOffline = true;
+          if (db && targetId) {
+            try {
+              const snap = await db.ref(`users/${targetId}`).get();
+              if (snap.exists()) {
+                const v = snap.val() || {};
+                if (v.telegramId) telegramId = Number(v.telegramId) || telegramId;
+                const lastSeen = Number(v.lastSeen) || 0;
+                isOffline = (Date.now() - lastSeen) > 45 * 1000;
+              }
+            } catch (_) {}
+          }
+          return { telegramId, isOffline };
+        },
+
+        async dispatchBotPush(telegramId, text, meta = {}) {
+          if (!telegramId || !text) return;
+          try {
+            const DEFAULT_NOTIFY_URL = 'https://stars-pay-api.khd7tbwjsz.workers.dev/notify';
+            const customUrl = (typeof window !== 'undefined' && (window.LOVE_STUDIO_NOTIFY_URL || localStorage.getItem('lovestudio_notify_url'))) || DEFAULT_NOTIFY_URL;
+            const appUrl = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin.startsWith('http'))
+              ? window.location.href.split('#')[0]
+              : 'https://t.me/LoveStudioMD_bot';
+            fetch(customUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: telegramId,
+                telegramId,
+                text,
+                appUrl,
+                ...meta
+              })
+            }).then(async (res) => {
+              if (res && res.ok && db && meta.notifId) {
+                db.ref(`bot_notifications/${meta.notifId}/sent`).set(true).catch(() => {});
+              }
+            }).catch(() => {});
+          } catch (_) {}
         },
 
         async recordProfileView(targetId, state) {
@@ -1057,6 +1150,8 @@
               viewedAt: now
             });
             const notifId = `view_${uid}_${targetId}_${Math.floor(now / 600000)}`;
+            const targetMeta = await this.getTargetTelegramMeta(targetId);
+            const notifText = `👁 ${viewerName} посмотрел(а) вашу анкету`;
             await db.ref(`user_notifications/${targetId}/${notifId}`).set({
               id: notifId,
               type: 'view',
@@ -1071,9 +1166,12 @@
               fromUserId: uid,
               fromName: viewerName,
               toUserId: targetId,
+              toTelegramId: targetMeta.telegramId,
+              text: notifText,
               createdAt: now,
               sent: false
             });
+            this.dispatchBotPush(targetMeta.telegramId, notifText, { type: 'view', fromUserId: uid, notifId });
           } catch (err) {
             console.warn('[LoveStudioDB.recordProfileView] Ошибка:', err);
           }
@@ -1249,6 +1347,8 @@
       let realSwipesByUser = {};
       let lastDbTotalUsers = 0;
       let isProcessingSwipe = false;
+      let appNotifications = [];
+      let dismissedTopUnreadKey = '';
 
       function getDefaultUserName() {
         try {
@@ -2074,7 +2174,9 @@
       }
 
       function updateUnreadBadge() {
-        const totalUnread = state.chats.reduce((sum, c) => sum + (Number(c.unread) || 0), 0);
+        const unreadChats = state.chats.filter((c) => !state.blockedIds.includes(c.userId) && (Number(c.unread) || 0) > 0);
+        const totalUnread = unreadChats.reduce((sum, c) => sum + (Number(c.unread) || 0), 0);
+
         if (totalUnread > 0) {
           el.navUnreadBadge.textContent = String(totalUnread);
           el.navUnreadBadge.classList.remove('hidden');
@@ -2083,6 +2185,225 @@
           el.navUnreadBadge.classList.add('hidden');
           el.navUnreadBadge.classList.remove('flex');
         }
+
+        const chatsHeaderPill = document.getElementById('chats-header-unread-pill');
+        if (chatsHeaderPill) {
+          if (totalUnread > 0) {
+            chatsHeaderPill.textContent = `${totalUnread} новых`;
+            chatsHeaderPill.classList.remove('hidden');
+            chatsHeaderPill.classList.add('inline-flex');
+          } else {
+            chatsHeaderPill.classList.add('hidden');
+            chatsHeaderPill.classList.remove('inline-flex');
+          }
+        }
+
+        updateTopUnreadSmsBar(unreadChats, totalUnread);
+      }
+
+      function updateTopUnreadSmsBar(unreadChatsList = null, totalUnreadCount = null) {
+        const bar = document.getElementById('top-unread-sms-bar');
+        const countEl = document.getElementById('top-unread-sms-count');
+        const senderEl = document.getElementById('top-unread-sms-sender');
+        const textEl = document.getElementById('top-unread-sms-text');
+        const openBtn = document.getElementById('btn-top-unread-open');
+        if (!bar) return;
+
+        const unreadChats = unreadChatsList || state.chats.filter((c) => !state.blockedIds.includes(c.userId) && (Number(c.unread) || 0) > 0);
+        const totalUnread = totalUnreadCount !== null ? totalUnreadCount : unreadChats.reduce((sum, c) => sum + (Number(c.unread) || 0), 0);
+
+        if (totalUnread <= 0 || unreadChats.length === 0 || state.activeChatUserId) {
+          bar.classList.add('hidden');
+          bar.classList.remove('flex');
+          return;
+        }
+
+        const latestChat = unreadChats[0];
+        const peer = getCandidateById(latestChat.userId);
+        const lastMsg = (latestChat.messages && latestChat.messages[latestChat.messages.length - 1]) || { text: 'Новое сообщение' };
+        const currentKey = `${latestChat.userId}_${totalUnread}_${lastMsg.id || lastMsg.text}`;
+
+        if (dismissedTopUnreadKey === currentKey) {
+          bar.classList.add('hidden');
+          bar.classList.remove('flex');
+          return;
+        }
+
+        if (countEl) countEl.textContent = `${totalUnread} СМС`;
+        if (senderEl) senderEl.textContent = `${peer.name}:`;
+        if (textEl) textEl.textContent = lastMsg.text || 'Новое сообщение';
+        if (openBtn) {
+          openBtn.dataset.targetUser = latestChat.userId;
+        }
+        bar.dataset.currentKey = currentKey;
+        bar.classList.remove('hidden');
+        bar.classList.add('flex');
+      }
+
+      function updateNotificationBellBadges() {
+        const unreadNotifs = appNotifications.filter((n) => !n.read).length;
+        document.querySelectorAll('.notif-bell-badge').forEach((badge) => {
+          if (unreadNotifs > 0) {
+            badge.textContent = unreadNotifs > 99 ? '99+' : String(unreadNotifs);
+            badge.classList.remove('hidden');
+            badge.classList.add('flex');
+          } else {
+            badge.classList.add('hidden');
+            badge.classList.remove('flex');
+          }
+        });
+      }
+
+      function formatNotificationDetails(n) {
+        const fromName = n.fromName || 'Участник';
+        if (n.type === 'message') {
+          return {
+            icon: '💬',
+            title: `Сообщение от ${fromName}`,
+            desc: n.preview ? `«${n.preview}»` : 'Нажмите, чтобы открыть переписку',
+            sectionLabel: 'Перейти в чат ›'
+          };
+        }
+        if (n.type === 'super_like') {
+          return {
+            icon: '⭐',
+            title: `Суперлайк от ${fromName}`,
+            desc: 'Участник выделил вашу анкету суперлайком',
+            sectionLabel: 'Открыть анкету ›'
+          };
+        }
+        if (n.type === 'secret_like') {
+          return {
+            icon: '🕵️',
+            title: 'Секретный лайк',
+            desc: 'Кто-то тайно поставил вам симпатию',
+            sectionLabel: 'Перейти в лайки ›'
+          };
+        }
+        if (n.type === 'like') {
+          return {
+            icon: '💙',
+            title: `Новый лайк от ${fromName}`,
+            desc: 'Ваша анкета понравилась участнику',
+            sectionLabel: 'Кто лайкнул ›'
+          };
+        }
+        if (n.type === 'view') {
+          return {
+            icon: '👁',
+            title: `Просмотр профиля: ${fromName}`,
+            desc: 'Заходил(а) посмотреть вашу анкету',
+            sectionLabel: 'Перейти в гости ›'
+          };
+        }
+        return {
+          icon: '🔔',
+          title: fromName,
+          desc: n.preview || 'Новое событие в LoveStudio',
+          sectionLabel: 'Открыть ›'
+        };
+      }
+
+      function handleNotificationClick(notif) {
+        if (!notif) return;
+        const db = window.LoveStudioDB && window.LoveStudioDB.db;
+        const myUid = getMyUid();
+        notif.read = true;
+        updateNotificationBellBadges();
+        if (db && notif.id) {
+          db.ref(`user_notifications/${myUid}/${notif.id}/read`).set(true).catch(() => {});
+        }
+        closeSublistModal();
+
+        if (notif.type === 'message' && notif.fromUserId) {
+          const peer = getCandidateById(notif.fromUserId);
+          ensureChatExists(peer, false);
+          saveState();
+          switchTab('chats');
+          openChatThread(notif.fromUserId);
+        } else if (notif.type === 'like' || notif.type === 'super_like' || notif.type === 'secret_like') {
+          switchTab('profile');
+          switchProfileSubtab('activity');
+          openActivitySublistModal('likers');
+        } else if (notif.type === 'view') {
+          switchTab('profile');
+          switchProfileSubtab('activity');
+          openActivitySublistModal('guests');
+        } else if (notif.fromUserId) {
+          openProfileInfoModal(notif.fromUserId);
+        }
+      }
+
+      function openNotificationsCenterModal() {
+        triggerHaptic('impact');
+        const unreadCount = appNotifications.filter((n) => !n.read).length;
+        const sorted = [...appNotifications].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        el.modalSublistBody.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-white">🔔 Оповещения ${unreadCount > 0 ? `(${unreadCount} новых)` : ''}</h3>
+              <p class="text-[11px] text-slate-400">Нажмите на оповещение, чтобы перейти в нужный раздел</p>
+            </div>
+            <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
+          </div>
+          ${unreadCount > 0 ? `
+            <button id="btn-mark-all-notifs-read" type="button" class="w-full py-2 rounded-xl blu-pill text-xs font-bold text-sky-300">✓ Отметить все как прочитанные</button>
+          ` : ''}
+          <div class="space-y-2">
+            ${sorted.length === 0
+              ? `<div class="py-8 text-center text-xs text-slate-400">Оповещений пока нет. Здесь появятся новые СМС, лайки и просмотры.</div>`
+              : sorted.map((n) => {
+                  const info = formatNotificationDetails(n);
+                  const dt = n.createdAt ? new Date(n.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+                  return `
+                    <button type="button" data-notif-item="${escapeHtml(n.id)}" class="w-full p-3 rounded-2xl border text-left transition flex items-start gap-2.5 ${
+                      !n.read
+                        ? 'bg-[#0f1f47] border-sky-400/50 shadow-lg'
+                        : 'bg-[#070d20] border-white/[0.07] opacity-80'
+                    }">
+                      <span class="text-lg shrink-0 mt-0.5">${info.icon}</span>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-extrabold text-white truncate">${escapeHtml(info.title)}</span>
+                          <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(dt)}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-300 mt-0.5 line-clamp-2">${escapeHtml(info.desc)}</div>
+                        <div class="flex items-center justify-between mt-1.5">
+                          <span class="text-[11px] font-bold text-sky-400">${escapeHtml(info.sectionLabel)}</span>
+                          ${!n.read ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold">НОВОЕ</span>' : ''}
+                        </div>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+          </div>
+        `;
+
+        el.modalSublist.classList.remove('hidden');
+        el.modalSublist.classList.add('flex');
+
+        document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
+        document.getElementById('btn-mark-all-notifs-read')?.addEventListener('click', () => {
+          const db = window.LoveStudioDB && window.LoveStudioDB.db;
+          const myUid = getMyUid();
+          appNotifications.forEach((n) => {
+            if (!n.read) {
+              n.read = true;
+              if (db && n.id) db.ref(`user_notifications/${myUid}/${n.id}/read`).set(true).catch(() => {});
+            }
+          });
+          updateNotificationBellBadges();
+          openNotificationsCenterModal();
+          showToast('Все оповещения прочитаны');
+        });
+
+        el.modalSublistBody.querySelectorAll('[data-notif-item]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetNotif = appNotifications.find((x) => x.id === btn.dataset.notifItem);
+            handleNotificationClick(targetNotif);
+          });
+        });
       }
 
       function setDiscoverMode(mode) {
@@ -2253,19 +2574,25 @@
 
         const myUid = getMyUid();
         let initialNotifsLoaded = false;
-        db.ref(`user_notifications/${myUid}`).limitToLast(25).on('value', (snap) => {
+        let seenToastNotifIds = new Set();
+        db.ref(`user_notifications/${myUid}`).limitToLast(40).on('value', (snap) => {
           const raw = snap.exists() ? (snap.val() || {}) : {};
           const items = Object.values(raw).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+          appNotifications = items;
+          updateNotificationBellBadges();
+
           if (!initialNotifsLoaded) {
             initialNotifsLoaded = true;
+            items.forEach((n) => { if (n && n.id) seenToastNotifIds.add(n.id); });
             const unreadCount = items.filter((n) => !n.read).length;
             if (unreadCount > 0) {
-              showToast(`🔔 У вас ${unreadCount} новых уведомлений`);
+              showToast(`🔔 У вас ${unreadCount} непрочитанных оповещений`);
             }
             return;
           }
           const latest = items[items.length - 1];
-          if (latest && !latest.read) {
+          if (latest && !latest.read && !seenToastNotifIds.has(latest.id)) {
+            seenToastNotifIds.add(latest.id);
             triggerHaptic('success');
             if (latest.type === 'like') {
               showToast(`💙 ${latest.fromName || 'Участник'} лайкнул(а) вашу анкету!`);
@@ -2277,10 +2604,13 @@
               showToast(`👁 ${latest.fromName || 'Участник'} посмотрел(а) ваш профиль`);
             } else if (latest.type === 'message') {
               if (state.activeChatUserId !== latest.fromUserId) {
-                showToast(`💬 Новое сообщение от ${latest.fromName || 'участника'}: ${latest.preview || ''}`);
+                showToast(`💬 Новое СМС от ${latest.fromName || 'участника'}: ${latest.preview || ''}`);
+              } else {
+                latest.read = true;
+                db.ref(`user_notifications/${myUid}/${latest.id}/read`).set(true).catch(() => {});
+                updateNotificationBellBadges();
               }
             }
-            db.ref(`user_notifications/${myUid}/${latest.id}/read`).set(true).catch(() => {});
           }
         });
 
@@ -2887,8 +3217,17 @@
           chatObj = state.chats.find((c) => c.userId === userId);
         }
         chatObj.unread = 0;
-        chatObj.messages.forEach((m) => { if (m.sender === 'me') m.read = true; });
+        chatObj.messages.forEach((m) => { if (m.sender === 'me' || m.sender === 'them') m.read = true; });
         state.activeChatUserId = userId;
+        const dbRef = window.LoveStudioDB && window.LoveStudioDB.db;
+        const myUidNow = getMyUid();
+        appNotifications.forEach((n) => {
+          if (n.type === 'message' && n.fromUserId === userId && !n.read) {
+            n.read = true;
+            if (dbRef && n.id) dbRef.ref(`user_notifications/${myUidNow}/${n.id}/read`).set(true).catch(() => {});
+          }
+        });
+        updateNotificationBellBadges();
         saveState();
         updateUnreadBadge();
         renderChatsList();
@@ -4766,6 +5105,26 @@
           showToast('Таймер встречи остановлен');
         });
 
+        document.querySelectorAll('.btn-open-notifications').forEach((btn) => {
+          btn.addEventListener('click', openNotificationsCenterModal);
+        });
+
+        document.getElementById('btn-top-unread-open')?.addEventListener('click', (e) => {
+          const targetUserId = e.currentTarget.dataset.targetUser;
+          if (!targetUserId) return;
+          switchTab('chats');
+          openChatThread(targetUserId);
+        });
+
+        document.getElementById('btn-top-unread-dismiss')?.addEventListener('click', () => {
+          const bar = document.getElementById('top-unread-sms-bar');
+          if (bar) {
+            dismissedTopUnreadKey = bar.dataset.currentKey || '';
+            bar.classList.add('hidden');
+            bar.classList.remove('flex');
+          }
+        });
+
         el.navBtns.forEach((btn) => {
           btn.addEventListener('click', () => {
             if (enforceOnboardingGate()) return;
@@ -5158,10 +5517,10 @@
 
         setInterval(tickTimers, 1000);
         setInterval(() => {
-          if (window.LoveStudioDB && window.LoveStudioDB.ready) {
+          if (window.LoveStudioDB && window.LoveStudioDB.ready && document.visibilityState === 'visible') {
             window.LoveStudioDB.syncUser(state);
           }
-        }, 30000);
+        }, 20000);
       }
 
       init();
