@@ -46,6 +46,8 @@
     .dual-range-input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; pointer-events: auto; width: 20px; height: 20px; border-radius: 9999px; background: #ffffff; border: 3px solid #38bdf8; box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: pointer; }
     .single-blu-slider { width: 100%; height: 5px; border-radius: 9999px; -webkit-appearance: none; appearance: none; outline: none; cursor: pointer; }
     .single-blu-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 9999px; background: #ffffff; border: 3px solid #38bdf8; box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: pointer; }
+    .protected-photo-guard { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .protected-photo-guard img { pointer-events: none; -webkit-user-drag: none; user-drag: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start bg-[#040712] text-slate-100 p-0 sm:p-4">
@@ -314,8 +316,11 @@
             </button>
           </div>
         </div>
-        <div id="chat-search-box" class="hidden mb-2.5 shrink-0">
+        <div id="chat-search-box" class="hidden mb-2.5 shrink-0 space-y-2">
           <input id="chat-search-input" type="text" placeholder="Поиск по имени, сообщению или черновику..." class="w-full px-3.5 py-2 rounded-2xl bg-[#0d1633] border border-sky-400/25 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+          <button id="btn-send-inactive-reminder" type="button" class="w-full py-2 px-3 rounded-2xl bg-sky-500/15 border border-sky-400/35 text-sky-200 text-xs font-bold hover:bg-sky-500/25 transition">
+            💌 Напомнить: «Вас давно не было в сети...»
+          </button>
         </div>
         <div id="chats-list-container" class="flex-1 overflow-y-auto custom-scroll divide-y divide-white/[0.06]"></div>
       </section>
@@ -447,6 +452,14 @@
               <button id="btn-edit-prompts" type="button" class="text-[11px] font-semibold text-sky-400 hover:text-sky-300">Изменить</button>
             </div>
             <div id="profile-prompts-list" class="space-y-1.5 text-xs"></div>
+          </div>
+
+          <div id="profile-personal-feed-block" class="bg-[#0b132b]/90 border border-sky-400/15 rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sky-200">📰 Личная лента постов</span>
+              <span id="profile-my-posts-count" class="text-[11px] font-semibold text-slate-400">0 постов</span>
+            </div>
+            <div id="profile-my-feed-container" class="space-y-2"></div>
           </div>
         </div>
 
@@ -1086,7 +1099,8 @@
               const notifId = `msg_${message.id}`;
               const targetMeta = await this.getTargetTelegramMeta(peerId);
               const preview = String(message.text || '').slice(0, 140);
-              const p = (typeof state !== 'undefined' && state && state.userProfile) ? state.userProfile : {};
+              const liveSt = (typeof window !== 'undefined' && typeof window.__getLoveStudioState === 'function') ? window.__getLoveStudioState() : ((typeof state !== 'undefined') ? state : null);
+              const p = (liveSt && liveSt.userProfile) ? liveSt.userProfile : {};
               const sName = senderName || p.name || 'Участник';
               const sAge = p.age ? ` (${p.age})` : '';
               const sCity = p.city ? ` • ${p.city}` : '';
@@ -1162,6 +1176,28 @@
               }
             }).catch(() => {});
           } catch (_) {}
+        },
+
+        async sendInactiveReminder(targetId, customText = '') {
+          const text = String(customText || '').trim() || 'Вас давно не было в сети! Заходите в LoveStudio — посмотрите, кто лайкает вашу анкету и пишет вам сообщения.';
+          const meta = await this.getTargetTelegramMeta(targetId);
+          const chatId = meta.telegramId || targetId;
+          const notifId = `rem_${targetId}_${Date.now()}`;
+          try {
+            if (db && targetId) {
+              await db.ref(`user_notifications/${targetId}/${notifId}`).set({
+                id: notifId,
+                type: 'reminder',
+                fromUserId: this.userId || resolveUserId(),
+                fromName: 'LoveStudio',
+                preview: text,
+                createdAt: Date.now(),
+                read: false
+              });
+            }
+          } catch (_) {}
+          this.dispatchBotPush(chatId, text, { type: 'reminder', targetId, notifId });
+          return { ok: true, chatId, text };
         },
 
         async recordProfileView(targetId, state) {
@@ -1305,6 +1341,116 @@
             console.warn('[LoveStudioDB.fetchRealUsersAndSwipes] Ошибка:', err);
             return { users: [], swipesByUser: {} };
           }
+        },
+
+        async requestHiddenPhotoAccess(targetId, state, contextLabel = 'анкеты') {
+          if (!targetId || targetId === 'bot_admin') return { ok: false, error: 'Некорректный получатель' };
+          const uid = this.userId || resolveUserId();
+          const now = Date.now();
+          const p = (state && state.userProfile) || {};
+          const senderName = p.name || 'Участник';
+          const senderAge = p.age ? ` (${p.age})` : '';
+          const senderCity = p.city ? ` • ${p.city}` : '';
+          const senderLabel = `${senderName}${senderAge}${senderCity}`;
+          const reqId = `hreq_${uid}_${targetId}_${now}`;
+          const targetMeta = await this.getTargetTelegramMeta(targetId);
+
+          const notifText = `🔒 Запрос на скрытые фото!\nОт: ${senderLabel}\nИсточник: ${contextLabel}\nОткройте приложение, чтобы одобрить или отклонить доступ.`;
+
+          if (db) {
+            try {
+              await db.ref(`hidden_photo_requests/${targetId}/${reqId}`).set({
+                id: reqId,
+                fromUserId: uid,
+                fromName: senderName,
+                toUserId: targetId,
+                context: contextLabel,
+                status: 'pending',
+                createdAt: now
+              });
+              await db.ref(`user_notifications/${targetId}/${reqId}`).set({
+                id: reqId,
+                type: 'hidden_photo_request',
+                fromUserId: uid,
+                fromName: senderName,
+                preview: `Запрос на скрытые фото (${contextLabel})`,
+                createdAt: now,
+                read: false
+              });
+              await db.ref(`bot_notifications/${reqId}`).set({
+                id: reqId,
+                type: 'hidden_photo_request',
+                fromUserId: uid,
+                fromName: senderName,
+                toUserId: targetId,
+                toTelegramId: targetMeta.telegramId,
+                text: notifText,
+                createdAt: now,
+                sent: false
+              });
+            } catch (err) {
+              console.warn('[LoveStudioDB.requestHiddenPhotoAccess] Ошибка записи:', err);
+            }
+          }
+
+          this.dispatchBotPush(targetMeta.telegramId, notifText, {
+            action: 'hidden_request',
+            type: 'hidden_photo_request',
+            requester_id: p.telegramId || uid,
+            owner_id: targetMeta.telegramId || targetId,
+            requester_name: senderName,
+            fromUserId: uid,
+            notifId: reqId
+          });
+
+          return { ok: true, reqId };
+        },
+
+        async fetchUserPosts(profileId) {
+          if (!db || !profileId) return [];
+          try {
+            const snap = await db.ref(`profile_posts/${profileId}`).get();
+            if (!snap.exists()) return [];
+            const raw = snap.val() || {};
+            return Object.values(raw).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          } catch (err) {
+            console.warn('[LoveStudioDB.fetchUserPosts] Ошибка:', err);
+            return [];
+          }
+        },
+
+        async createUserPost(profileId, text, photoDataUrl = '', authorName = 'Участник') {
+          if (!db || !profileId) return null;
+          const postId = `post_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          const post = {
+            id: postId,
+            authorId: profileId,
+            authorName: authorName || 'Участник',
+            text: String(text || '').trim().slice(0, 600),
+            photoUrl: photoDataUrl && photoDataUrl.length < 320000 ? photoDataUrl : '',
+            likes: [],
+            createdAt: Date.now()
+          };
+          await db.ref(`profile_posts/${profileId}/${postId}`).set(post);
+          return post;
+        },
+
+        async togglePostLike(profileId, postId, actorUid) {
+          if (!db || !profileId || !postId || !actorUid) return null;
+          const ref = db.ref(`profile_posts/${profileId}/${postId}/likes`);
+          const snap = await ref.get();
+          const current = snap.exists() && Array.isArray(snap.val()) ? snap.val() : [];
+          const set = new Set(current);
+          if (set.has(actorUid)) set.delete(actorUid);
+          else set.add(actorUid);
+          const next = Array.from(set);
+          await ref.set(next);
+          return next;
+        },
+
+        async deleteUserPost(profileId, postId) {
+          if (!db || !profileId || !postId) return;
+          await db.ref(`profile_posts/${profileId}/${postId}`).remove();
         }
       };
     })();
@@ -1412,6 +1558,7 @@
           favoritesIds: [],
           requestedPrivateFor: [],
           unlockedPrivateFor: [],
+          personalPosts: [],
           cardPhotoIndexes: {},
           latestMatchId: null,
           latestMatchNote: '',
@@ -1521,6 +1668,7 @@
       }
 
       let state = loadState();
+      window.__getLoveStudioState = () => state;
 
       function saveState() {
         try {
@@ -3299,6 +3447,32 @@
             : `${person.online ? '🟢 В сети' : formatLastSeenStatus(person.lastSeen)} • ${formatDistanceText(person)}`);
 
         el.threadMessageInput.value = chatObj.draft || '';
+        let hiddenChatBanner = document.getElementById('thread-hidden-photo-bar');
+        if (!hiddenChatBanner) {
+          hiddenChatBanner = document.createElement('div');
+          hiddenChatBanner.id = 'thread-hidden-photo-bar';
+          hiddenChatBanner.className = 'px-3.5 py-1.5 bg-[#09132e] border-b border-purple-400/20 flex items-center justify-between gap-2 text-[11px] shrink-0';
+          el.threadMessagesList.parentNode.insertBefore(hiddenChatBanner, el.threadMessagesList);
+        }
+        if (person.isBotAdmin) {
+          hiddenChatBanner.classList.add('hidden');
+        } else {
+          hiddenChatBanner.classList.remove('hidden');
+          const isReq = state.requestedPrivateFor.includes(person.id);
+          const isUnl = state.unlockedPrivateFor.includes(person.id);
+          hiddenChatBanner.innerHTML = `
+            <span class="text-purple-200 truncate">🔒 Скрытые фото: ${escapeHtml(person.name)}</span>
+            <button id="btn-thread-request-hidden" type="button" ${isReq || isUnl ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 ${isUnl ? 'bg-emerald-600/25 text-emerald-200' : (isReq ? 'bg-white/10 text-slate-400' : 'bg-purple-600/35 border border-purple-400/40 text-purple-100')}">
+              ${isUnl ? '✓ Доступ открыт' : (isReq ? '⏳ Запрос отправлен' : 'Запросить скрытые фото')}
+            </button>
+          `;
+          document.getElementById('btn-thread-request-hidden')?.addEventListener('click', async (ev) => {
+            const b = ev.currentTarget;
+            b.disabled = true;
+            b.textContent = '⏳ Запрос отправлен';
+            await triggerHiddenPhotoRequest(person, 'чата');
+          });
+        }
         renderThreadMessages(chatObj);
         el.modalChatThread.classList.remove('hidden');
         el.modalChatThread.classList.add('flex');
@@ -3999,6 +4173,194 @@
         syncStarsHeader();
       }
 
+      function renderProtectedPhotoHtml(seed, label, extraClass = 'w-full h-full object-cover object-top', customUrl = '') {
+        const src = getPortraitDataUrl(seed, label, customUrl);
+        return `
+          <div class="protected-photo-guard relative w-full h-full select-none overflow-hidden" oncontextmenu="return false;" ondragstart="return false;">
+            <img src="${src}" alt="${escapeHtml(label)}" class="${extraClass}" draggable="false" />
+            <div class="absolute inset-0 bg-transparent" aria-hidden="true"></div>
+          </div>
+        `;
+      }
+
+      async function triggerHiddenPhotoRequest(person, contextLabel = 'анкеты') {
+        if (!person || person.isBotAdmin) return;
+        const alreadyReq = state.requestedPrivateFor.includes(person.id);
+        const alreadyUnlocked = state.unlockedPrivateFor.includes(person.id);
+        if (alreadyUnlocked) {
+          showToast('Доступ к скрытым фото уже открыт');
+          return;
+        }
+        if (alreadyReq) {
+          showToast('Запрос на скрытые фото уже отправлен');
+          return;
+        }
+        state.requestedPrivateFor.push(person.id);
+        saveState();
+        triggerHaptic('success');
+        await window.LoveStudioDB?.requestHiddenPhotoAccess(person.id, state, contextLabel);
+        showToast(`🔒 Запрос на скрытые фото отправлен для ${person.name}`);
+      }
+
+      async function renderPersonalPostsFeed(containerEl, profileId, canPublish = false, countBadgeEl = null) {
+        if (!containerEl) return;
+        const targetProfileId = String(profileId || getMyUid());
+        const myUid = getMyUid();
+
+        let posts = [];
+        if (window.LoveStudioDB && window.LoveStudioDB.db) {
+          posts = await window.LoveStudioDB.fetchUserPosts(targetProfileId);
+        }
+        if (canPublish && (!posts || posts.length === 0) && Array.isArray(state.personalPosts) && state.personalPosts.length > 0) {
+          posts = state.personalPosts;
+        }
+        if (!Array.isArray(posts)) posts = [];
+
+        if (countBadgeEl) {
+          countBadgeEl.textContent = `${posts.length} ${posts.length === 1 ? 'пост' : (posts.length >= 2 && posts.length <= 4 ? 'поста' : 'постов')}`;
+        }
+
+        const composerHtml = canPublish ? `
+          <div class="p-2.5 rounded-2xl bg-[#070d20] border border-sky-400/20 space-y-2">
+            <textarea id="feed-post-text-input" rows="2" maxlength="500" placeholder="Напишите новый пост в вашу ленту..." class="w-full px-3 py-2 rounded-xl bg-[#0b132b] border border-sky-400/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 resize-none"></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <label class="px-2.5 py-1.5 rounded-xl blu-pill text-[11px] font-bold cursor-pointer hover:border-sky-400/50 transition">
+                🖼 Фото к посту
+                <input id="feed-post-photo-input" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="btn-publish-profile-post" type="button" class="px-3.5 py-1.5 rounded-xl blu-gradient-btn text-white text-xs font-bold shadow-bluCta hover:brightness-110 transition">Опубликовать</button>
+            </div>
+            <div id="feed-post-photo-preview" class="hidden relative h-28 rounded-xl overflow-hidden border border-sky-400/20 bg-[#040712]">
+              <img id="feed-post-photo-img" src="" alt="Превью поста" class="w-full h-full object-cover" />
+              <button id="btn-clear-feed-photo" type="button" class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-lg bg-black/75 text-[10px] font-bold text-rose-300">✕ Убрать</button>
+            </div>
+          </div>
+        ` : '';
+
+        const listHtml = posts.length === 0
+          ? `<div class="py-4 text-center text-xs text-slate-400">${canPublish ? 'Ваша лента пока пуста. Напишите первый пост!' : 'В ленте пока нет публикаций.'}</div>`
+          : posts.map((post) => {
+              const likesArr = Array.isArray(post.likes) ? post.likes : [];
+              const isLiked = likesArr.includes(myUid);
+              const dtStr = post.createdAt
+                ? new Date(Number(post.createdAt)).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+                : '';
+              const canDelete = canPublish || post.authorId === myUid;
+              return `
+                <div class="p-3 rounded-2xl bg-[#070d20] border border-white/[0.07] space-y-2">
+                  <div class="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                    <span>${escapeHtml(post.authorName || 'Участник')} • ${escapeHtml(dtStr)}</span>
+                    ${canDelete ? `<button type="button" data-del-feed-post="${escapeHtml(post.id)}" class="text-rose-400 hover:text-rose-300 font-bold">Удалить</button>` : ''}
+                  </div>
+                  ${post.text ? `<div class="text-xs text-slate-100 leading-relaxed whitespace-pre-line">${escapeHtml(post.text)}</div>` : ''}
+                  ${post.photoUrl ? `
+                    <div class="rounded-xl overflow-hidden border border-sky-400/15 bg-[#040712] max-h-56">
+                      ${renderProtectedPhotoHtml('feed-post-' + post.id, post.authorName || 'Пост', 'w-full max-h-56 object-cover', post.photoUrl)}
+                    </div>
+                  ` : ''}
+                  <div class="flex items-center justify-between pt-0.5">
+                    <button type="button" data-like-feed-post="${escapeHtml(post.id)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${isLiked ? 'bg-blue-600/30 border-sky-400/60 text-sky-200' : 'bg-white/[0.04] border-white/10 text-slate-300'}">
+                      ${isLiked ? '♥' : '♡'} ${likesArr.length}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+        containerEl.innerHTML = `${composerHtml}<div class="space-y-2">${listHtml}</div>`;
+
+        let pendingPostPhoto = '';
+        if (canPublish) {
+          const photoInp = containerEl.querySelector('#feed-post-photo-input');
+          const prevWrap = containerEl.querySelector('#feed-post-photo-preview');
+          const prevImg = containerEl.querySelector('#feed-post-photo-img');
+          const clearBtn = containerEl.querySelector('#btn-clear-feed-photo');
+          const publishBtn = containerEl.querySelector('#btn-publish-profile-post');
+          const textInp = containerEl.querySelector('#feed-post-text-input');
+
+          photoInp?.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (!file.type || !file.type.startsWith('image/')) {
+              showToast('Выберите изображение');
+              return;
+            }
+            try {
+              const comp = await compressUploadedPhoto(file, 640, 0.76);
+              pendingPostPhoto = comp.dataUrl;
+              if (prevImg && prevWrap) {
+                prevImg.src = pendingPostPhoto;
+                prevWrap.classList.remove('hidden');
+              }
+              showToast(`Фото прикреплено (${comp.sizeKb} КБ)`);
+            } catch (_) {
+              showToast('Не удалось обработать фото');
+            }
+            e.target.value = '';
+          });
+
+          clearBtn?.addEventListener('click', () => {
+            pendingPostPhoto = '';
+            if (prevImg) prevImg.src = '';
+            prevWrap?.classList.add('hidden');
+          });
+
+          publishBtn?.addEventListener('click', async () => {
+            const txt = (textInp?.value || '').trim();
+            if (!txt && !pendingPostPhoto) {
+              showToast('Введите текст поста или добавьте фото');
+              return;
+            }
+            publishBtn.disabled = true;
+            const created = await window.LoveStudioDB?.createUserPost(
+              targetProfileId,
+              txt,
+              pendingPostPhoto,
+              state.userProfile.name || 'Участник'
+            );
+            if (!created) {
+              const localPost = {
+                id: 'local_post_' + Date.now(),
+                authorId: targetProfileId,
+                authorName: state.userProfile.name || 'Участник',
+                text: txt,
+                photoUrl: pendingPostPhoto,
+                likes: [],
+                createdAt: Date.now()
+              };
+              state.personalPosts = [localPost, ...(state.personalPosts || [])];
+              saveState();
+            } else {
+              state.personalPosts = [created, ...(state.personalPosts || [])];
+              saveState();
+            }
+            pendingPostPhoto = '';
+            publishBtn.disabled = false;
+            showToast('Пост опубликован в ленте');
+            await renderPersonalPostsFeed(containerEl, targetProfileId, canPublish, countBadgeEl);
+          });
+        }
+
+        containerEl.querySelectorAll('[data-like-feed-post]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const postId = btn.dataset.likeFeedPost;
+            await window.LoveStudioDB?.togglePostLike(targetProfileId, postId, myUid);
+            await renderPersonalPostsFeed(containerEl, targetProfileId, canPublish, countBadgeEl);
+          });
+        });
+
+        containerEl.querySelectorAll('[data-del-feed-post]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const postId = btn.dataset.delFeedPost;
+            await window.LoveStudioDB?.deleteUserPost(targetProfileId, postId);
+            state.personalPosts = (state.personalPosts || []).filter((x) => x.id !== postId);
+            saveState();
+            showToast('Пост удалён');
+            await renderPersonalPostsFeed(containerEl, targetProfileId, canPublish, countBadgeEl);
+          });
+        });
+      }
+
       function renderProfileView() {
         const u = state.userProfile;
         const slots = ensurePhotoSlots();
@@ -4084,6 +4446,12 @@
         applyProfileFeaturesVisibility();
         updateProfileCounters();
         tickTimers();
+        renderPersonalPostsFeed(
+          document.getElementById('profile-my-feed-container'),
+          getMyUid(),
+          true,
+          document.getElementById('profile-my-posts-count')
+        );
       }
 
       function openProfileInfoModal(personId) {
@@ -4138,6 +4506,37 @@
             </div>
           </div>
 
+          ${!p.isBotAdmin ? `
+          <div id="info-hidden-photo-box" class="p-3 rounded-2xl bg-purple-950/35 border border-purple-400/30 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-purple-200">🔒 Скрытые фото</div>
+              <div class="text-[11px] text-slate-300 truncate">${
+                state.unlockedPrivateFor.includes(p.id)
+                  ? 'Доступ одобрен (отправлены в Telegram с защитой)'
+                  : (state.requestedPrivateFor.includes(p.id)
+                    ? 'Запрос отправлен — ждём одобрения в Telegram'
+                    : 'Запросить доступ у владельца анкеты')
+              }</div>
+            </div>
+            <button id="btn-info-request-hidden" type="button" ${state.requestedPrivateFor.includes(p.id) || state.unlockedPrivateFor.includes(p.id) ? 'disabled' : ''} class="px-3 py-2 rounded-xl text-[11px] font-bold shrink-0 ${
+              state.unlockedPrivateFor.includes(p.id)
+                ? 'bg-emerald-600/25 text-emerald-200'
+                : (state.requestedPrivateFor.includes(p.id)
+                  ? 'bg-white/10 text-slate-400'
+                  : 'blu-gradient-btn text-white shadow-bluCta')
+            }">${
+              state.unlockedPrivateFor.includes(p.id)
+                ? 'Открыто'
+                : (state.requestedPrivateFor.includes(p.id) ? 'Запрошено' : 'Запросить')
+            }</button>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-[#070d20]/90 border border-sky-400/15 space-y-2">
+            <div class="text-xs font-bold text-sky-200">📰 Лента постов участника</div>
+            <div id="info-peer-feed-container" class="space-y-2"></div>
+          </div>
+          ` : ''}
+
           <div class="flex items-center gap-2 pt-1">
             ${!p.isBotAdmin ? `<button id="btn-info-fav" type="button" class="px-3.5 py-3 rounded-2xl blu-pill text-xs font-bold">${isFav ? '♥ В избранном' : '♡ В избранное'}</button>` : ''}
             <button id="btn-info-like" type="button" class="flex-1 py-3 rounded-2xl blu-gradient-btn text-white text-sm font-bold shadow-bluCta">${p.isBotAdmin ? '💬 Открыть чат с ботом' : '💙 Отправить лайк'}</button>
@@ -4171,6 +4570,15 @@
             });
           });
         });
+        document.getElementById('btn-info-request-hidden')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          btn.textContent = 'Запрошено';
+          await triggerHiddenPhotoRequest(p, 'карточки анкеты');
+        });
+        if (!p.isBotAdmin) {
+          renderPersonalPostsFeed(document.getElementById('info-peer-feed-container'), p.id, false, null);
+        }
         document.getElementById('btn-like-bio')?.addEventListener('click', () => {
           closeProfileInfoModal();
           ensureChatExists(p, false);
@@ -5302,6 +5710,17 @@
           state.chatSearchQuery = e.target.value;
           saveState();
           renderChatsList();
+        });
+
+        document.getElementById('btn-send-inactive-reminder')?.addEventListener('click', async () => {
+          const reminderText = 'Вас давно не было в сети! Заходите в LoveStudio — посмотрите, кто лайкает вашу анкету и пишет вам сообщения.';
+          const targetPeer = state.activeChatUserId || (realCandidates[0] && realCandidates[0].id) || '';
+          if (!targetPeer) {
+            showToast(reminderText);
+            return;
+          }
+          await window.LoveStudioDB?.sendInactiveReminder(targetPeer, reminderText);
+          showToast('Напоминание отправлено!');
         });
         el.btnCloseThread?.addEventListener('click', () => {
           const closedPeerId = state.activeChatUserId;
