@@ -2630,10 +2630,13 @@
             if (remoteMsgs.length === 0) return;
 
             let chatObj = state.chats.find((c) => c.userId === peerId);
+            const latestRemoteMsg = remoteMsgs[remoteMsgs.length - 1];
+            const latestRemoteTs = Number(latestRemoteMsg && latestRemoteMsg.createdAt) || Date.now();
             if (!chatObj) {
               chatObj = {
                 userId: peerId,
-                lastTime: remoteMsgs[remoteMsgs.length - 1].time || nowHHMM(),
+                lastTime: latestRemoteMsg.time || nowHHMM(),
+                lastActivityAt: latestRemoteTs,
                 unread: 0,
                 draft: '',
                 messages: []
@@ -2644,10 +2647,12 @@
 
             const existingIds = new Set((chatObj.messages || []).map((m) => m.id));
             let addedIncoming = 0;
+            let newestAddedTs = 0;
 
             remoteMsgs.forEach((rm) => {
               if (!rm || !rm.id || existingIds.has(rm.id)) return;
               const isMine = rm.senderId === uid;
+              const msgTs = Number(rm.createdAt) || Date.now();
               chatObj.messages.push({
                 id: rm.id,
                 sender: isMine ? 'me' : 'them',
@@ -2657,6 +2662,7 @@
                 reaction: ''
               });
               chatObj.lastTime = rm.time || chatObj.lastTime;
+              if (msgTs > newestAddedTs) newestAddedTs = msgTs;
               if (!isMine && state.activeChatUserId !== peerId) {
                 addedIncoming += 1;
               }
@@ -2665,6 +2671,10 @@
 
             if (addedIncoming > 0) {
               chatObj.unread = (Number(chatObj.unread) || 0) + addedIncoming;
+            }
+            if (newestAddedTs > 0 || (latestRemoteTs > (Number(chatObj.lastActivityAt) || 0))) {
+              promoteChatToTop(peerId, Math.max(newestAddedTs, latestRemoteTs));
+              changed = true;
             }
           });
 
@@ -3154,7 +3164,26 @@
         }
       }
 
+      function promoteChatToTop(userId, activityTs = Date.now()) {
+        if (!userId) return;
+        const idx = state.chats.findIndex((c) => c.userId === userId);
+        if (idx === -1) return;
+        const [chatObj] = state.chats.splice(idx, 1);
+        chatObj.lastActivityAt = Math.max(Number(chatObj.lastActivityAt) || 0, Number(activityTs) || Date.now());
+        state.chats.unshift(chatObj);
+      }
+
+      function sortChatsByRecentActivity() {
+        state.chats.sort((a, b) => {
+          const aTime = Number(a.lastActivityAt) || 0;
+          const bTime = Number(b.lastActivityAt) || 0;
+          if (aTime !== bTime) return bTime - aTime;
+          return 0;
+        });
+      }
+
       function renderChatsList() {
+        sortChatsByRecentActivity();
         const q = (state.chatSearchQuery || '').trim().toLowerCase();
         const rows = state.chats.filter((chat) => {
           if (state.blockedIds.includes(chat.userId)) return false;
@@ -3218,6 +3247,7 @@
         }
         chatObj.unread = 0;
         chatObj.messages.forEach((m) => { if (m.sender === 'me' || m.sender === 'them') m.read = true; });
+        promoteChatToTop(userId, Date.now());
         state.activeChatUserId = userId;
         const dbRef = window.LoveStudioDB && window.LoveStudioDB.db;
         const myUidNow = getMyUid();
@@ -3373,7 +3403,9 @@
         };
         chatObj.messages.push(myMsg);
         chatObj.lastTime = t;
+        chatObj.lastActivityAt = Date.now();
         chatObj.draft = '';
+        promoteChatToTop(person.id, chatObj.lastActivityAt);
         el.threadMessageInput.value = '';
         saveState();
         window.LoveStudioDB?.syncMessage(person.id, myMsg, state.userProfile.name);
@@ -3394,6 +3426,8 @@
             };
             chatObj.messages.push(repMsg);
             chatObj.lastTime = rt;
+            chatObj.lastActivityAt = Date.now();
+            promoteChatToTop(person.id, chatObj.lastActivityAt);
             saveState();
             if (state.activeChatUserId === person.id) {
               renderThreadMessages(chatObj);
@@ -5242,11 +5276,17 @@
           renderChatsList();
         });
         el.btnCloseThread?.addEventListener('click', () => {
+          const closedPeerId = state.activeChatUserId;
           el.modalChatThread.classList.add('hidden');
           el.modalChatThread.classList.remove('flex');
+          if (closedPeerId) {
+            promoteChatToTop(closedPeerId, Date.now());
+          }
           state.activeChatUserId = null;
           saveState();
+          updateUnreadBadge();
           renderChatsList();
+          if (el.chatsListContainer) el.chatsListContainer.scrollTop = 0;
         });
         el.threadMessageInput?.addEventListener('input', (e) => {
           if (!state.activeChatUserId) return;
