@@ -1012,12 +1012,36 @@
             });
             if (action === 'like' || action === 'super' || action === 'secret') {
               const notifId = `${action}_${uid}_${targetId}_${now}`;
-              const fromName = action === 'secret' ? 'Кто-то' : ((state && state.userProfile && state.userProfile.name) || 'Участник');
-              const nType = action === 'super' ? 'super_like' : (action === 'secret' ? 'secret_like' : 'like');
+              const p = (state && state.userProfile) || {};
+              const rawName = p.name || 'Участник';
+              const fromAge = p.age ? ` (${p.age})` : '';
+              const fromCity = p.city ? ` • ${p.city}` : '';
+              const senderLabel = action === 'secret' ? 'Скрытый поклонник' : `${rawName}${fromAge}${fromCity}`;
+              const fromName = action === 'secret' ? 'Кто-то' : rawName;
               const targetMeta = await this.getTargetTelegramMeta(targetId);
-              const notifText = nType === 'super_like'
-                ? `⭐ ${fromName} отправил(а) вам Суперлайк!`
-                : (nType === 'secret_like' ? `🕵️ Кто-то тайно лайкнул вашу анкету!` : `💙 ${fromName} лайкнул(а) вашу анкету!`);
+
+              let isMatch = false;
+              try {
+                const reverseSnap = await db.ref(`swipes/${targetId}/${uid}`).get();
+                if (reverseSnap.exists()) {
+                  const rev = reverseSnap.val() || {};
+                  if (rev.action === 'like' || rev.action === 'super' || rev.action === 'secret') {
+                    isMatch = true;
+                  }
+                }
+              } catch (_) {}
+
+              const nType = isMatch
+                ? 'match'
+                : (action === 'super' ? 'super_like' : (action === 'secret' ? 'secret_like' : 'like'));
+
+              const notifText = isMatch
+                ? `💘 У вас взаимная симпатия!\nПара: ${senderLabel}\nСтатус: Можно начать общение`
+                : (action === 'super'
+                  ? `❤️ Вас лайкнули!\nОт: ${senderLabel}\nТип: Суперлайк ⭐`
+                  : (action === 'secret'
+                    ? `❤️ Вас лайкнули!\nОт: Скрытый поклонник\nТип: Тайный лайк 🕵️`
+                    : `❤️ Вас лайкнули!\nОт: ${senderLabel}\nТип: Лайк ❤️`));
               await db.ref(`bot_notifications/${notifId}`).set({
                 id: notifId,
                 type: nType,
@@ -1062,7 +1086,11 @@
               const notifId = `msg_${message.id}`;
               const targetMeta = await this.getTargetTelegramMeta(peerId);
               const preview = String(message.text || '').slice(0, 140);
-              const notifText = `💬 Новое сообщение от ${senderName || 'Участника'}: ${preview}`;
+              const p = (typeof state !== 'undefined' && state && state.userProfile) ? state.userProfile : {};
+              const sName = senderName || p.name || 'Участник';
+              const sAge = p.age ? ` (${p.age})` : '';
+              const sCity = p.city ? ` • ${p.city}` : '';
+              const notifText = `💬 Новое сообщение в чате!\nОт: ${sName}${sAge}${sCity}\nТекст: ${preview}\nОткрыть диалог: /open_app`;
               await db.ref(`bot_notifications/${notifId}`).set({
                 id: notifId,
                 type: 'message',
