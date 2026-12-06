@@ -47,7 +47,7 @@
     .single-blu-slider { width: 100%; height: 5px; border-radius: 9999px; -webkit-appearance: none; appearance: none; outline: none; cursor: pointer; }
     .single-blu-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 9999px; background: #ffffff; border: 3px solid #38bdf8; box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: pointer; }
     .protected-photo-guard { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .protected-photo-guard img { pointer-events: none; -webkit-user-drag: none; user-drag: none; }
+    .protected-photo-guard img { pointer-events: none; -webkit-user-drag: none; }
     .hidden-album-blur img { filter: blur(18px) brightness(0.65); transform: scale(1.08); }
   </style>
 </head>
@@ -1818,7 +1818,7 @@
       function formatLastSeenStatus(lastSeenMs) {
         if (!lastSeenMs || Number(lastSeenMs) <= 0) return 'Был(а) недавно';
         const diffSec = Math.floor((Date.now() - Number(lastSeenMs)) / 1000);
-        if (diffSec < 120) return 'В сети';
+        if (diffSec < 180) return 'В сети';
         const diffMin = Math.floor(diffSec / 60);
         if (diffMin < 60) return `Был(а) ${diffMin} мин назад`;
         const d = new Date(Number(lastSeenMs));
@@ -1923,6 +1923,72 @@
           const distM = u.location ? calcDistanceMeters(myLat, myLon, u.location.lat, u.location.lon) : null;
           const distKm = typeof distM === 'number' ? distM / 1000 : null;
           return { ...u, distanceMeters: distM, distance: distKm };
+        });
+      }
+
+      function formatDistanceBadgeShort(person) {
+        if (!person || person.isBotAdmin) return 'Рядом';
+        const distM = typeof person.distanceMeters === 'number' && !Number.isNaN(person.distanceMeters)
+          ? person.distanceMeters
+          : (typeof person.distance === 'number' && !Number.isNaN(person.distance) ? Math.round(person.distance * 1000) : null);
+
+        if (distM === null) {
+          return person.city ? person.city : 'Гео скрыто';
+        }
+        if (state.privacy.hideExactDistance) {
+          if (distM <= 1000) return 'до 1 км';
+          if (distM <= 5000) return 'до 5 км';
+          if (distM <= 15000) return 'до 15 км';
+          return 'до 50 км';
+        }
+        if (distM < 1000) {
+          return `${Math.max(5, Math.round(distM / 5) * 5)} м от вас`;
+        }
+        const km = distM / 1000;
+        const kmFormatted = km < 10 ? km.toFixed(1).replace('.', ',') : String(Math.round(km));
+        return `${kmFormatted} км от вас`;
+      }
+
+      function sortParticipantsByStatusAndDistance(list) {
+        const now = Date.now();
+        const ONLINE_THRESHOLD_MS = 3 * 60 * 1000; // < 3 минут считаем «В сети»
+
+        return [...list].sort((a, b) => {
+          // 0. Активный буст поднимает внутри ленты
+          const aBoost = (a.boostEndTime || 0) > now ? 1 : 0;
+          const bBoost = (b.boostEndTime || 0) > now ? 1 : 0;
+          if (aBoost !== bBoost) return bBoost - aBoost;
+
+          const aLast = Number(a.lastSeen) || 0;
+          const bLast = Number(b.lastSeen) || 0;
+          const aOnline = aLast > 0 && (now - aLast) < ONLINE_THRESHOLD_MS;
+          const bOnline = bLast > 0 && (now - bLast) < ONLINE_THRESHOLD_MS;
+
+          // Приоритет 1: Онлайн всегда выше оффлайна
+          if (aOnline !== bOnline) {
+            return aOnline ? -1 : 1;
+          }
+
+          const aDist = (typeof a.distanceMeters === 'number' && !Number.isNaN(a.distanceMeters)) ? a.distanceMeters : 999999999;
+          const bDist = (typeof b.distanceMeters === 'number' && !Number.isNaN(b.distanceMeters)) ? b.distanceMeters : 999999999;
+
+          // Приоритет 2: Внутри группы «В сети» — строго от ближних к дальним
+          if (aOnline && bOnline) {
+            if (aDist !== bDist) return aDist - bDist;
+            return bLast - aLast;
+          }
+
+          // Приоритет 3: Для оффлайн — по свежести захода (округлённой до минут), при равных минутах — по расстоянию
+          const aOfflineMin = aLast > 0 ? Math.floor((now - aLast) / 60000) : 999999999;
+          const bOfflineMin = bLast > 0 ? Math.floor((now - bLast) / 60000) : 999999999;
+
+          if (aOfflineMin !== bOfflineMin) {
+            return aOfflineMin - bOfflineMin;
+          }
+          if (aDist !== bDist) {
+            return aDist - bDist;
+          }
+          return bLast - aLast;
         });
       }
 
@@ -2743,7 +2809,7 @@
         realCandidates = (users || [])
           .filter((u) => u.id && u.id !== myUid && u.inAdminChat !== false)
           .map((u) => {
-            const online = (now - (u.lastSeen || 0)) < 2 * 60 * 1000;
+            const online = (now - (u.lastSeen || 0)) < 3 * 60 * 1000;
             const distM = u.location ? calcDistanceMeters(myLat, myLon, u.location.lat, u.location.lon) : null;
             const distKm = typeof distM === 'number' ? distM / 1000 : null;
             const userPhotos = Array.isArray(u.photos) && u.photos.length ? u.photos : (u.avatarUrl ? [u.avatarUrl] : []);
@@ -2829,7 +2895,7 @@
           realCandidates = users
             .filter((u) => u.id && u.id !== myUid && u.inAdminChat !== false)
             .map((u) => {
-              const online = (now - (u.lastSeen || 0)) < 2 * 60 * 1000;
+              const online = (now - (u.lastSeen || 0)) < 3 * 60 * 1000;
               const distM = u.location ? calcDistanceMeters(myLat, myLon, u.location.lat, u.location.lon) : null;
               const distKm = typeof distM === 'number' ? distM / 1000 : null;
               const userPhotos = Array.isArray(u.photos) && u.photos.length ? u.photos : (u.avatarUrl ? [u.avatarUrl] : []);
@@ -2904,6 +2970,35 @@
               showToast(`👁 ${latest.fromName || 'Участник'} посмотрел(а) ваш профиль`);
             } else if (latest.type === 'hidden_photo_request') {
               showToast(`🔒 ${latest.fromName || 'Участник'} запрашивает скрытые фото в чате`);
+              if (latest.fromUserId) {
+                const reqPeer = getCandidateById(latest.fromUserId);
+                ensureChatExists(reqPeer, false);
+                const reqChat = state.chats.find((c) => c.userId === latest.fromUserId);
+                if (reqChat && !(reqChat.messages || []).some((m) => m.id === 'hreq_msg_' + latest.id)) {
+                  reqChat.messages.push({
+                    id: 'hreq_msg_' + latest.id,
+                    sender: 'them',
+                    text: `🔒 ${latest.fromName || 'Участник'} запрашивает доступ к скрытым фото`,
+                    time: nowHHMM(),
+                    hiddenRequestCard: {
+                      targetId: latest.fromUserId,
+                      targetName: latest.fromName || 'Участник',
+                      status: 'pending'
+                    },
+                    read: state.activeChatUserId === latest.fromUserId,
+                    reaction: ''
+                  });
+                  reqChat.lastActivityAt = Number(latest.createdAt) || Date.now();
+                  if (state.activeChatUserId !== latest.fromUserId) {
+                    reqChat.unread = (Number(reqChat.unread) || 0) + 1;
+                  }
+                  promoteChatToTop(latest.fromUserId, reqChat.lastActivityAt);
+                  saveState();
+                  updateUnreadBadge();
+                  if (state.activeChatUserId === latest.fromUserId) renderThreadMessages(reqChat);
+                  if (state.activeTab === 'chats') renderChatsList();
+                }
+              }
             } else if (latest.type === 'hidden_photo_approved') {
               showToast(`🔓 ${latest.fromName || 'Участник'} открыл(а) скрытые фото в чате!`);
             } else if (latest.type === 'hidden_photo_closed') {
@@ -2934,6 +3029,34 @@
                 const peer = realCandidates.find((c) => c.id === g.ownerId);
                 if (peer && Array.isArray(g.photos) && g.photos.length > 0) {
                   peer.hiddenPhotos = g.photos;
+                }
+                const targetChat = state.chats.find((c) => c.userId === g.ownerId);
+                if (targetChat && Array.isArray(g.photos) && g.photos.length > 0) {
+                  const hasAlbum = (targetChat.messages || []).some((m) => m.hiddenAlbum && m.hiddenAlbum.ownerId === g.ownerId);
+                  if (!hasAlbum) {
+                    targetChat.messages.push({
+                      id: 'msg-hid-sync-' + Date.now(),
+                      sender: 'them',
+                      text: `🔓 Скрытый альбом открыт (${g.photos.length} фото)`,
+                      time: nowHHMM(),
+                      hiddenAlbum: {
+                        id: 'hid_sync_' + g.ownerId,
+                        ownerId: g.ownerId,
+                        ownerName: g.ownerName || (peer && peer.name) || 'Участник',
+                        photos: g.photos,
+                        isOpen: true
+                      },
+                      read: state.activeChatUserId === g.ownerId,
+                      reaction: ''
+                    });
+                  } else {
+                    targetChat.messages.forEach((m) => {
+                      if (m.hiddenAlbum && m.hiddenAlbum.ownerId === g.ownerId) {
+                        m.hiddenAlbum.isOpen = true;
+                        m.hiddenAlbum.photos = g.photos;
+                      }
+                    });
+                  }
                 }
               } else if (g.status === 'closed') {
                 if (state.unlockedPrivateFor.includes(g.ownerId)) {
@@ -3039,7 +3162,7 @@
         const f = state.filters;
         const now = Date.now();
 
-        return realCandidates
+        const filteredList = realCandidates
           .filter((c) => {
             if (swiped.has(c.id) || hidden.has(c.id) || blocked.has(c.id)) return false;
             if (c.age < f.minAge || c.age > f.maxAge) return false;
@@ -3047,13 +3170,9 @@
             if (f.role && f.role !== 'Все' && c.role !== f.role && c.secondaryRole !== f.role) return false;
             if (f.goal && f.goal !== 'Все' && c.goal !== f.goal) return false;
             return true;
-          })
-          .sort((a, b) => {
-            const aBoost = (a.boostEndTime || 0) > now ? 1 : 0;
-            const bBoost = (b.boostEndTime || 0) > now ? 1 : 0;
-            if (aBoost !== bBoost) return bBoost - aBoost;
-            return (b.lastSeen || 0) - (a.lastSeen || 0);
           });
+
+        return sortParticipantsByStatusAndDistance(filteredList);
       }
 
       function renderDiscoverStack() {
@@ -3350,19 +3469,22 @@
         window.LoveStudioDB?.recordSwipe(person.id, type, state);
 
         setTimeout(() => {
-          renderDiscoverStack();
-          updateProfileCounters();
-          updateUnreadBadge();
-          if (isMutual) {
-            openMatchScreen(person, noteText);
-          } else if (type === 'pass') {
-            showToast(`Пропущено: ${person.name}`);
-          } else if (type === 'super') {
-            showToast(`⭐ -5 • Суперлайк отправлен для ${person.name}`);
-          } else {
-            showToast(`Лайк отправлен для ${person.name}`);
+          try {
+            renderDiscoverStack();
+            updateProfileCounters();
+            updateUnreadBadge();
+            if (isMutual) {
+              openMatchScreen(person, noteText);
+            } else if (type === 'pass') {
+              showToast(`Пропущено: ${person.name}`);
+            } else if (type === 'super') {
+              showToast(`⭐ -5 • Суперлайк отправлен для ${person.name}`);
+            } else {
+              showToast(`Лайк отправлен для ${person.name}`);
+            }
+          } finally {
+            isProcessingSwipe = false;
           }
-          isProcessingSwipe = false;
         }, 210);
       }
 
@@ -3404,7 +3526,7 @@
         });
 
         const q = (state.radarSearch || '').trim().toLowerCase();
-        const filtered = realCandidates.filter((c) => {
+        const filteredRaw = realCandidates.filter((c) => {
           if (state.blockedIds.includes(c.id) || state.hiddenIds.includes(c.id)) return false;
           if (typeof c.distance === 'number' && state.radarRadius < 999 && c.distance > state.radarRadius) return false;
           if (state.radarOnlineOnly && !c.online) return false;
@@ -3418,27 +3540,39 @@
           return true;
         });
 
+        const filtered = sortParticipantsByStatusAndDistance(filteredRaw);
+
         if (filtered.length === 0) {
           el.radarGridContainer.innerHTML = `<div class="col-span-2 py-10 text-center text-xs text-slate-400">Других реальных участников по выбранным параметрам пока нет (в базе users: ${lastDbTotalUsers})</div>`;
           return;
         }
 
-        el.radarGridContainer.innerHTML = filtered.map((p) => `
-          <div data-radar-card="${p.id}" class="relative h-44 rounded-2xl overflow-hidden border border-sky-400/20 bg-[#0c1530] flex flex-col justify-end cursor-pointer">
-            ${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}
-            <div class="absolute inset-0 bg-gradient-to-t from-[#040712] via-transparent to-transparent"></div>
-            ${!state.privacy.hideOnline ? `
-              <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full bg-black/65 text-[9px] font-bold ${p.online ? 'text-emerald-300' : 'text-slate-300'} flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full ${p.online ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
-                <span>${escapeHtml(p.online ? 'В сети' : formatLastSeenStatus(p.lastSeen))}</span>
-              </span>
-            ` : ''}
-            <div class="relative z-10 p-2.5">
-              <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}${state.privacy.hideAge ? '' : `, ${p.age}`}</div>
-              <div class="text-[10px] text-sky-300 truncate">${escapeHtml(formatDistanceText(p))} • ${escapeHtml(p.role)}</div>
+        el.radarGridContainer.innerHTML = filtered.map((p) => {
+          const isOnlineNow = (Date.now() - (Number(p.lastSeen) || 0)) < 3 * 60 * 1000;
+          const statusLabel = isOnlineNow ? 'В сети' : formatLastSeenStatus(p.lastSeen);
+          const distBadge = formatDistanceBadgeShort(p);
+          return `
+            <div data-radar-card="${p.id}" class="relative h-48 rounded-2xl overflow-hidden border ${isOnlineNow ? 'border-emerald-400/35' : 'border-sky-400/20'} bg-[#0c1530] flex flex-col justify-end cursor-pointer">
+              ${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}
+              <div class="absolute inset-0 bg-gradient-to-t from-[#040712] via-[#040712]/25 to-transparent"></div>
+              ${!state.privacy.hideOnline ? `
+                <span class="absolute top-2 left-2 right-2 flex items-center justify-between gap-1 pointer-events-none">
+                  <span class="px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-sm text-[9px] font-bold ${isOnlineNow ? 'text-emerald-300 border border-emerald-400/40' : 'text-slate-300 border border-white/10'} flex items-center gap-1 truncate">
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isOnlineNow ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'}"></span>
+                    <span class="truncate">${escapeHtml(statusLabel)}</span>
+                  </span>
+                </span>
+              ` : ''}
+              <div class="relative z-10 p-2.5 space-y-1">
+                <div class="text-xs font-extrabold text-white truncate">${escapeHtml(p.name)}${state.privacy.hideAge ? '' : `, ${p.age}`}</div>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="px-1.5 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/30 text-[10px] font-bold text-sky-200 truncate">📍 ${escapeHtml(distBadge)}</span>
+                  <span class="text-[10px] text-slate-300 shrink-0">${escapeHtml(p.role)}</span>
+                </div>
+              </div>
             </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
 
         el.radarGridContainer.querySelectorAll('[data-radar-card]').forEach((card) => {
           card.addEventListener('click', () => openProfileInfoModal(card.dataset.radarCard));
@@ -4009,6 +4143,7 @@
           time: t,
           read: false,
           reaction: '',
+          photoUrl: '',
           ...extraFields
         };
         chatObj.messages.push(myMsg);
@@ -4300,8 +4435,7 @@
         return `
           <div class="relative w-full h-full protected-photo-guard" oncontextmenu="return false;">
             ${imgTag}
-            <div class="absolute inset-0 z-10" aria-hidden="true"></div>
-          </div>
+                      </div>
         `;
       }
 
@@ -5000,6 +5134,89 @@
         triggerHaptic('success');
         await window.LoveStudioDB?.requestHiddenPhotoAccess(person.id, state, contextLabel);
         showToast(`🔒 Запрос скрытых фото отправлен (${person.name})`);
+      }
+
+      function openThreadGiftModal() {
+        const peerId = state.activeChatUserId;
+        if (!peerId) {
+          openTelegramHubModal('gifts');
+          return;
+        }
+        const peer = getCandidateById(peerId);
+        if (!peer) {
+          openTelegramHubModal('gifts');
+          return;
+        }
+
+        const GIFT_ITEMS = [
+          { id: 'gift_rose', icon: '🌹', name: 'Роза', cost: 10 },
+          { id: 'gift_diamond', icon: '💎', name: 'Алмаз', cost: 25 },
+          { id: 'gift_crown', icon: '👑', name: 'Корона', cost: 50 },
+          { id: 'gift_rocket', icon: '🚀', name: 'Ракета', cost: 35 }
+        ];
+
+        const peerLabel = peer.isBotAdmin ? 'Бот-администратор 🛡️' : `${peer.name}${peer.age ? `, ${peer.age}` : ''}`;
+
+        el.modalSublistBody.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-white">🎁 Отправить подарок в чате</h3>
+              <p class="text-[11px] text-sky-300">Получатель: <span class="font-bold text-white">${escapeHtml(peerLabel)}</span> • Баланс: <span class="font-bold text-amber-300">⭐ ${state.starsBalance}</span></p>
+            </div>
+            <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            ${GIFT_ITEMS.map((g) => `
+              <button type="button" data-send-thread-gift="${g.id}" class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/25 hover:border-amber-400/60 text-left transition active:scale-[0.98]">
+                <div class="text-base">${g.icon} <span class="text-xs font-bold text-white">${escapeHtml(g.name)}</span></div>
+                <div class="text-[11px] font-bold text-amber-300 mt-1">⭐ ${g.cost}</div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+
+        el.modalSublist.classList.remove('hidden');
+        el.modalSublist.classList.add('flex');
+
+        document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
+
+        el.modalSublistBody.querySelectorAll('[data-send-thread-gift]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const gift = GIFT_ITEMS.find((x) => x.id === btn.dataset.sendThreadGift);
+            if (!gift) return;
+            if (!spendStars(gift.cost, `Подарок «${gift.name}» для ${peer.name}`)) return;
+
+            ensureChatExists(peer, false);
+            const chatObj = state.chats.find((c) => c.userId === peer.id);
+            if (chatObj) {
+              const t = nowHHMM();
+              const gMsg = {
+                id: 'gift-' + Date.now(),
+                sender: 'me',
+                text: `${gift.icon} Подарок: ${gift.name} (⭐ ${gift.cost})`,
+                time: t,
+                read: false,
+                reaction: ''
+              };
+              chatObj.messages.push(gMsg);
+              chatObj.lastTime = t;
+              chatObj.lastActivityAt = Date.now();
+              promoteChatToTop(peer.id, chatObj.lastActivityAt);
+              window.LoveStudioDB?.syncMessage(peer.id, gMsg, state.userProfile.name);
+              if (state.activeChatUserId === peer.id) {
+                renderThreadMessages(chatObj);
+              }
+            }
+
+            saveState();
+            updateUnreadBadge();
+            renderChatsList();
+            closeSublistModal();
+            triggerHaptic('success');
+            showToast(`⭐ -${gift.cost} • Подарок ${gift.icon} ${gift.name} отправлен для ${peer.name}`);
+          });
+        });
       }
 
       function openTelegramHubModal(initialSection = 'topup') {
@@ -5917,7 +6134,7 @@
           const q = COUPLE_QUESTIONS[Math.floor(Math.random() * COUPLE_QUESTIONS.length)];
           sendMessageInThread(`🎲 Вопрос на двоих: ${q}`);
         });
-        el.btnThreadGift?.addEventListener('click', () => openTelegramHubModal('gifts'));
+        el.btnThreadGift?.addEventListener('click', () => openThreadGiftModal());
         el.btnThreadVoice?.addEventListener('click', () => sendMessageInThread('🎤 Голосовое сообщение (0:06)'));
         el.btnThreadVideoNote?.addEventListener('click', () => sendMessageInThread('⏺ Видео-кружочек'));
         el.btnThreadPhoto?.addEventListener('click', () => {
@@ -5952,6 +6169,20 @@
         } else {
           syncOnboardingGate();
         }
+
+        let lastActivityPingAt = 0;
+        function pingUserLastSeen() {
+          const now = Date.now();
+          if (now - lastActivityPingAt < 15000) return;
+          lastActivityPingAt = now;
+          if (window.LoveStudioDB && window.LoveStudioDB.db && window.LoveStudioDB.userId) {
+            window.LoveStudioDB.db.ref(`users/${window.LoveStudioDB.userId}/lastSeen`).set(now).catch(() => {});
+          }
+        }
+        document.addEventListener('pointerdown', pingUserLastSeen, { passive: true });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') pingUserLastSeen();
+        });
 
         if (window.LoveStudioDB && window.LoveStudioDB.ready) {
           await window.LoveStudioDB.init(state);
