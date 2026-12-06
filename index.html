@@ -66,6 +66,68 @@
     #tab-topics .msg-text { font-size: 12px; color: #f1f5f9; line-height: 1.45; }
     #tab-topics .msg-media { margin-top: 6px; font-size: 11px; font-weight: 600; color: #38bdf8; }
   </style>
+
+<style id="lovestudio-premium-v2">
+/* LOVE STUDIO — LIGHT PREMIUM V2. Visual-only overrides; no JS or DOM logic changed. */
+:root{color-scheme:light;--ls-bg:#f7f5fb;--ls-card:#fff;--ls-ink:#292d40;--ls-muted:#858ba0;--ls-border:#eee8f5;--ls-pink:#e985b4;--ls-purple:#a78bfa;--ls-blue:#8bbcf5}
+html,body{background:var(--ls-bg)!important;color:var(--ls-ink)!important}
+body{background:radial-gradient(ellipse at 50% 0%,#fff 0%,#f8f4fc 48%,#eff5ff 100%)!important;padding:0!important}
+#app-shell{background:#fbfaff!important;border:1px solid #eee7f5!important;box-shadow:0 22px 70px rgba(71,49,105,.13)!important}
+#app-shell .app-view{color:var(--ls-ink)}
+#app-shell .screen-surface{background:linear-gradient(180deg,#fff 0%,#fbf8ff 65%,#f3f7ff 100%)!important}
+/* Override legacy dark utility surfaces throughout every screen/modal. */
+#app-shell [class*="bg-[#0"],#app-shell [class*="bg-[#1"],#app-shell [class*="bg-slate-9"],#app-shell [class*="bg-blue-9"],#app-shell [class*="bg-purple-9"]{background-color:#fff!important;background-image:none!important}
+#app-shell [class*="bg-white/[0.0"],#app-shell [class*="bg-white/5"],#app-shell [class*="bg-white/10"]{background-color:#f6f1fb!important}
+#app-shell [class*="text-white"],#app-shell [class*="text-slate-100"],#app-shell [class*="text-slate-200"]{color:#303449!important}
+#app-shell [class*="text-slate-300"]{color:#596176!important}
+#app-shell [class*="text-slate-400"],#app-shell [class*="text-slate-500"]{color:#858ba0!important}
+#app-shell [class*="text-sky-100"],#app-shell [class*="text-sky-200"],#app-shell [class*="text-sky-300"],#app-shell [class*="text-purple-100"],#app-shell [class*="text-purple-200"],#app-shell [class*="text-purple-300"]{color:#9472c5!important}
+#app-shell [class*="border-sky-"],#app-shell [class*="border-white/"],#app-shell [class*="border-slate-"]{border-color:#eee7f5!important}
+#app-shell .blu-pill{background:#f5effb!important;border:1px solid #eadff5!important;color:#795d9e!important}
+#app-shell .blu-gradient-btn,#app-shell .blu-active-pill{background:linear-gradient(110deg,var(--ls-pink),var(--ls-purple) 55%,var(--ls-blue))!important;color:#fff!important;border:0!important;box-shadow:0 8px 22px rgba(167,139,250,.25)!important}
+#app-shell .blu-logo-italic{background:linear-gradient(90deg,var(--ls-pink),var(--ls-purple),var(--ls-blue))!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
+/* Chat inbox — target the actual dynamically rendered data-chat-user rows. */
+#tab-chats{background:transparent!important}
+#tab-chats h1{color:#292d40!important;font-size:25px!important;letter-spacing:-.7px}
+#tab-chats #chats-list-container{display:flex!important;flex-direction:column!important;gap:9px!important;padding:9px 1px 18px!important;overflow-y:auto}
+#tab-chats #chats-list-container>[data-chat-user]{display:flex!important;align-items:center!important;min-height:78px!important;padding:12px!important;border:1px solid #eee8f5!important;border-radius:20px!important;background:#fff!important;box-shadow:0 6px 18px rgba(69,51,99,.055)!important;gap:12px!important}
+#tab-chats #chats-list-container>[data-chat-user]>div:first-child{width:54px!important;height:54px!important}
+#tab-chats #chats-list-container>[data-chat-user]>div:first-child>div{border:2px solid #fff!important;box-shadow:0 0 0 2px #eee5f7!important}
+#tab-chats #chats-list-container>[data-chat-user] span.text-sm{color:#303449!important;font-weight:750!important}
+#tab-chats #chats-list-container>[data-chat-user] span.text-xs{color:#747d92!important}
+#tab-chats #chats-list-container>[data-chat-user] span.text-\[11px\]{color:#9298a9!important}
+#tab-chats #chats-list-container>[data-chat-user] span.bg-blue-600{background:linear-gradient(135deg,var(--ls-pink),var(--ls-purple))!important;color:white!important}
+#tab-chats #chat-search-box input{background:#fff!important;border:1px solid var(--ls-border)!important;border-radius:15px!important;color:#303449!important}
+#tab-chats .btn-open-notifications,#tab-chats #btn-toggle-chat-search{background:#fff!important;border:1px solid var(--ls-border)!important;color:#9674c6!important;border-radius:14px!important}
+/* Profile cards: every content card becomes white, airy and softly rounded. */
+#tab-profile>div{border-radius:20px}
+#tab-profile [class*="bg-[#"],#tab-profile [class*="bg-slate-"],#tab-profile [class*="bg-white/"]{border-color:var(--ls-border)!important}
+#tab-profile .rounded-3xl{border-radius:24px!important}
+#tab-profile .rounded-2xl{border-radius:18px!important}
+#tab-profile button{transition:all .18s ease}
+#tab-profile input,#tab-profile textarea,#tab-profile select{background:#fff!important;border:1px solid #e9e2f2!important;border-radius:13px!important;color:#303449!important}
+/* Settings/filter controls and all form fields. */
+#app-shell input,#app-shell textarea,#app-shell select{background:#fff!important;border:1px solid #e9e2f2!important;border-radius:14px!important;color:#303449!important}
+#app-shell input::placeholder,#app-shell textarea::placeholder{color:#a0a5b3!important}
+#app-shell input:focus,#app-shell textarea:focus,#app-shell select:focus{outline:none!important;border-color:#c5a7e9!important;box-shadow:0 0 0 3px rgba(167,139,250,.13)!important}
+#app-shell [role="dialog"],#app-shell .modal,#app-shell [class*="modal"]{color:#303449}
+#app-shell .range-track-base{background:#eee7f5!important}
+#app-shell .range-track-active,#app-shell .single-blu-slider{background:linear-gradient(90deg,var(--ls-pink),var(--ls-purple),var(--ls-blue))!important}
+/* Chat thread bubbles — preserve sent/received distinction while softening colors. */
+#app-shell [id*="thread"]{color:#303449}
+#app-shell [id*="thread"] [class*="bg-[#0"],#app-shell [id*="thread"] [class*="bg-slate-9"],#app-shell [id*="thread"] [class*="bg-blue-950"]{background:#f3eef9!important;border-color:#eee7f5!important;color:#303449!important}
+/* Floating bottom navigation. */
+#app-shell>nav{position:relative!important;margin:0 10px 10px!important;padding:9px 7px!important;border:1px solid #eee7f5!important;border-radius:24px!important;background:rgba(255,255,255,.97)!important;box-shadow:0 9px 28px rgba(69,52,99,.13)!important;backdrop-filter:blur(18px)!important}
+#app-shell>nav .blu-nav-btn{color:#9a9eae!important;border-radius:17px!important;padding:7px 2px!important}
+#app-shell>nav .blu-nav-btn.text-sky-400,#app-shell>nav .blu-nav-btn[class*="text-sky-400"]{color:#946fc4!important;background:linear-gradient(135deg,#fff0f6,#f1eaff)!important}
+#app-shell>nav .blu-nav-btn svg{width:21px!important;height:21px!important}
+#app-shell>nav .blu-nav-btn span:last-child{font-size:10px!important;font-weight:750!important}
+#app-shell>nav #nav-unread-badge{background:linear-gradient(135deg,var(--ls-pink),var(--ls-purple))!important;color:#fff!important}
+#app-shell button{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+#app-shell .custom-scroll::-webkit-scrollbar-thumb{background:rgba(167,139,250,.3)!important}
+@media(max-width:360px){#app-shell>nav{margin-left:7px!important;margin-right:7px!important}#app-shell>nav .blu-nav-btn span:last-child{font-size:9px!important}}
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start bg-[#040712] text-slate-100 p-0 sm:p-4">
   <div id="app-shell" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[820px] sm:max-h-[95dvh] sm:rounded-[34px] overflow-hidden bg-[#060a17] border border-sky-400/15 shadow-2xl flex flex-col">
