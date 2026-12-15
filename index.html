@@ -71,6 +71,50 @@
     #tab-topics .msg-meta strong { color: #e0f2fe; font-weight: 700; }
     #tab-topics .msg-text { font-size: 12px; color: #f1f5f9; line-height: 1.45; }
     #tab-topics .msg-media { margin-top: 6px; font-size: 11px; font-weight: 600; color: #38bdf8; }
+  
+    /* Удобная панель управления приватными фото и запросами */
+    #thread-hidden-photo-bar {
+      background: linear-gradient(90deg, rgba(24, 21, 13, 0.98) 0%, rgba(36, 30, 16, 0.98) 100%) !important;
+      border-bottom: 1px solid rgba(243, 199, 68, 0.35) !important;
+      padding: 8px 12px !important;
+      gap: 8px !important;
+      flex-wrap: wrap !important;
+    }
+    .priv-action-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.1;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .priv-chip-request {
+      background: rgba(243, 199, 68, 0.16);
+      border: 1px solid rgba(243, 199, 68, 0.45);
+      color: #f7dc7b;
+    }
+    .priv-chip-request:hover:not(:disabled) {
+      background: rgba(243, 199, 68, 0.28);
+    }
+    .priv-chip-approve {
+      background: linear-gradient(110deg, #10b981, #059669);
+      border: 1px solid rgba(110, 231, 183, 0.55);
+      color: #ffffff;
+    }
+    .priv-chip-close {
+      background: rgba(244, 63, 94, 0.22);
+      border: 1px solid rgba(251, 113, 133, 0.55);
+      color: #fecdd3;
+    }
+    .priv-chip-close:hover {
+      background: rgba(244, 63, 94, 0.36);
+      color: #ffffff;
+    }
+
   </style>
 
 <style id="lovestudio-premium-v2">
@@ -642,7 +686,7 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
           </div>
 
           <div id="profile-safety-tools-block" class="grid grid-cols-2 gap-2">
-            <button id="btn-open-private-photos" type="button" class="py-2.5 px-3 rounded-2xl bg-[#0d1633] border border-sky-400/25 text-xs font-bold text-sky-200 hover:border-sky-400/50 transition">🔒 Запросы на фото</button>
+            <button id="btn-open-private-photos" type="button" class="py-2.5 px-3 rounded-2xl bg-[#0d1633] border border-amber-400/35 text-xs font-bold text-amber-200 hover:border-amber-400/70 transition flex items-center justify-center gap-1.5"><span>🔒 Запросы на фото</span><span id="profile-private-req-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black leading-none">0</span></button>
             <button id="btn-open-safety-timer" type="button" class="py-2.5 px-3 rounded-2xl bg-[#0d1633] border border-sky-400/25 text-xs font-bold text-sky-200 hover:border-sky-400/50 transition">🛡️ Таймер встречи</button>
           </div>
 
@@ -4201,19 +4245,25 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
           hiddenChatBanner.classList.remove('hidden');
           const isReq = state.requestedPrivateFor.includes(person.id);
           const isUnl = state.unlockedPrivateFor.includes(person.id);
+          const hasPendingReqMsg = (chatObj.messages || []).some((m) => m.hiddenRequestCard && (m.hiddenRequestCard.status || 'pending') === 'pending');
           hiddenChatBanner.innerHTML = `
-            <span class="text-purple-200 font-semibold truncate">🔒 Скрытые фото</span>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button id="btn-thread-request-hidden" type="button" ${isUnl ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[10px] font-bold ${isUnl ? 'bg-emerald-600/25 text-emerald-200' : (isReq ? 'bg-purple-600/20 border border-purple-400/35 text-purple-200' : 'bg-purple-600/35 border border-purple-400/40 text-purple-100')}">
-                ${isUnl ? '✓ Открыто' : (isReq ? 'Запросить снова' : 'Запросить скрытые')}
-              </button>
+            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+              <span class="text-xs shrink-0">${isUnl ? '🔓' : '🔒'}</span>
+              <span class="font-bold text-amber-200 truncate">
+                ${isUnl ? 'Приватные фото открыты' : (isReq || hasPendingReqMsg ? 'Есть запрос на приватные фото' : 'Приватные фото')}
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
               ${!isUnl ? `
-                <button id="btn-thread-confirm-hidden" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-600/35 border border-emerald-400/45 text-emerald-100">
-                  ✓ Подтвердить
+                <button id="btn-thread-request-hidden" type="button" class="priv-action-chip priv-chip-request">
+                  ${isReq ? '🔄 Запросить снова' : '🔒 Запросить просмотр'}
+                </button>
+                <button id="btn-thread-confirm-hidden" type="button" class="priv-action-chip priv-chip-approve">
+                  ✓ Разрешить просмотр
                 </button>
               ` : `
-                <button id="btn-thread-close-hidden-bar" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-600/35 border border-rose-400/45 text-rose-100">
-                  🔒 Закрыть альбом
+                <button id="btn-thread-close-hidden-bar" type="button" class="priv-action-chip priv-chip-close">
+                  🔒 Закрыть приватные фото
                 </button>
               `}
             </div>
@@ -4272,15 +4322,18 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
             const st = m.hiddenRequestCard.status || 'pending';
             return `
               <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
-                <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs bg-[#121c3d] border border-purple-400/35 text-purple-100 space-y-2">
-                  <div class="font-bold">🔒 Запрос на скрытые фото</div>
-                  <div class="text-[11px] text-slate-300">${escapeHtml(m.text || '')}</div>
+                <div class="w-full max-w-[90%] rounded-2xl p-3.5 text-xs bg-[#262317] border border-amber-400/45 text-amber-100 space-y-2.5 shadow-lg">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-amber-300">🔒 Запрос на приватный просмотр фото</span>
+                    <span class="text-[10px] text-slate-400">${escapeHtml(m.time)}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-200 leading-snug">${escapeHtml(m.text || 'Запрос на просмотр приватных фото')}</div>
                   ${st === 'pending' ? `
-                    <div class="flex items-center gap-2 pt-1">
-                      <button type="button" data-confirm-req-msg="${m.id}" class="px-3 py-1 rounded-xl bg-emerald-600/40 border border-emerald-400/50 text-emerald-100 text-[11px] font-bold">✓ Подтвердить</button>
-                      <button type="button" data-decline-req-msg="${m.id}" class="px-3 py-1 rounded-xl bg-rose-600/30 border border-rose-400/40 text-rose-200 text-[11px] font-bold">✕ Отклонить</button>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                      <button type="button" data-confirm-req-msg="${m.id}" class="py-2 px-2.5 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold hover:brightness-110 transition">✓ Разрешить просмотр</button>
+                      <button type="button" data-decline-req-msg="${m.id}" class="py-2 px-2.5 rounded-xl bg-rose-600/35 border border-rose-400/50 text-rose-100 text-[11px] font-bold hover:bg-rose-600/50 transition">✕ Отклонить</button>
                     </div>
-                  ` : `<div class="text-[11px] font-bold ${st === 'approved' ? 'text-emerald-300' : 'text-rose-300'}">${st === 'approved' ? '✓ Подтверждено' : '✕ Отклонено'}</div>`}
+                  ` : `<div class="text-[11px] font-extrabold ${st === 'approved' ? 'text-emerald-300' : 'text-rose-300'}">${st === 'approved' ? '✓ Просмотр разрешён' : '✕ Запрос отклонён'}</div>`}
                   <div class="text-[10px] text-slate-400">${escapeHtml(m.time)}${escapeHtml(statusMark)}</div>
                 </div>
               </div>
@@ -4293,26 +4346,27 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
             const isOpen = Boolean(alb.isOpen);
             return `
               <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
-                <div class="max-w-[85%] rounded-2xl p-3 text-xs bg-[#111b3b] border border-purple-400/40 text-slate-100 space-y-2.5">
+                <div class="w-full max-w-[90%] rounded-2xl p-3.5 text-xs bg-[#242117] border border-amber-400/45 text-slate-100 space-y-2.5 shadow-lg">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-purple-200">${isOpen ? '🔓 Скрытый альбом открыт' : '🔒 Скрытый альбом закрыт'}</span>
+                    <span class="font-extrabold text-amber-300">${isOpen ? '🔓 Приватные фото открыты' : '🔒 Приватные фото закрыты'}</span>
                     <span class="text-[10px] text-slate-400">${escapeHtml(m.time)}</span>
                   </div>
                   ${isOpen && photos.length > 0 ? `
-                    <div class="grid grid-cols-2 gap-1.5">
+                    <div class="grid grid-cols-2 gap-2">
                       ${photos.map((pUrl, i) => `
-                        <button type="button" data-view-album-photo="${escapeHtml(pUrl)}" class="h-24 rounded-xl overflow-hidden border border-purple-400/30 bg-[#070d20]">
-                          <img src="${pUrl}" alt="Скрытое фото ${i + 1}" class="w-full h-full object-cover" />
+                        <button type="button" data-view-album-photo="${escapeHtml(pUrl)}" class="h-24 rounded-xl overflow-hidden border border-amber-400/35 bg-[#14130d]">
+                          <img src="${pUrl}" alt="Приватное фото ${i + 1}" class="w-full h-full object-cover" />
                         </button>
                       `).join('')}
                     </div>
-                    <button type="button" data-close-album-msg="${m.id}" class="w-full py-1.5 rounded-xl bg-rose-600/30 border border-rose-400/45 text-rose-200 text-[11px] font-bold">
-                      🔒 Закрыть скрытый альбом
+                    <button type="button" data-close-album-msg="${m.id}" class="w-full py-2.5 px-3 rounded-xl bg-rose-600 text-white text-xs font-extrabold hover:brightness-110 transition flex items-center justify-center gap-1.5">
+                      <span>🔒</span>
+                      <span>Закрыть приватные фото</span>
                     </button>
                   ` : `
-                    <div class="text-[11px] text-slate-400">Фото скрыты в альбоме.</div>
-                    <button type="button" data-reopen-album-msg="${m.id}" class="w-full py-1.5 rounded-xl bg-emerald-600/30 border border-emerald-400/45 text-emerald-200 text-[11px] font-bold">
-                      🔓 Открыть снова
+                    <div class="text-[11px] text-slate-300">Доступ к приватным фото закрыт.</div>
+                    <button type="button" data-reopen-album-msg="${m.id}" class="w-full py-2 px-3 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:brightness-110 transition">
+                      🔓 Разрешить просмотр снова
                     </button>
                   `}
                 </div>
@@ -4829,6 +4883,17 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
         if (el.badgeGuests) el.badgeGuests.textContent = String(realCandidates.length);
         if (el.badgeLikers) el.badgeLikers.textContent = String(likers.length);
         if (el.badgeMatchesCount) el.badgeMatchesCount.textContent = String(matches.length);
+        const privBadge = document.getElementById('profile-private-req-badge');
+        if (privBadge) {
+          const pendingChatReqs = state.chats.reduce((acc, c) => acc + (c.messages || []).filter((m) => m.hiddenRequestCard && (m.hiddenRequestCard.status || 'pending') === 'pending').length, 0);
+          const totalReq = Math.max(pendingChatReqs, (state.requestedPrivateFor || []).length);
+          if (totalReq > 0) {
+            privBadge.textContent = String(totalReq);
+            privBadge.classList.remove('hidden');
+          } else {
+            privBadge.classList.add('hidden');
+          }
+        }
       }
 
       function openEditProfileModal() {
@@ -5396,29 +5461,54 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
       }
 
       function openPrivatePhotosModal() {
-        const requests = realCandidates.filter((c) => state.requestedPrivateFor.includes(c.id));
+        const pendingFromChats = state.chats
+          .filter((c) => (c.messages || []).some((m) => m.hiddenRequestCard && (m.hiddenRequestCard.status || 'pending') === 'pending'))
+          .map((c) => getCandidateById(c.userId))
+          .filter((u) => u && !u.isBotAdmin);
+
+        const reqFromList = realCandidates.filter((c) => state.requestedPrivateFor.includes(c.id));
+        const requestsMap = new Map();
+        [...pendingFromChats, ...reqFromList].forEach((u) => {
+          if (u && u.id) requestsMap.set(u.id, u);
+        });
+        const requests = Array.from(requestsMap.values());
         const unlocked = realCandidates.filter((c) => state.unlockedPrivateFor.includes(c.id));
 
         el.modalSublistBody.innerHTML = `
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-white">🔒 Доступ к скрытым фото</h3>
+            <div>
+              <h3 class="text-base font-extrabold text-white">🔒 Приватные фото: запросы и доступ</h3>
+              <p class="text-[11px] text-slate-400">Разрешайте просмотр или закрывайте доступ в один клик</p>
+            </div>
             <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
           </div>
           <div class="space-y-2">
-            <div class="text-xs font-bold text-sky-200">Запрошенные (${requests.length})</div>
-            ${requests.length === 0 ? '<div class="text-xs text-slate-400">Нет активных запросов</div>' : requests.map((u) => `
-              <div class="flex items-center justify-between p-2.5 rounded-2xl bg-[#070d20] border border-white/[0.06]">
-                <span class="text-xs font-bold text-white">${escapeHtml(u.name)}</span>
-                <button type="button" data-approve-priv="${u.id}" class="px-3 py-1 rounded-xl bg-emerald-600/30 border border-emerald-400/40 text-xs font-bold text-emerald-200">Открыть</button>
+            <div class="text-xs font-bold text-amber-300">📩 Запросы на приватный просмотр (${requests.length})</div>
+            ${requests.length === 0 ? '<div class="p-3 rounded-2xl bg-[#070d20] border border-white/[0.06] text-xs text-slate-400">Активных запросов на приватные фото нет</div>' : requests.map((u) => `
+              <div class="p-3 rounded-2xl bg-[#070d20] border border-amber-400/30 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-white truncate">${escapeHtml(u.name)}${u.age ? `, ${u.age}` : ''}</span>
+                  <span class="text-[10px] text-amber-300 font-bold">Ожидает решения</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-approve-priv="${u.id}" class="py-2 px-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:brightness-110 transition">✓ Разрешить просмотр</button>
+                  <button type="button" data-decline-priv="${u.id}" class="py-2 px-2.5 rounded-xl bg-rose-600/30 border border-rose-400/45 text-rose-100 text-xs font-bold hover:bg-rose-600/45 transition">✕ Отклонить</button>
+                </div>
               </div>
             `).join('')}
           </div>
           <div class="space-y-2">
-            <div class="text-xs font-bold text-purple-200">Открытые альбомы (${unlocked.length})</div>
-            ${unlocked.length === 0 ? '<div class="text-xs text-slate-400">Пока нет открытых альбомов</div>' : unlocked.map((u) => `
-              <div class="flex items-center justify-between p-2.5 rounded-2xl bg-[#070d20] border border-white/[0.06]">
-                <span class="text-xs font-bold text-white">${escapeHtml(u.name)}</span>
-                <button type="button" data-open-priv-info="${u.id}" class="px-3 py-1 rounded-xl blu-pill text-xs font-bold text-sky-200">Смотреть</button>
+            <div class="text-xs font-bold text-sky-200">🔓 Открытые приватные фото (${unlocked.length})</div>
+            ${unlocked.length === 0 ? '<div class="p-3 rounded-2xl bg-[#070d20] border border-white/[0.06] text-xs text-slate-400">Пока нет открытых приватных фото</div>' : unlocked.map((u) => `
+              <div class="p-3 rounded-2xl bg-[#070d20] border border-sky-400/25 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-white truncate">${escapeHtml(u.name)}</div>
+                  <div class="text-[10px] text-emerald-300 font-semibold">Просмотр разрешён</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-open-priv-info="${u.id}" class="px-2.5 py-1.5 rounded-xl blu-pill text-xs font-bold text-sky-200">Смотреть</button>
+                  <button type="button" data-close-priv-access="${u.id}" class="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold hover:brightness-110 transition">🔒 Закрыть приватные фото</button>
+                </div>
               </div>
             `).join('')}
           </div>
@@ -5429,18 +5519,62 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
         el.modalSublistBody.querySelectorAll('[data-approve-priv]').forEach((btn) => {
           btn.addEventListener('click', async () => {
             const uid = btn.dataset.approvePriv;
-            if (!state.unlockedPrivateFor.includes(uid)) state.unlockedPrivateFor.push(uid);
-            state.requestedPrivateFor = state.requestedPrivateFor.filter((x) => x !== uid);
-            saveState();
             const peerObj = getCandidateById(uid);
-            const pPhotos = (Array.isArray(peerObj.hiddenPhotos) && peerObj.hiddenPhotos.length > 0)
-              ? peerObj.hiddenPhotos
-              : ((Array.isArray(peerObj.photos) && peerObj.photos.length > 0)
-                ? peerObj.photos
-                : [getPortraitDataUrl(peerObj.avatarSeed, peerObj.name, peerObj.avatarUrl)]);
-            await window.LoveStudioDB?.respondHiddenPhotoAccess(getMyUid(), uid, true, pPhotos, state);
+            ensureChatExists(peerObj, false);
+            const chatObj = state.chats.find((c) => c.userId === uid);
+            if (chatObj) {
+              (chatObj.messages || []).forEach((m) => {
+                if (m.hiddenRequestCard) m.hiddenRequestCard.status = 'approved';
+              });
+              await confirmHiddenAlbumOpenInChat(chatObj, peerObj);
+            } else {
+              if (!state.unlockedPrivateFor.includes(uid)) state.unlockedPrivateFor.push(uid);
+              state.requestedPrivateFor = state.requestedPrivateFor.filter((x) => x !== uid);
+              saveState();
+              const pPhotos = (Array.isArray(peerObj.hiddenPhotos) && peerObj.hiddenPhotos.length > 0)
+                ? peerObj.hiddenPhotos
+                : ((Array.isArray(peerObj.photos) && peerObj.photos.length > 0)
+                  ? peerObj.photos
+                  : [getPortraitDataUrl(peerObj.avatarSeed, peerObj.name, peerObj.avatarUrl)]);
+              await window.LoveStudioDB?.respondHiddenPhotoAccess(getMyUid(), uid, true, pPhotos, state);
+            }
             openPrivatePhotosModal();
-            showToast('Доступ открыт');
+            showToast('✓ Просмотр приватных фото разрешён');
+          });
+        });
+        el.modalSublistBody.querySelectorAll('[data-decline-priv]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const uid = btn.dataset.declinePriv;
+            const peerObj = getCandidateById(uid);
+            state.requestedPrivateFor = state.requestedPrivateFor.filter((x) => x !== uid);
+            const chatObj = state.chats.find((c) => c.userId === uid);
+            if (chatObj) {
+              (chatObj.messages || []).forEach((m) => {
+                if (m.hiddenRequestCard && (m.hiddenRequestCard.status || 'pending') === 'pending') {
+                  m.hiddenRequestCard.status = 'declined';
+                }
+              });
+            }
+            saveState();
+            await window.LoveStudioDB?.respondHiddenPhotoAccess(getMyUid(), uid, false, [], state);
+            openPrivatePhotosModal();
+            showToast(`Запрос от ${peerObj.name} отклонён`);
+          });
+        });
+        el.modalSublistBody.querySelectorAll('[data-close-priv-access]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const uid = btn.dataset.closePrivAccess;
+            const peerObj = getCandidateById(uid);
+            const chatObj = state.chats.find((c) => c.userId === uid);
+            if (chatObj) {
+              await closeHiddenAlbumInChat(chatObj, peerObj);
+            } else {
+              state.unlockedPrivateFor = state.unlockedPrivateFor.filter((x) => x !== uid);
+              saveState();
+              await window.LoveStudioDB?.respondHiddenPhotoAccess(getMyUid(), uid, false, [], state);
+            }
+            openPrivatePhotosModal();
+            showToast('🔒 Приватные фото закрыты');
           });
         });
         el.modalSublistBody.querySelectorAll('[data-open-priv-info]').forEach((btn) => {
