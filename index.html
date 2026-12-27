@@ -2953,6 +2953,7 @@ body{
           chats: document.getElementById('tab-chats'),
           favorites: document.getElementById('tab-favorites'),
           profile: document.getElementById('tab-profile'),
+          requests: document.getElementById('tab-requests'),
           topics: document.getElementById('tab-topics')
         },
         btnDiscoverMenu: document.getElementById('btn-discover-menu'),
@@ -3252,6 +3253,8 @@ body{
           renderFavoritesGrid();
         } else if (tabName === 'profile') {
           renderProfileView();
+        } else if (tabName === 'requests') {
+          if (typeof window.renderRequestsTab === 'function') window.renderRequestsTab();
         } else if (tabName === 'topics') {
           openTopicsScreen();
         }
@@ -7362,29 +7365,51 @@ body{
         });
       }
 
-      function showRequestsTab() {
+            function showRequestsTab() {
+        try {
+          if (typeof state === 'object' && state) {
+            state.activeTab = 'requests';
+            if (typeof saveState === 'function') saveState();
+          }
+        } catch (_) {}
+        const modalSub = document.getElementById('modal-sublist');
+        if (modalSub) {
+          modalSub.classList.add('hidden');
+          modalSub.classList.remove('flex');
+        }
         document.querySelectorAll('.app-view').forEach((sec) => {
           sec.style.display = 'none';
           sec.classList.add('hidden');
+          sec.classList.remove('flex', 'flex-col');
         });
         const reqSec = document.getElementById('tab-requests');
         if (reqSec) {
           reqSec.style.display = 'flex';
           reqSec.classList.remove('hidden');
+          reqSec.classList.add('flex', 'flex-col');
         }
         document.querySelectorAll('.blu-nav-btn').forEach((b) => {
           const isReq = b.dataset.tab === 'requests';
           b.classList.toggle('text-sky-400', isReq);
           b.classList.toggle('text-slate-400', !isReq);
         });
+        if (typeof topicPollTimer !== 'undefined' && topicPollTimer) {
+          clearInterval(topicPollTimer);
+          topicPollTimer = null;
+        }
+        if (typeof updateUnreadBadge === 'function') updateUnreadBadge();
         renderRequestsTab();
       }
+      window.renderRequestsTab = renderRequestsTab;
+      window.openCreateRequestModal = openCreateRequestModal;
+      window.showRequestsTab = showRequestsTab;
 
       function bindRequestsUI() {
         requestsData = loadLocalRequests();
         updateRequestsBadge();
 
         document.getElementById('navRequestsBtn')?.addEventListener('click', (e) => {
+          e.preventDefault();
           e.stopImmediatePropagation();
           showRequestsTab();
         }, true);
@@ -7438,10 +7463,23 @@ body{
         setInterval(tryBindFirebase, 2500);
       }
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bindRequestsUI);
-      } else {
+      function initRequestsOnLoad() {
         bindRequestsUI();
+        try {
+          const raw = localStorage.getItem('lovestudio_real_only_state_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.activeTab === 'requests') {
+              showRequestsTab();
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initRequestsOnLoad);
+      } else {
+        initRequestsOnLoad();
       }
     })();
   </script>
