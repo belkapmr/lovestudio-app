@@ -7050,38 +7050,7 @@ body{
   <script id="lovestudio-requests-integration">
     (function () {
       const REQ_STORAGE_KEY = 'lovestudio_requests_merged_v1';
-      const SEED_REQUESTS = [
-        {
-          id: 'r1',
-          authorUid: 'seed_u2',
-          authorName: 'Максим',
-          authorAge: 31,
-          authorCity: 'Бендеры',
-          authorPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&auto=format&fit=crop',
-          format: 'Вечер / встреча',
-          city: 'Бендеры • Центр',
-          time: 'Сегодня, 20:30',
-          mode: 'pay',
-          budgetNote: '1 000 ₽',
-          details: 'Спокойная встреча на пару часов, обсудим детали в чате.',
-          createdAt: Date.now() - 3600000
-        },
-        {
-          id: 'r2',
-          authorUid: 'seed_u3',
-          authorName: 'Денис',
-          authorAge: 25,
-          authorCity: 'Кишинёв',
-          authorPhoto: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=600&auto=format&fit=crop',
-          format: 'Досуг на вечер',
-          city: 'Кишинёв',
-          time: 'Завтра, 19:00',
-          mode: 'mp',
-          budgetNote: 'Встречаюсь за МП',
-          details: 'Без предоплат, всё по взаимному согласию.',
-          createdAt: Date.now() - 1800000
-        }
-      ];
+      const SEED_REQUESTS = [];
 
       let reqFilter = 'all';
       let requestsData = [];
@@ -7483,6 +7452,192 @@ body{
       }
     })();
   </script>
+
+
+<script id="lovestudio-real-requests-only">
+(function () {
+  const REQUESTS_STORAGE_KEY = 'lovestudio_real_meet_requests_v1';
+  let firebaseRequests = [];
+  let isDemoModeBlocked = true;
+
+  function isRealRequest(req) {
+    if (!req || typeof req !== 'object') return false;
+    if (req.isDemo === true || req.demo === true || req.seed === true) return false;
+    const id = String(req.id || '');
+    if (id.startsWith('demo_') || id.startsWith('seed_') || id.startsWith('mock_')) return false;
+    if (req.status && req.status !== 'active' && req.status !== 'open') return false;
+    const author = String(req.authorName || req.name || '').trim();
+    const text = String(req.text || req.description || '').trim();
+    return Boolean(author || text);
+  }
+
+  function loadLocalRealRequests() {
+    try {
+      const raw = localStorage.getItem(REQUESTS_STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(isRealRequest) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveLocalRealRequests(list) {
+    try {
+      localStorage.setItem(REQUESTS_STORAGE_KEY, JSON.stringify(list.filter(isRealRequest)));
+    } catch (_) {}
+  }
+
+  function getMergedRealRequests() {
+    const map = new Map();
+    loadLocalRealRequests().forEach((r) => { if (r.id) map.set(String(r.id), r); });
+    firebaseRequests.forEach((r) => { if (r.id) map.set(String(r.id), r); });
+    return Array.from(map.values())
+      .filter(isRealRequest)
+      .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+  }
+
+  function subscribeFirebaseRequests() {
+    const db = window.LoveStudioDB && window.LoveStudioDB.db;
+    if (!db) return;
+    try {
+      db.ref('meet_requests').on('value', (snap) => {
+        const val = snap.exists() ? (snap.val() || {}) : {};
+        firebaseRequests = Object.entries(val).map(([k, v]) => ({ id: (v && v.id) || k, ...(v || {}) })).filter(isRealRequest);
+        saveLocalRealRequests(firebaseRequests);
+        if (typeof window.renderRequestsTab === 'function') {
+          window.renderRequestsTab();
+        }
+      });
+    } catch (_) {}
+  }
+
+  // Expose helper for creating real requests
+  window.publishRealMeetRequest = async function (payload) {
+    const db = window.LoveStudioDB && window.LoveStudioDB.db;
+    const uid = (window.LoveStudioDB && window.LoveStudioDB.userId) || 'web_anon';
+    const st = (typeof window.__getLoveStudioState === 'function') ? window.__getLoveStudioState() : null;
+    const p = (st && st.userProfile) || {};
+    const id = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    const reqObj = {
+      id,
+      authorId: uid,
+      authorName: payload.authorName || p.name || 'Участник',
+      age: Number(payload.age || p.age) || 24,
+      city: payload.city || p.city || 'Тирасполь',
+      type: payload.type || 'mp', // 'pay' | 'mp'
+      text: String(payload.text || '').trim(),
+      status: 'active',
+      isDemo: false,
+      createdAt: Date.now()
+    };
+    const current = loadLocalRealRequests();
+    current.unshift(reqObj);
+    saveLocalRealRequests(current);
+    if (db) {
+      try { await db.ref('meet_requests/' + id).set(reqObj); } catch (_) {}
+    }
+    if (typeof window.renderRequestsTab === 'function') window.renderRequestsTab();
+    return reqObj;
+  };
+
+  let activeFilter = 'all';
+
+  function renderRealRequestsList() {
+    const container = document.getElementById('requests-list-container');
+    if (!container) return;
+
+    const allReal = getMergedRealRequests().filter((r) => {
+      if (activeFilter === 'pay') return r.type === 'pay';
+      if (activeFilter === 'mp') return r.type === 'mp';
+      return true;
+    });
+
+    const badge = document.getElementById('nav-requests-badge');
+    if (badge) {
+      const totalCount = getMergedRealRequests().length;
+      if (totalCount > 0) {
+        badge.textContent = String(totalCount);
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+      } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+      }
+    }
+
+    if (allReal.length === 0) {
+      container.innerHTML = `
+        <div class="py-12 px-4 text-center rounded-2xl bg-[#121212] border border-[#262626] space-y-2">
+          <div class="text-2xl">📭</div>
+          <div class="text-sm font-bold text-white">Настоящих запросов на встречу пока нет</div>
+          <p class="text-xs text-slate-400">Демо-объявления отключены. Нажмите «+ Запрос», чтобы опубликовать реальное объявление.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = allReal.map((r) => {
+      const badgeHtml = r.type === 'pay'
+        ? '<span class="req-badge-pay">Готов оплатить</span>'
+        : '<span class="req-badge-mp">Встречаюсь за МП</span>';
+      const dt = r.createdAt
+        ? new Date(Number(r.createdAt)).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+        : '';
+      return `
+        <article class="req-card space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white truncate">${String(r.authorName || 'Участник').replace(/</g,'&lt;')}${r.age ? `, ${r.age}` : ''}</div>
+              <div class="text-[10px] text-slate-400">${String(r.city || '').replace(/</g,'&lt;')}${dt ? ` • ${dt}` : ''}</div>
+            </div>
+            ${badgeHtml}
+          </div>
+          <p class="text-xs text-slate-200 leading-relaxed whitespace-pre-line">${String(r.text || '').replace(/</g,'&lt;')}</p>
+        </article>
+      `;
+    }).join('');
+  }
+
+  // Override any existing renderRequestsTab with real-only renderer
+  window.renderRequestsTab = renderRealRequestsList;
+
+  document.querySelectorAll('.req-filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.dataset.reqFilter || 'all';
+      document.querySelectorAll('.req-filter-btn').forEach((b) => {
+        const act = b.dataset.reqFilter === activeFilter;
+        b.className = `req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 ${act ? 'blu-active-pill' : 'blu-pill'}`;
+      });
+      renderRealRequestsList();
+    });
+  });
+
+  const resetBtn = document.getElementById('btn-requests-demo-reset');
+  if (resetBtn) {
+    resetBtn.textContent = 'Обновить';
+    resetBtn.addEventListener('click', () => {
+      // Never inject demo requests on reset
+      isDemoModeBlocked = true;
+      renderRealRequestsList();
+    });
+  }
+
+  // Hook into Firebase once ready
+  let tries = 0;
+  const pollDb = setInterval(() => {
+    tries++;
+    if (window.LoveStudioDB && window.LoveStudioDB.db) {
+      clearInterval(pollDb);
+      subscribeFirebaseRequests();
+    } else if (tries > 40) {
+      clearInterval(pollDb);
+    }
+  }, 250);
+
+  // Initial render
+  renderRealRequestsList();
+})();
+</script>
 
 </body>
 </html>
