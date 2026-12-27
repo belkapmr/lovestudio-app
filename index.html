@@ -3066,7 +3066,9 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
       }
 
       function syncLocationLabel() {
-        el.discoverLocationLabel.textContent = `${state.userProfile.city || 'Тирасполь'} • ${state.filters.maxDistance} км`;
+        const d = Number(state.filters.maxDistance);
+        const distText = d >= 150 ? '150+ км' : `${d} км`;
+        el.discoverLocationLabel.textContent = `${state.userProfile.city || 'Тирасполь'} • ${distText}`;
       }
 
       async function refreshRealMembersFromFirebase(showNotify = false) {
@@ -3444,7 +3446,12 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
           .filter((c) => {
             if (swiped.has(c.id) || hidden.has(c.id) || blocked.has(c.id)) return false;
             if (c.age < f.minAge || c.age > f.maxAge) return false;
-            if (typeof c.distance === 'number' && f.maxDistance < 150 && c.distance > f.maxDistance) return false;
+            if (f.maxDistance < 150) {
+              const distKm = typeof c.distance === 'number' && !Number.isNaN(c.distance)
+                ? c.distance
+                : (typeof c.distanceMeters === 'number' && !Number.isNaN(c.distanceMeters) ? c.distanceMeters / 1000 : null);
+              if (distKm !== null && distKm > f.maxDistance) return false;
+            }
             if (f.role && f.role !== 'Все' && c.role !== f.role && c.secondaryRole !== f.role) return false;
             if (f.goal && f.goal !== 'Все' && c.goal !== f.goal) return false;
             return true;
@@ -3806,7 +3813,12 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
         const q = (state.radarSearch || '').trim().toLowerCase();
         const filteredRaw = realCandidates.filter((c) => {
           if (state.blockedIds.includes(c.id) || state.hiddenIds.includes(c.id)) return false;
-          if (typeof c.distance === 'number' && state.radarRadius < 999 && c.distance > state.radarRadius) return false;
+          if (state.radarRadius < 999) {
+            const distKm = typeof c.distance === 'number' && !Number.isNaN(c.distance)
+              ? c.distance
+              : (typeof c.distanceMeters === 'number' && !Number.isNaN(c.distanceMeters) ? c.distanceMeters / 1000 : null);
+            if (distKm !== null && distKm > state.radarRadius) return false;
+          }
           if (state.radarOnlineOnly && !c.online) return false;
           if (state.radarReadyOnly && !c.readyTonight) return false;
           if (state.radarInterest && !(c.interests || []).includes(state.radarInterest)) return false;
@@ -5804,8 +5816,12 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
         });
         el.discoverRadarPanel?.querySelectorAll('.radar-radius-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            state.radarRadius = Number(btn.dataset.radarRadius);
+            const r = Number(btn.dataset.radarRadius);
+            state.radarRadius = r;
+            state.filters.maxDistance = r >= 999 ? 150 : r;
             saveState();
+            syncLocationLabel();
+            updateFilterDot();
             renderRadarPanel();
           });
         });
@@ -5937,6 +5953,9 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
         el.btnFiltersBack?.addEventListener('click', closeFiltersScreen);
         el.btnFiltersReset?.addEventListener('click', () => {
           state.filters = { minAge: 18, maxAge: 60, maxDistance: 50, role: 'Все', goal: 'Все' };
+          state.radarRadius = 50;
+          saveState();
+          syncLocationLabel();
           openFiltersScreen();
         });
         el.filtersAgeMin?.addEventListener('input', syncFilterSlidersUI);
@@ -5961,10 +5980,13 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
           if (minA > maxA) { const t = minA; minA = maxA; maxA = t; }
           state.filters.minAge = minA;
           state.filters.maxAge = maxA;
-          state.filters.maxDistance = Number(el.filtersDistanceSlider.value);
+          const distVal = Number(el.filtersDistanceSlider.value);
+          state.filters.maxDistance = distVal;
+          state.radarRadius = distVal >= 150 ? 999 : distVal;
           saveState();
           window.LoveStudioDB?.syncUser(state);
           updateFilterDot();
+          syncLocationLabel();
           closeFiltersScreen();
           if (state.activeTab === 'discover') {
             if (state.discoverMode === 'radar') renderRadarPanel();
