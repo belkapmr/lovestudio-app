@@ -197,16 +197,31 @@ body{
 #radar-grid-container{
   display:grid!important;
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  gap:2px!important;
-  padding:2px 0 8px 0!important;
+  grid-auto-rows:156px!important;
+  gap:3px!important;
+  padding:2px 0 12px 0!important;
   align-content:start!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
 }
 #radar-grid-container > [data-radar-card]{
-  height:auto!important;
-  aspect-ratio:1 / 1.12!important;
-  border-radius:2px!important;
+  position:relative!important;
+  height:156px!important;
+  min-height:156px!important;
+  max-height:156px!important;
+  aspect-ratio:auto!important;
+  border-radius:4px!important;
   border:none!important;
   background:#141414!important;
+  overflow:hidden!important;
+}
+#radar-grid-container > [data-radar-card] > img{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:top center!important;
 }
 #radar-grid-container > [data-radar-card]:active{opacity:0.85}
 
@@ -256,13 +271,29 @@ body{
 #favorites-grid-container{
   display:grid!important;
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  gap:2px!important;
+  grid-auto-rows:156px!important;
+  gap:3px!important;
+  align-content:start!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
 }
 #favorites-grid-container > [data-fav-card]{
-  height:auto!important;
-  aspect-ratio:1 / 1.12!important;
-  border-radius:2px!important;
+  position:relative!important;
+  height:156px!important;
+  min-height:156px!important;
+  max-height:156px!important;
+  aspect-ratio:auto!important;
+  border-radius:4px!important;
   border:none!important;
+  overflow:hidden!important;
+}
+#favorites-grid-container > [data-fav-card] > img{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:top center!important;
 }
 
 /* Profile flat dark cards */
@@ -4016,7 +4047,7 @@ body{
           const distBadge = formatDistanceBadgeShort(p);
           return `
             <div data-radar-card="${p.id}" class="relative overflow-hidden bg-[#141414] flex flex-col justify-end cursor-pointer">
-              ${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}
+              ${renderPortraitImg(p.avatarSeed, p.name, 'absolute inset-0 w-full h-full object-cover object-top', p.avatarUrl)}
               <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"></div>
               <div class="relative z-10 px-1.5 pb-1.5 pt-4">
                 <div class="flex items-center gap-1 min-w-0">
@@ -4532,7 +4563,7 @@ body{
 
         el.favoritesGridContainer.innerHTML = favs.map((p) => `
           <div data-fav-card="${p.id}" class="relative h-48 rounded-2xl overflow-hidden border border-sky-400/20 bg-[#0c1530] flex flex-col justify-end cursor-pointer">
-            ${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}
+            ${renderPortraitImg(p.avatarSeed, p.name, 'absolute inset-0 w-full h-full object-cover object-top', p.avatarUrl)}
             <div class="absolute inset-0 bg-gradient-to-t from-[#040712] via-[#040712]/25 to-transparent"></div>
             <div class="relative z-10 p-2.5">
               <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}${state.privacy.hideAge ? '' : `, ${p.age}`}</div>
