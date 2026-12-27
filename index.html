@@ -3,50 +3,75 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#151510" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="LoveStudio" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="manifest" href="./manifest.json" />
-  <title>LoveStudio</title>
+  <title>LoveStudio — Превью «Запросы»</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    html, body { width: 100%; max-width: 100%; margin: 0; background: #000000; color: #ffffff; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
-    #app-shell { width: 100%; max-width: 430px; height: var(--tg-viewport-stable-height, 100dvh); overflow: hidden; }
-    .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
-    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: #333333; border-radius: 9999px; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .blu-pill { background: #181818; border: 1px solid #2e2e2e; color: #e5e5e5; border-radius: 8px; }
-    .blu-active-pill { background: #f7c900; border: 1px solid #f7c900; color: #000000; font-weight: 800; border-radius: 8px; }
-    .gr-yellow-btn { background: #f7c900; color: #000000; border: 1px solid #f7c900; font-weight: 800; }
-    .gr-dark-btn { background: #181818; color: #ffffff; border: 1px solid #303030; font-weight: 700; }
-
-    /* Strict mode isolation: Swipes vs Participants wall */
-    #tab-discover[data-discovery-mode="swipe"] #discover-radar-panel { display: none !important; }
-    #tab-discover[data-discovery-mode="radar"] #discover-card-stack,
-    #tab-discover[data-discovery-mode="radar"] #discover-action-bar { display: none !important; }
-
-    /* Tight 3-column Grindr grid */
-    #radar-grid-container, #favorites-grid-container {
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #000000;
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #333333;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .blu-pill {
+      background: #181818;
+      border: 1px solid #2e2e2e;
+      color: #e5e5e5;
+      border-radius: 8px;
+    }
+    .blu-active-pill {
+      background: #f7c900;
+      border: 1px solid #f7c900;
+      color: #000000;
+      font-weight: 800;
+      border-radius: 8px;
+    }
+    .gr-yellow-btn {
+      background: #f7c900;
+      color: #000000;
+      border: 1px solid #f7c900;
+      font-weight: 800;
+    }
+    .gr-dark-btn {
+      background: #181818;
+      color: #ffffff;
+      border: 1px solid #303030;
+      font-weight: 700;
+    }
+    .radar-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
-      padding: 2px 0 12px 0;
     }
     .radar-tile {
       position: relative;
-      height: 156px;
-      border-radius: 6px;
+      height: 152px;
+      border-radius: 8px;
       overflow: hidden;
       background: #141414;
       border: 1px solid #242424;
@@ -63,131 +88,130 @@
       position: absolute;
       inset: auto 0 0 0;
       padding: 18px 6px 6px 6px;
-      background: linear-gradient(to top, rgba(0,0,0,0.88), rgba(0,0,0,0));
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0));
       font-size: 11px;
       line-height: 1.2;
     }
-    .swipe-card {
-      position: absolute;
-      inset: 0;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid #262626;
-      background: #121212;
-      touch-action: none;
-      transition: transform 0.2s ease, opacity 0.2s ease;
+    .modal-pop {
+      animation: modalPopIn 0.16s ease-out;
     }
-    .modal-pop { animation: modalPopIn 0.18s ease-out; }
-    @keyframes modalPopIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    @keyframes modalPopIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
   </style>
-
-<style id="remove-swipe-profiles-css">
-  #discover-card-stack,
-  #discover-action-bar,
-  .swipe-card { display: none !important; }
-</style>
-
 </head>
-<body class="min-h-screen flex flex-col items-center justify-start bg-[#000000] text-white p-0 sm:p-4">
-  <div id="app-shell" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[820px] sm:max-h-[95dvh] sm:rounded-[16px] overflow-hidden bg-[#000000] border border-[#262626] flex flex-col">
+<body class="min-h-screen w-full bg-[#000000] text-white flex flex-col items-center justify-start p-0 sm:p-4">
+  <!-- Mobile 430px Telegram Mini App Frame -->
+  <div id="app-shell" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[820px] sm:max-h-[95dvh] sm:rounded-[18px] overflow-hidden bg-[#000000] border border-[#262626] flex flex-col shadow-2xl">
 
-    <!-- DISCOVER -->
-    <section id="tab-discover" data-discovery-mode="radar" class="app-view flex-1 flex flex-col overflow-hidden px-2.5 pt-2.5 pb-2">
-      <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
-        <button id="btn-location-selector" type="button" class="px-2.5 py-1.5 blu-pill text-[11px] font-semibold flex items-center gap-1 truncate">
-          <span>📍</span>
-          <span id="discover-location-label" class="truncate">Тирасполь • 50 км</span>
-        </button>
-        <div class="flex items-center gap-1 p-0.5 rounded-[9px] bg-[#111111] border border-[#262626] shrink-0">
-          <button id="btn-mode-swipe" type="button" class="px-2.5 py-1 text-[11px] font-bold text-neutral-300 hover:text-white">Свайпы</button>
-          <button id="btn-mode-radar" type="button" class="px-2.5 py-1 text-[11px] font-bold blu-active-pill">Участники</button>
-        </div>
+    <!-- Top Mini App Bar -->
+    <header class="px-3 py-2 bg-[#0a0a0a] border-b border-[#1d1d1d] flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#f7c900] shrink-0"></span>
+        <span class="text-xs font-extrabold tracking-wide truncate">LoveStudio • Превью</span>
       </div>
+      <button id="btn-demo-reset" type="button" class="px-2 py-1 rounded-[7px] bg-[#161616] border border-[#2c2c2c] text-[10px] font-bold text-neutral-300 hover:text-white shrink-0">
+        Сброс демо
+      </button>
+    </header>
 
-      <div id="discover-radar-panel" class="flex-1 flex flex-col overflow-hidden space-y-2 min-h-0">
-        <input id="radar-search-input" type="text" placeholder="Поиск по имени, городу или интересу..." class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#f7c900] shrink-0" />
-        <div id="radar-interest-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0"></div>
-        <div id="radar-grid-container" class="flex-1 overflow-y-auto custom-scroll min-h-0"></div>
-      </div>
-
-      </section>
-
-    <!-- CHATS -->
-    <section id="tab-chats" class="app-view hidden flex-1 flex flex-col overflow-hidden px-3 pt-3 pb-2">
-      <div class="flex items-center justify-between mb-2 shrink-0">
-        <h1 class="text-xl font-extrabold">Чаты</h1>
-        <span id="chats-count-label" class="text-xs text-neutral-400"></span>
-      </div>
-      <div id="chats-list-container" class="flex-1 overflow-y-auto custom-scroll divide-y divide-[#1f1f1f]"></div>
-    </section>
-
-    <!-- FAVORITES -->
-    <section id="tab-favorites" class="app-view hidden flex-1 flex flex-col overflow-hidden px-2.5 pt-3 pb-2">
-      <div class="flex items-center justify-between mb-2 shrink-0">
-        <h1 class="text-xl font-extrabold">Избранное</h1>
-        <span id="favorites-count-label" class="text-xs text-neutral-400"></span>
-      </div>
-      <div id="favorites-grid-container" class="flex-1 overflow-y-auto custom-scroll"></div>
-    </section>
-
-    <!-- PROFILE -->
-    <section id="tab-profile" class="app-view hidden flex-1 flex flex-col overflow-y-auto custom-scroll px-3 pt-3 pb-4 space-y-3">
-      <div class="p-3 rounded-[10px] bg-[#141414] border border-[#262626] flex items-center gap-3">
-        <img id="my-profile-avatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop" alt="Me" class="w-16 h-16 rounded-[10px] object-cover border border-[#333333]" />
-        <div class="min-w-0 flex-1">
-          <div id="my-profile-name" class="text-base font-extrabold truncate">Виталий, 28</div>
-          <div id="my-profile-city" class="text-xs text-neutral-400 truncate">Тирасполь • Онлайн</div>
-          <div class="mt-1.5 flex gap-1.5">
-            <button id="btn-open-albums-modal" type="button" class="px-2.5 py-1 rounded-[7px] gr-yellow-btn text-[11px]">Альбомы</button>
-            <button id="btn-reset-demo-data" type="button" class="px-2.5 py-1 rounded-[7px] gr-dark-btn text-[11px]">Сброс</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-3 rounded-[10px] bg-[#141414] border border-[#262626] space-y-2">
-        <div class="text-xs font-bold text-[#f7c900]">О себе</div>
-        <textarea id="my-bio-input" rows="3" class="w-full p-2.5 rounded-[8px] bg-[#1a1a1a] border border-[#2e2e2e] text-xs text-white focus:outline-none focus:border-[#f7c900]" placeholder="Расскажи о себе..."></textarea>
-        <button id="btn-save-bio" type="button" class="w-full py-2 rounded-[8px] gr-yellow-btn text-xs">Сохранить анкету</button>
-      </div>
-    </section>
-
-    <!-- REQUESTS -->
-    <section id="tab-requests" class="app-view hidden flex-1 flex flex-col overflow-hidden px-3 pt-3 pb-2 space-y-2">
+    <!-- REQUESTS TAB (default active for immediate testing) -->
+    <section id="tab-requests" class="app-view flex-1 flex flex-col overflow-hidden px-3 pt-3 pb-2 space-y-2.5 min-h-0">
       <div class="flex items-center justify-between gap-2 shrink-0">
-        <div>
+        <div class="min-w-0">
           <h1 class="text-lg font-extrabold leading-tight">Запросы на встречу</h1>
-          <div class="text-[10px] text-neutral-400">Без оплат в приложении • договорённость в чате</div>
+          <p class="text-[10px] text-neutral-400 truncate">Без оплат в приложении • детали согласуются в чате</p>
         </div>
-        <button id="btn-open-create-request" type="button" class="px-3 py-1.5 rounded-[8px] gr-yellow-btn text-xs shrink-0">+ Запрос</button>
+        <button id="btn-open-create-request" type="button" class="px-3 py-1.5 rounded-[8px] gr-yellow-btn text-xs shrink-0">
+          + Запрос
+        </button>
       </div>
 
+      <!-- Filter Pills -->
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0">
         <button type="button" data-req-filter="all" class="req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 blu-active-pill">Все</button>
         <button type="button" data-req-filter="pay" class="req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 blu-pill">Готов оплатить</button>
         <button type="button" data-req-filter="mp" class="req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 blu-pill">Встречаюсь за МП</button>
       </div>
 
-      <div id="requests-list-container" class="flex-1 overflow-y-auto custom-scroll space-y-2 pb-2"></div>
+      <!-- Request Cards List -->
+      <div id="requests-list-container" class="flex-1 overflow-y-auto custom-scroll space-y-2 pb-2 min-h-0"></div>
     </section>
 
-    <!-- TOPICS -->
-    <section id="tab-topics" class="app-view hidden flex-1 flex flex-col overflow-hidden px-3 pt-3 pb-2">
-      <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
-        <h3 class="text-base font-extrabold">Разделы группы</h3>
-        <button id="refreshTopicBtn" type="button" class="px-3 py-1.5 rounded-[8px] bg-[#181818] border border-[#2e2e2e] text-[#f7c900] text-xs font-bold">Обновить</button>
+    <!-- DISCOVER TAB -->
+    <section id="tab-discover" class="app-view hidden flex-1 flex flex-col overflow-hidden px-2.5 pt-3 pb-2 space-y-2 min-h-0">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <h1 class="text-lg font-extrabold">Участники</h1>
+        <span class="text-[11px] text-neutral-400">Бендеры / Тирасполь</span>
       </div>
-      <div id="topics-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1.5 mb-2 shrink-0"></div>
-      <div id="topic-messages-list" class="flex-1 overflow-y-auto custom-scroll space-y-2 pb-2"></div>
+      <input id="discover-search" type="text" placeholder="Поиск по имени или городу..." class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#f7c900] shrink-0" />
+      <div id="radar-grid-container" class="radar-grid flex-1 overflow-y-auto custom-scroll pb-2 min-h-0"></div>
     </section>
 
-    <!-- BOTTOM NAV -->
-    <nav class="bg-[#0a0a0a] border-t border-[#222222] px-1.5 py-1.5 flex items-center justify-around shrink-0 z-20">
-      <button data-tab="discover" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-[#f7c900]">
+    <!-- CHATS TAB -->
+    <section id="tab-chats" class="app-view hidden flex-1 flex flex-col overflow-hidden px-3 pt-3 pb-2 min-h-0">
+      <div class="flex items-center justify-between mb-2 shrink-0">
+        <h1 class="text-lg font-extrabold">Чаты</h1>
+        <span id="chats-count-label" class="text-xs text-neutral-400"></span>
+      </div>
+      <div id="chats-list-container" class="flex-1 overflow-y-auto custom-scroll divide-y divide-[#1f1f1f] min-h-0"></div>
+    </section>
+
+    <!-- FAVORITES TAB -->
+    <section id="tab-favorites" class="app-view hidden flex-1 flex flex-col overflow-hidden px-2.5 pt-3 pb-2 min-h-0">
+      <div class="flex items-center justify-between mb-2 shrink-0">
+        <h1 class="text-lg font-extrabold">Избранное</h1>
+        <span id="favorites-count-label" class="text-xs text-neutral-400"></span>
+      </div>
+      <div id="favorites-grid-container" class="radar-grid flex-1 overflow-y-auto custom-scroll pb-2 min-h-0"></div>
+    </section>
+
+    <!-- PROFILE TAB -->
+    <section id="tab-profile" class="app-view hidden flex-1 flex flex-col overflow-y-auto custom-scroll px-3 pt-3 pb-4 space-y-3 min-h-0">
+      <div class="p-3 rounded-[10px] bg-[#141414] border border-[#262626] flex items-center gap-3">
+        <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&auto=format&fit=crop" onerror="this.src='https://placehold.co/120x120/181818/f7c900?text=U1'" alt="Me" class="w-14 h-14 rounded-[10px] object-cover object-top border border-[#333333]" />
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-extrabold truncate">Алексей, 27 (Ваш профиль • u1)</div>
+          <div class="text-xs text-neutral-400 truncate">Тирасполь • Онлайн</div>
+        </div>
+      </div>
+      <div class="p-3 rounded-[10px] bg-[#141414] border border-[#262626] space-y-2">
+        <div class="text-xs font-bold text-[#f7c900]">О себе</div>
+        <textarea id="my-bio-input" rows="3" class="w-full p-2.5 rounded-[8px] bg-[#1a1a1a] border border-[#2e2e2e] text-xs text-white focus:outline-none focus:border-[#f7c900]"></textarea>
+        <button id="btn-save-bio" type="button" class="w-full py-2 rounded-[8px] gr-yellow-btn text-xs">Сохранить анкету</button>
+      </div>
+    </section>
+
+    <!-- TOPICS TAB -->
+    <section id="tab-topics" class="app-view hidden flex-1 flex flex-col overflow-hidden px-3 pt-3 pb-2 min-h-0">
+      <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
+        <h1 class="text-lg font-extrabold">Разделы</h1>
+        <span class="text-[11px] text-neutral-400">Правила и досуг</span>
+      </div>
+      <div class="space-y-2 overflow-y-auto custom-scroll pb-2">
+        <div class="p-3 rounded-[10px] bg-[#141414] border border-[#262626]">
+          <div class="text-xs font-bold text-[#f7c900] mb-1">Формат запросов</div>
+          <p class="text-xs text-neutral-300">Карточки «Готов оплатить» и «Встречаюсь за МП» помогают заранее обозначить ожидания. Оплата внутри приложения отключена.</p>
+        </div>
+        <div class="p-3 rounded-[10px] bg-[#141414] border border-[#262626]">
+          <div class="text-xs font-bold text-[#f7c900] mb-1">Безопасность</div>
+          <p class="text-xs text-neutral-300">Не отправляйте предоплаты незнакомцам и фиксируйте время/место встречи в чате.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast banner (replaces alert/confirm) -->
+    <div id="toast-banner" class="hidden pointer-events-none absolute left-3 right-3 bottom-[62px] z-40 px-3 py-2 rounded-[9px] bg-[#181818] border border-[#f7c900]/70 text-xs font-semibold text-white shadow-lg text-center"></div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bg-[#0a0a0a] border-t border-[#222222] px-1 py-1.5 flex items-center justify-around shrink-0 z-20">
+      <button data-tab="discover" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-neutral-400">
         <span>🧭</span><span>Знакомства</span>
       </button>
       <button data-tab="chats" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-neutral-400 relative">
         <span>💬</span><span>Чаты</span>
-        <span id="nav-unread-badge" class="hidden absolute top-0.5 right-3 px-1.5 rounded-full bg-[#f7c900] text-black text-[9px] font-extrabold">0</span>
+        <span id="nav-chats-badge" class="hidden absolute top-0.5 right-2 px-1.5 rounded-full bg-[#f7c900] text-black text-[9px] font-extrabold">0</span>
       </button>
       <button data-tab="favorites" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-neutral-400">
         <span>⭐</span><span>Избранное</span>
@@ -195,8 +219,9 @@
       <button data-tab="profile" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-neutral-400">
         <span>👤</span><span>Профиль</span>
       </button>
-      <button data-tab="requests" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-neutral-400">
+      <button data-tab="requests" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-[#f7c900] relative">
         <span>📩</span><span>Запросы</span>
+        <span id="nav-requests-badge" class="hidden absolute top-0.5 right-1.5 px-1.5 rounded-full bg-[#f7c900] text-black text-[9px] font-extrabold">0</span>
       </button>
       <button data-tab="topics" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-neutral-400">
         <span>🗂️</span><span>Разделы</span>
@@ -204,345 +229,437 @@
     </nav>
   </div>
 
-  <!-- PROFILE / ALBUM MODAL -->
-  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2">
+  <!-- Modal -->
+  <div id="app-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2">
     <div class="modal-pop w-full max-w-[420px] max-h-[88dvh] overflow-y-auto custom-scroll rounded-[12px] bg-[#121212] border border-[#2c2c2c] p-3.5 space-y-3">
       <div class="flex items-start justify-between gap-2">
-        <div id="modal-profile-title" class="text-base font-extrabold">Профиль</div>
+        <div id="modal-title" class="text-base font-extrabold">Окно</div>
         <button id="btn-close-modal" type="button" class="px-2.5 py-1 rounded-[7px] bg-[#1e1e1e] text-xs font-bold text-neutral-200">Закрыть</button>
       </div>
-      <div id="modal-profile-body" class="space-y-3"></div>
+      <div id="modal-body" class="space-y-3"></div>
     </div>
   </div>
 
   <script>
     (function () {
-      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-      if (tg) {
-        try { tg.ready(); tg.expand(); } catch (_) {}
-      }
-
-      const STORAGE_KEY = 'lovestudio_state_v3_4';
+      const STORAGE_KEY = 'lovestudio_requests_preview_v1';
 
       const SEED_USERS = [
         {
-          id: 'u1', name: 'Алексей', age: 27, city: 'Тирасполь', distanceKm: 3, online: true,
-          bio: 'Кофе по утрам, прогулки у Днестра и честные разговоры.',
-          interests: ['Кофе', 'Прогулки', 'Кино'],
-          photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=700&auto=format&fit=crop',
-          privateAlbum: [
-            'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=500&auto=format&fit=crop',
-            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop'
-          ]
+          id: 'u1',
+          name: 'Алексей',
+          age: 27,
+          city: 'Тирасполь',
+          distanceKm: 3,
+          online: true,
+          bio: 'Кофе по утрам, прогулки у Днестра и чёткие договорённости.',
+          photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=600&auto=format&fit=crop'
         },
         {
-          id: 'u2', name: 'Максим', age: 31, city: 'Бендеры', distanceKm: 11, online: true,
-          bio: 'Зал, электроника и поездки на выходные.',
-          interests: ['Спорт', 'Путешествия', 'Музыка'],
-          photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=700&auto=format&fit=crop',
-          privateAlbum: [
-            'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=500&auto=format&fit=crop'
-          ]
+          id: 'u2',
+          name: 'Максим',
+          age: 31,
+          city: 'Бендеры',
+          distanceKm: 11,
+          online: true,
+          bio: 'Зал, поездки на выходные и живое общение.',
+          photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&auto=format&fit=crop'
         },
         {
-          id: 'u3', name: 'Денис', age: 25, city: 'Кишинёв', distanceKm: 44, online: false,
-          bio: 'Дизайн, винил и уютные бары.',
-          interests: ['Музыка', 'Кино', 'Искусство'],
-          photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=700&auto=format&fit=crop',
-          privateAlbum: []
+          id: 'u3',
+          name: 'Денис',
+          age: 25,
+          city: 'Кишинёв',
+          distanceKm: 44,
+          online: false,
+          bio: 'Дизайн, винил и уютные вечера.',
+          photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=600&auto=format&fit=crop'
         },
         {
-          id: 'u4', name: 'Артём', age: 29, city: 'Рыбница', distanceKm: 49, online: true,
-          bio: 'Готовлю десерты, люблю настолки и автопутешествия.',
-          interests: ['Кулинария', 'Путешествия', 'Настолки'],
-          photo: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=700&auto=format&fit=crop',
-          privateAlbum: [
-            'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=500&auto=format&fit=crop'
-          ]
-        },
-        {
-          id: 'u5', name: 'Илья', age: 33, city: 'Тирасполь', distanceKm: 6, online: true,
-          bio: 'Фотография, архитектура и тихие вечера.',
-          interests: ['Фото', 'Искусство', 'Кофе'],
-          photo: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=700&auto=format&fit=crop',
-          privateAlbum: []
-        },
-        {
-          id: 'u6', name: 'Никита', age: 24, city: 'Бендеры', distanceKm: 14, online: false,
-          bio: 'Ищу компанию на тренировку или концерт.',
-          interests: ['Спорт', 'Музыка', 'Прогулки'],
-          photo: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=700&auto=format&fit=crop',
-          privateAlbum: []
+          id: 'u4',
+          name: 'Артём',
+          age: 29,
+          city: 'Рыбница',
+          distanceKm: 49,
+          online: true,
+          bio: 'Люблю настолки, ужины и честные границы.',
+          photo: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=600&auto=format&fit=crop'
         }
       ];
 
-      const TOPICS_DATA = {
-        'Знакомства': [
-          { author: 'Алексей', time: '14:10', text: 'Кто сегодня вечером свободен в центре Тирасполя?', media: '' },
-          { author: 'Артём', time: '13:42', text: 'Добавил новые фото в приватный альбом — пишите в ЛС.', media: 'Приватный альбом' }
-        ],
-        'Встречи': [
-          { author: 'Максим', time: 'Вчера', text: 'Планируем выезд на выходные, отпишитесь кому интересно.', media: 'Геолокация' }
-        ],
-        'Правила': [
-          { author: 'Админ', time: 'Закреплено', text: 'Уважайте границы участников, без спама и фейковых анкет.' }
-        ]
-      };
-
-      const defaultState = {
-        mode: 'radar',
-        activeTab: 'discover',
-        search: '',
-        interest: 'Все',
-        swipeIndex: 0,
-        passedIds: [],
-        likedIds: ['u1'],
-        favorites: ['u1', 'u2'],
-        unlockedAlbums: [],
-        myBio: 'Ищу живое общение, прогулки и надёжных людей рядом.',
-        chats: {
-          u1: [{ from: 'them', text: 'Привет! Видел тебя в радаре.', time: '14:05' }],
-          u2: [{ from: 'them', text: 'Заглядывай на кофе, если будешь в Бендерах.', time: '12:30' }]
+      const SEED_REQUESTS = [
+        {
+          id: 'r1',
+          userId: 'u2',
+          format: 'Вечер / встреча',
+          city: 'Бендеры • Центр',
+          time: 'Сегодня, 20:30',
+          mode: 'pay',
+          budgetNote: '1 000 ₽',
+          details: 'Спокойная встреча на пару часов, обсудим детали в чате.'
         },
-        activeTopic: 'Знакомства'
-      };
+        {
+          id: 'r2',
+          userId: 'u3',
+          format: 'Досуг на вечер',
+          city: 'Кишинёв',
+          time: 'Завтра, 19:00',
+          mode: 'mp',
+          budgetNote: 'Встречаюсь за МП',
+          details: 'Без предоплат, всё по взаимному согласию.'
+        },
+        {
+          id: 'r3',
+          userId: 'u1',
+          format: 'Кофе / прогулка',
+          city: 'Тирасполь • Центр',
+          time: 'Сегодня, 21:00',
+          mode: 'pay',
+          budgetNote: '500 MDL',
+          details: 'Мой запрос (u1) — можно проверить кнопку «Удалить».'
+        }
+      ];
+
+      function createDefaultState() {
+        return {
+          activeTab: 'requests',
+          requestFilter: 'all',
+          search: '',
+          favorites: ['u2', 'u4'],
+          myBio: 'Кофе по утрам, прогулки у Днестра и чёткие договорённости.',
+          requests: structuredClone(SEED_REQUESTS),
+          chats: {
+            u2: [{ from: 'them', text: 'Привет! Если будешь в Бендерах — пиши.', time: '14:20' }],
+            u3: [{ from: 'them', text: 'Готов обсудить детали в ЛС.', time: '12:05' }]
+          }
+        };
+      }
 
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return structuredClone(defaultState);
-          return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          return {
+            ...createDefaultState(),
+            ...parsed,
+            requests: Array.isArray(parsed.requests) ? parsed.requests : structuredClone(SEED_REQUESTS),
+            chats: parsed.chats && typeof parsed.chats === 'object' ? parsed.chats : {}
+          };
         } catch (_) {
-          return structuredClone(defaultState);
+          return createDefaultState();
         }
       }
 
       let state = loadState();
+      let toastTimer = null;
+
       function saveState() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
       }
 
-      const tabDiscover = document.getElementById('tab-discover');
-      const cardStack = document.getElementById('discover-card-stack');
-      const actionBar = document.getElementById('discover-action-bar');
-      const radarPanel = document.getElementById('discover-radar-panel');
-      const radarGrid = document.getElementById('radar-grid-container');
-      const chipsEl = document.getElementById('radar-interest-chips');
-      const searchInput = document.getElementById('radar-search-input');
-      const btnSwipe = document.getElementById('btn-mode-swipe');
-      const btnRadar = document.getElementById('btn-mode-radar');
+      function showToast(msg) {
+        const el = document.getElementById('toast-banner');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+      }
 
-      function getFilteredUsers() {
-        const q = (state.search || '').trim().toLowerCase();
-        return SEED_USERS.filter((u) => {
-          const matchesInterest = state.interest === 'Все' || u.interests.includes(state.interest);
-          const matchesSearch = !q ||
-            u.name.toLowerCase().includes(q) ||
-            u.city.toLowerCase().includes(q) ||
-            u.interests.some((i) => i.toLowerCase().includes(q));
-          return matchesInterest && matchesSearch;
+      function getUserById(id) {
+        return SEED_USERS.find((u) => u.id === id) || SEED_USERS[0];
+      }
+
+      function getModeBadge(mode) {
+        if (mode === 'mp') {
+          return '<span class="px-2 py-0.5 rounded-[6px] bg-[#1e293b] border border-[#3b82f6]/50 text-[#93c5fd] text-[10px] font-bold shrink-0">Встречаюсь за МП</span>';
+        }
+        return '<span class="px-2 py-0.5 rounded-[6px] bg-[#2a2304] border border-[#f7c900]/60 text-[#f7c900] text-[10px] font-bold shrink-0">Готов оплатить</span>';
+      }
+
+      function updateBadges() {
+        const reqBadge = document.getElementById('nav-requests-badge');
+        const reqCount = state.requests.length;
+        reqBadge.textContent = String(reqCount);
+        reqBadge.classList.toggle('hidden', reqCount === 0);
+
+        const chatBadge = document.getElementById('nav-chats-badge');
+        const chatCount = Object.values(state.chats).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+        chatBadge.textContent = String(chatCount);
+        chatBadge.classList.toggle('hidden', chatCount === 0);
+      }
+
+      function renderRequests() {
+        const container = document.getElementById('requests-list-container');
+        document.querySelectorAll('.req-filter-btn').forEach((btn) => {
+          const isActive = btn.dataset.reqFilter === state.requestFilter;
+          btn.className = `req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 ${isActive ? 'blu-active-pill' : 'blu-pill'}`;
         });
-      }
 
-      function renderChips() {
-        const allInterests = ['Все', ...new Set(SEED_USERS.flatMap((u) => u.interests))];
-        chipsEl.innerHTML = allInterests.map((tag) => {
-          const active = state.interest === tag;
-          return `<button type="button" data-interest="${tag}" class="px-2.5 py-1 text-[11px] font-bold shrink-0 ${active ? 'blu-active-pill' : 'blu-pill'}">${tag}</button>`;
+        const filtered = state.requests.filter((r) => {
+          if (state.requestFilter === 'pay') return r.mode === 'pay';
+          if (state.requestFilter === 'mp') return r.mode === 'mp';
+          return true;
+        });
+
+        if (!filtered.length) {
+          container.innerHTML = '<div class="py-10 text-center text-xs text-neutral-400">По этому фильтру запросов пока нет. Нажмите «+ Запрос».</div>';
+          updateBadges();
+          return;
+        }
+
+        container.innerHTML = filtered.map((r) => {
+          const u = getUserById(r.userId);
+          const isOwn = r.userId === 'u1';
+          return `
+            <article class="p-3 rounded-[10px] bg-[#141414] border border-[#262626] space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img src="${u.photo}" onerror="this.src='https://placehold.co/80x80/181818/f7c900?text=U'" alt="${u.name}" class="w-10 h-10 rounded-[8px] object-cover object-top shrink-0" />
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold truncate">${u.name}, ${u.age} • ${r.format}</div>
+                    <div class="text-[10px] text-neutral-400 truncate">${r.city} • ${r.time}</div>
+                  </div>
+                </div>
+                ${getModeBadge(r.mode)}
+              </div>
+              <div class="text-[11px] font-bold text-[#f7c900]">${r.budgetNote}</div>
+              <p class="text-xs text-neutral-300 leading-relaxed">${r.details}</p>
+              <div class="flex gap-2 pt-0.5">
+                <button type="button" data-req-profile="${u.id}" class="px-3 py-1.5 rounded-[7px] gr-dark-btn text-[11px]">Анкета</button>
+                ${isOwn ? `<button type="button" data-req-delete="${r.id}" class="px-2.5 py-1.5 rounded-[7px] bg-[#2a1215] border border-[#7f1d1d] text-[#fca5a5] text-[11px] font-bold">Удалить</button>` : ''}
+                <button type="button" data-req-respond="${r.id}" class="flex-1 py-1.5 rounded-[7px] gr-yellow-btn text-[11px]">Откликнуться в чат</button>
+              </div>
+            </article>
+          `;
         }).join('');
-        chipsEl.querySelectorAll('[data-interest]').forEach((btn) => {
+
+        container.querySelectorAll('[data-req-profile]').forEach((btn) => {
+          btn.addEventListener('click', () => openProfileModal(btn.dataset.reqProfile));
+        });
+
+        container.querySelectorAll('[data-req-delete]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            state.interest = btn.dataset.interest;
+            state.requests = state.requests.filter((item) => item.id !== btn.dataset.reqDelete);
             saveState();
-            renderChips();
-            renderRadar();
+            renderRequests();
+            showToast('Запрос удалён');
           });
         });
+
+        container.querySelectorAll('[data-req-respond]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const req = state.requests.find((item) => item.id === btn.dataset.reqRespond);
+            if (!req) return;
+            const modeLabel = req.mode === 'mp' ? 'Встречаюсь за МП' : 'Готов оплатить';
+            if (!Array.isArray(state.chats[req.userId])) state.chats[req.userId] = [];
+            state.chats[req.userId].push({
+              from: 'me',
+              text: `Отклик на запрос (${req.format}, ${modeLabel}): ${req.budgetNote}`,
+              time: 'Сейчас'
+            });
+            saveState();
+            switchTab('chats');
+            openChatModal(req.userId);
+            showToast('Сводка отправлена в чат');
+          });
+        });
+
+        updateBadges();
       }
 
-      function renderRadar() {
-        const users = getFilteredUsers();
-        if (!users.length) {
-          radarGrid.innerHTML = '<div class="col-span-3 py-10 text-center text-xs text-neutral-400">Никого не найдено</div>';
-          return;
-        }
-        radarGrid.innerHTML = users.map((u) => `
-          <div class="radar-tile" data-user-id="${u.id}">
-            <img src="${u.photo}" alt="${u.name}" loading="lazy" />
-            <div class="radar-tile-overlay">
-              <div class="font-bold text-white flex items-center gap-1 truncate">
-                <span class="inline-block w-2 h-2 rounded-full ${u.online ? 'bg-emerald-400' : 'bg-neutral-500'}"></span>
-                <span>${u.name}, ${u.age}</span>
-              </div>
-              <div class="text-[10px] text-neutral-300 truncate">${u.city} • ${u.distanceKm} км</div>
+      function openCreateRequestModal() {
+        document.getElementById('modal-title').textContent = 'Новый запрос на встречу';
+        document.getElementById('modal-body').innerHTML = `
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <label class="block text-neutral-400 mb-1">Формат</label>
+              <input id="req-format-input" type="text" value="Вечер / встреча" class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-white focus:outline-none focus:border-[#f7c900]" />
             </div>
+            <div>
+              <label class="block text-neutral-400 mb-1">Город / район и время</label>
+              <input id="req-city-input" type="text" value="Бендеры • Сегодня вечером" class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-white focus:outline-none focus:border-[#f7c900]" />
+            </div>
+            <div>
+              <label class="block text-neutral-400 mb-1">Условие</label>
+              <select id="req-mode-select" class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-white focus:outline-none focus:border-[#f7c900]">
+                <option value="pay">Готов оплатить</option>
+                <option value="mp">Встречаюсь за МП</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-neutral-400 mb-1">Быстрые пресеты</label>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-preset="pay|1 000 ₽" class="preset-chip px-2 py-1 rounded-[7px] blu-pill text-[11px] font-semibold">1 000 ₽</button>
+                <button type="button" data-preset="pay|500 MDL" class="preset-chip px-2 py-1 rounded-[7px] blu-pill text-[11px] font-semibold">500 MDL</button>
+                <button type="button" data-preset="pay|По договорённости" class="preset-chip px-2 py-1 rounded-[7px] blu-pill text-[11px] font-semibold">По договорённости</button>
+                <button type="button" data-preset="mp|Встречаюсь за МП" class="preset-chip px-2 py-1 rounded-[7px] blu-pill text-[11px] font-semibold">Встречаюсь за МП</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-neutral-400 mb-1">Ориентир / заметка по МП</label>
+              <input id="req-budget-input" type="text" placeholder="Например: 1 000 ₽ или Встречаюсь за МП" class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-white focus:outline-none focus:border-[#f7c900]" />
+            </div>
+            <div>
+              <label class="block text-neutral-400 mb-1">Детали встречи</label>
+              <textarea id="req-details-input" rows="2" placeholder="Длительность, формат, границы..." class="w-full p-2.5 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-white focus:outline-none focus:border-[#f7c900]"></textarea>
+            </div>
+            <button id="btn-submit-request" type="button" class="w-full py-2 rounded-[8px] gr-yellow-btn text-xs">Опубликовать запрос</button>
           </div>
-        `).join('');
-        radarGrid.querySelectorAll('[data-user-id]').forEach((el) => {
-          el.addEventListener('click', () => openUserModal(el.dataset.userId));
-        });
-      }
+        `;
 
-      function renderSwipeStack() {
-        const queue = SEED_USERS.filter((u) => !state.passedIds.includes(u.id));
-        if (!queue.length) {
-          cardStack.innerHTML = `
-            <div class="h-full rounded-[12px] bg-[#121212] border border-[#262626] flex flex-col items-center justify-center p-6 text-center gap-3">
-              <div class="text-sm font-bold">Анкеты закончились</div>
-              <button id="btn-reset-swipes" type="button" class="px-4 py-2 rounded-[8px] gr-yellow-btn text-xs">Показать снова</button>
-            </div>`;
-          document.getElementById('btn-reset-swipes')?.addEventListener('click', () => {
-            state.passedIds = [];
-            saveState();
-            renderSwipeStack();
+        const modeSelect = document.getElementById('req-mode-select');
+        const budgetInput = document.getElementById('req-budget-input');
+
+        document.querySelectorAll('.preset-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const [mode, label] = chip.dataset.preset.split('|');
+            modeSelect.value = mode;
+            budgetInput.value = label;
           });
-          return;
-        }
-        const current = queue[0];
-        cardStack.innerHTML = `
-          <div class="swipe-card" data-swipe-id="${current.id}">
-            <img src="${current.photo}" alt="${current.name}" class="w-full h-full object-cover object-top" />
-            <div class="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black via-black/75 to-transparent space-y-1.5">
-              <div class="text-xl font-extrabold">${current.name}, ${current.age}</div>
-              <div class="text-xs text-neutral-300">${current.city} • ${current.distanceKm} км</div>
-              <p class="text-xs text-neutral-200 line-clamp-2">${current.bio}</p>
-              <div class="flex flex-wrap gap-1 pt-1">
-                ${current.interests.map((i) => `<span class="px-2 py-0.5 rounded-[6px] bg-black/70 border border-[#333] text-[10px] text-[#f7c900]">${i}</span>`).join('')}
-              </div>
-            </div>
-          </div>`;
-        cardStack.querySelector('.swipe-card')?.addEventListener('click', () => openUserModal(current.id));
+        });
+
+        document.getElementById('btn-submit-request').addEventListener('click', () => {
+          const mode = modeSelect.value === 'mp' ? 'mp' : 'pay';
+          const format = (document.getElementById('req-format-input').value || 'Встреча').trim();
+          const cityTime = (document.getElementById('req-city-input').value || 'Бендеры').trim();
+          const budgetRaw = (budgetInput.value || '').trim();
+          const details = (document.getElementById('req-details-input').value || 'Детали обсудим в чате.').trim();
+
+          state.requests.unshift({
+            id: 'r_' + Date.now(),
+            userId: 'u1',
+            format,
+            city: cityTime,
+            time: 'Сегодня',
+            mode,
+            budgetNote: budgetRaw || (mode === 'mp' ? 'Встречаюсь за МП' : 'Готов оплатить'),
+            details
+          });
+
+          saveState();
+          closeModal();
+          state.requestFilter = 'all';
+          renderRequests();
+          showToast('Запрос опубликован');
+        });
+
+        openModal();
       }
 
-      function swipeCurrent(liked) {
-        const queue = SEED_USERS.filter((u) => !state.passedIds.includes(u.id));
-        if (!queue.length) return;
-        const current = queue[0];
-        if (liked && !state.likedIds.includes(current.id)) state.likedIds.push(current.id);
-        state.passedIds.push(current.id);
-        saveState();
-        renderSwipeStack();
-      }
-
-      function setDiscoveryMode(mode) {
-        const isRadar = mode === 'radar';
-        state.mode = isRadar ? 'radar' : 'swipe';
-        saveState();
-        tabDiscover.dataset.discoveryMode = state.mode;
-        btnSwipe.className = `px-2.5 py-1 text-[11px] font-bold ${!isRadar ? 'blu-active-pill' : 'text-neutral-300 hover:text-white'}`;
-        btnRadar.className = `px-2.5 py-1 text-[11px] font-bold ${isRadar ? 'blu-active-pill' : 'text-neutral-300 hover:text-white'}`;
-        cardStack.classList.toggle('hidden', isRadar);
-        actionBar.classList.toggle('hidden', isRadar);
-        radarPanel.classList.toggle('hidden', !isRadar);
-        if (isRadar) {
-          renderChips();
-          renderRadar();
-        } else {
-          renderSwipeStack();
-        }
-      }
-
-      function openUserModal(userId) {
-        const u = SEED_USERS.find((x) => x.id === userId);
-        if (!u) return;
+      function openProfileModal(userId) {
+        const u = getUserById(userId);
         const isFav = state.favorites.includes(u.id);
-        const albumUnlocked = state.unlockedAlbums.includes(u.id);
-        document.getElementById('modal-profile-title').textContent = `${u.name}, ${u.age} • ${u.city}`;
-        const albumHtml = u.privateAlbum.length
-          ? `<div class="grid grid-cols-3 gap-1.5">
-              ${u.privateAlbum.map((src) => `
-                <div class="relative aspect-square rounded-[7px] overflow-hidden border border-[#2a2a2a] bg-[#0d0d0d]">
-                  <img src="${src}" class="w-full h-full object-cover ${albumUnlocked ? '' : 'blur-md scale-110'}" />
-                </div>`).join('')}
-            </div>
-            ${albumUnlocked
-              ? '<div class="text-[11px] text-emerald-400 font-semibold">Приватный альбом открыт</div>'
-              : `<button id="btn-unlock-album" type="button" class="w-full py-2 rounded-[8px] gr-yellow-btn text-xs">Открыть приватный альбом (${u.privateAlbum.length})</button>`}`
-          : '<div class="text-xs text-neutral-400">Приватных фото пока нет</div>';
-
-        document.getElementById('modal-profile-body').innerHTML = `
-          <img src="${u.photo}" class="w-full h-56 object-cover object-top rounded-[10px] border border-[#262626]" />
+        document.getElementById('modal-title').textContent = `${u.name}, ${u.age} • ${u.city}`;
+        document.getElementById('modal-body').innerHTML = `
+          <img src="${u.photo}" onerror="this.src='https://placehold.co/400x240/181818/f7c900?text=Profile'" alt="${u.name}" class="w-full h-52 object-cover object-top rounded-[10px] border border-[#262626]" />
           <p class="text-xs text-neutral-200">${u.bio}</p>
-          <div class="space-y-1.5">
-            <div class="text-xs font-bold text-[#f7c900]">Приватный альбом</div>
-            ${albumHtml}
-          </div>
           <div class="flex gap-2">
             <button id="btn-modal-fav" type="button" class="flex-1 py-2 rounded-[8px] gr-dark-btn text-xs">${isFav ? 'В избранном ★' : 'В избранное ☆'}</button>
-            <button id="btn-modal-chat" type="button" class="flex-1 py-2 rounded-[8px] gr-yellow-btn text-xs">Написать</button>
-          </div>`;
-
-        document.getElementById('btn-unlock-album')?.addEventListener('click', () => {
-          if (!state.unlockedAlbums.includes(u.id)) state.unlockedAlbums.push(u.id);
-          saveState();
-          openUserModal(u.id);
-        });
-        document.getElementById('btn-modal-fav')?.addEventListener('click', () => {
-          if (state.favorites.includes(u.id)) state.favorites = state.favorites.filter((x) => x !== u.id);
-          else state.favorites.push(u.id);
+            <button id="btn-modal-chat" type="button" class="flex-1 py-2 rounded-[8px] gr-yellow-btn text-xs">Открыть чат</button>
+          </div>
+        `;
+        document.getElementById('btn-modal-fav').addEventListener('click', () => {
+          if (state.favorites.includes(u.id)) {
+            state.favorites = state.favorites.filter((id) => id !== u.id);
+          } else {
+            state.favorites.push(u.id);
+          }
           saveState();
           renderFavorites();
-          openUserModal(u.id);
+          openProfileModal(u.id);
         });
-        document.getElementById('btn-modal-chat')?.addEventListener('click', () => {
+        document.getElementById('btn-modal-chat').addEventListener('click', () => {
           closeModal();
           switchTab('chats');
           openChatModal(u.id);
         });
-        document.getElementById('profile-modal').classList.remove('hidden');
+        openModal();
       }
 
       function openChatModal(userId) {
-        const u = SEED_USERS.find((x) => x.id === userId);
-        if (!u) return;
-        const msgs = state.chats[u.id] || [];
-        document.getElementById('modal-profile-title').textContent = `Чат с ${u.name}`;
-        document.getElementById('modal-profile-body').innerHTML = `
-          <div id="chat-thread" class="space-y-2 max-h-60 overflow-y-auto custom-scroll p-2 rounded-[8px] bg-[#0c0c0c] border border-[#222]">
+        const u = getUserById(userId);
+        const msgs = Array.isArray(state.chats[u.id]) ? state.chats[u.id] : [];
+        document.getElementById('modal-title').textContent = `Чат с ${u.name}`;
+        document.getElementById('modal-body').innerHTML = `
+          <div class="space-y-2 max-h-60 overflow-y-auto custom-scroll p-2 rounded-[8px] bg-[#0c0c0c] border border-[#222]">
             ${msgs.length ? msgs.map((m) => `
               <div class="p-2 rounded-[8px] text-xs ${m.from === 'me' ? 'bg-[#f7c900] text-black ml-8 font-semibold' : 'bg-[#1a1a1a] text-white mr-8'}">
                 <div>${m.text}</div>
                 <div class="text-[10px] opacity-70 mt-0.5">${m.time}</div>
-              </div>`).join('') : '<div class="text-xs text-neutral-400 text-center py-6">Начните диалог</div>'}
+              </div>
+            `).join('') : '<div class="text-xs text-neutral-400 text-center py-6">Сообщений пока нет</div>'}
           </div>
           <div class="flex gap-1.5">
-            <input id="chat-reply-input" type="text" placeholder="Сообщение..." class="flex-1 px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-xs text-white" />
+            <input id="chat-reply-input" type="text" placeholder="Написать сообщение..." class="flex-1 px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-xs text-white focus:outline-none focus:border-[#f7c900]" />
             <button id="btn-send-reply" type="button" class="px-4 py-2 rounded-[8px] gr-yellow-btn text-xs">➤</button>
-          </div>`;
-        document.getElementById('btn-send-reply')?.addEventListener('click', () => {
-          const inp = document.getElementById('chat-reply-input');
-          const text = (inp?.value || '').trim();
+          </div>
+        `;
+        document.getElementById('btn-send-reply').addEventListener('click', () => {
+          const input = document.getElementById('chat-reply-input');
+          const text = (input.value || '').trim();
           if (!text) return;
-          if (!state.chats[u.id]) state.chats[u.id] = [];
+          if (!Array.isArray(state.chats[u.id])) state.chats[u.id] = [];
           state.chats[u.id].push({ from: 'me', text, time: 'Сейчас' });
           saveState();
           renderChats();
           openChatModal(u.id);
         });
-        document.getElementById('profile-modal').classList.remove('hidden');
+        openModal();
+      }
+
+      function openModal() {
+        document.getElementById('app-modal').classList.remove('hidden');
       }
 
       function closeModal() {
-        document.getElementById('profile-modal').classList.add('hidden');
+        document.getElementById('app-modal').classList.add('hidden');
+      }
+
+      function renderDiscover() {
+        const q = (state.search || '').trim().toLowerCase();
+        const users = SEED_USERS.filter((u) => !q || u.name.toLowerCase().includes(q) || u.city.toLowerCase().includes(q));
+        const grid = document.getElementById('radar-grid-container');
+        grid.innerHTML = users.map((u) => `
+          <div class="radar-tile" data-user="${u.id}">
+            <img src="${u.photo}" onerror="this.src='https://placehold.co/180x220/181818/f7c900?text=U'" alt="${u.name}" />
+            <div class="radar-tile-overlay">
+              <div class="font-bold truncate">${u.name}, ${u.age}</div>
+              <div class="text-[10px] text-neutral-300 truncate">${u.city} • ${u.distanceKm} км</div>
+            </div>
+          </div>
+        `).join('');
+        grid.querySelectorAll('[data-user]').forEach((el) => {
+          el.addEventListener('click', () => openProfileModal(el.dataset.user));
+        });
       }
 
       function renderChats() {
         const container = document.getElementById('chats-list-container');
-        const list = SEED_USERS.filter((u) => state.chats[u.id] && state.chats[u.id].length);
-        document.getElementById('chats-count-label').textContent = `${list.length} диалогов`;
-        container.innerHTML = list.map((u) => {
-          const last = state.chats[u.id][state.chats[u.id].length - 1];
+        const entries = Object.entries(state.chats).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+        document.getElementById('chats-count-label').textContent = `${entries.length} диалогов`;
+        if (!entries.length) {
+          container.innerHTML = '<div class="py-10 text-center text-xs text-neutral-400">Чатов пока нет</div>';
+          return;
+        }
+        container.innerHTML = entries.map(([userId, msgs]) => {
+          const u = getUserById(userId);
+          const last = msgs[msgs.length - 1];
           return `
-            <div data-chat-user="${u.id}" class="flex items-center gap-3 py-2.5 px-1 cursor-pointer hover:bg-[#111]">
-              <img src="${u.photo}" class="w-12 h-12 rounded-[8px] object-cover object-top shrink-0" />
+            <div data-chat-user="${userId}" class="flex items-center gap-3 py-2.5 px-1 cursor-pointer hover:bg-[#111]">
+              <img src="${u.photo}" onerror="this.src='https://placehold.co/80x80/181818/f7c900?text=U'" alt="${u.name}" class="w-11 h-11 rounded-[8px] object-cover object-top shrink-0" />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-bold truncate">${u.name}</span>
+                  <span class="text-xs font-extrabold truncate">${u.name}</span>
                   <span class="text-[10px] text-neutral-400 shrink-0">${last.time}</span>
                 </div>
                 <div class="text-xs text-neutral-400 truncate">${last.from === 'me' ? 'Вы: ' : ''}${last.text}</div>
               </div>
-            </div>`;
+            </div>
+          `;
         }).join('');
         container.querySelectorAll('[data-chat-user]').forEach((el) => {
           el.addEventListener('click', () => openChatModal(el.dataset.chatUser));
@@ -550,211 +667,29 @@
       }
 
       function renderFavorites() {
-        const container = document.getElementById('favorites-grid-container');
-        const list = SEED_USERS.filter((u) => state.favorites.includes(u.id));
-        document.getElementById('favorites-count-label').textContent = `${list.length}`;
-        if (!list.length) {
-          container.innerHTML = '<div class="col-span-3 py-10 text-center text-xs text-neutral-400">Пока пусто</div>';
+        const grid = document.getElementById('favorites-grid-container');
+        const users = SEED_USERS.filter((u) => state.favorites.includes(u.id));
+        document.getElementById('favorites-count-label').textContent = `${users.length}`;
+        if (!users.length) {
+          grid.innerHTML = '<div class="col-span-3 py-10 text-center text-xs text-neutral-400">В избранном пока пусто</div>';
           return;
         }
-        container.innerHTML = list.map((u) => `
-          <div class="radar-tile" data-fav-card="${u.id}">
-            <img src="${u.photo}" alt="${u.name}" />
+        grid.innerHTML = users.map((u) => `
+          <div class="radar-tile" data-fav="${u.id}">
+            <img src="${u.photo}" onerror="this.src='https://placehold.co/180x220/181818/f7c900?text=U'" alt="${u.name}" />
             <div class="radar-tile-overlay">
               <div class="font-bold truncate">${u.name}, ${u.age}</div>
               <div class="text-[10px] text-neutral-300 truncate">${u.city}</div>
             </div>
-          </div>`).join('');
-        container.querySelectorAll('[data-fav-card]').forEach((el) => {
-          el.addEventListener('click', () => openUserModal(el.dataset.favCard));
-        });
-      }
-
-      function renderTopics() {
-        const tabsEl = document.getElementById('topics-tabs');
-        const listEl = document.getElementById('topic-messages-list');
-        const keys = Object.keys(TOPICS_DATA);
-        if (!TOPICS_DATA[state.activeTopic]) state.activeTopic = keys[0];
-        tabsEl.innerHTML = keys.map((k) => `
-          <button type="button" data-topic="${k}" class="px-3 py-1 text-xs font-bold shrink-0 ${state.activeTopic === k ? 'blu-active-pill' : 'blu-pill'}">${k}</button>
+          </div>
         `).join('');
-        tabsEl.querySelectorAll('[data-topic]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.activeTopic = btn.dataset.topic;
-            saveState();
-            renderTopics();
-          });
+        grid.querySelectorAll('[data-fav]').forEach((el) => {
+          el.addEventListener('click', () => openProfileModal(el.dataset.fav));
         });
-        const msgs = TOPICS_DATA[state.activeTopic] || [];
-        listEl.innerHTML = msgs.map((m) => `
-          <div class="p-3 rounded-[8px] bg-[#141414] border border-[#262626]">
-            <div class="flex items-center justify-between text-[11px] mb-1">
-              <strong class="text-[#f7c900]">${m.author}</strong>
-              <span class="text-neutral-400">${m.time}</span>
-            </div>
-            <div class="text-xs text-neutral-100">${m.text}</div>
-            ${m.media ? `<div class="mt-1.5 text-[11px] font-semibold text-[#f7c900]">${m.media}</div>` : ''}
-          </div>`).join('');
       }
 
       function renderProfile() {
         document.getElementById('my-bio-input').value = state.myBio || '';
-      }
-
-      const SEED_REQUESTS = [
-        {
-          id: 'r1',
-          userId: 'u1',
-          format: 'Вечер / кофе',
-          city: 'Тирасполь • Центр',
-          time: 'Сегодня, 20:00',
-          mode: 'pay',
-          budgetNote: 'Ориентир 1 000 ₽ / договорённость в ЛС',
-          details: 'Спокойный вечер, прогулка и кофе. Чёткие рамки по времени.'
-        },
-        {
-          id: 'r2',
-          userId: 'u2',
-          format: 'Встреча',
-          city: 'Бендеры',
-          time: 'Завтра, 19:00',
-          mode: 'mp',
-          budgetNote: 'Встречаюсь за МП',
-          details: 'Обсудим детали в чате до встречи, без предоплат.'
-        },
-        {
-          id: 'r3',
-          userId: 'u4',
-          format: 'Ужин / досуг',
-          city: 'Рыбница',
-          time: 'На выходных',
-          mode: 'pay',
-          budgetNote: 'По договорённости в ЛС',
-          details: 'Ищу компанию на вечер, всё прозрачно и по взаимному согласию.'
-        }
-      ];
-
-      if (!Array.isArray(state.requests)) state.requests = structuredClone(SEED_REQUESTS);
-      if (!state.requestFilter) state.requestFilter = 'all';
-
-      function getRequestModeBadge(mode) {
-        if (mode === 'mp') {
-          return '<span class="px-2 py-0.5 rounded-[6px] bg-[#1e293b] border border-[#3b82f6]/50 text-[#93c5fd] text-[10px] font-bold">Встречаюсь за МП</span>';
-        }
-        return '<span class="px-2 py-0.5 rounded-[6px] bg-[#2a2304] border border-[#f7c900]/60 text-[#f7c900] text-[10px] font-bold">Готов оплатить</span>';
-      }
-
-      function renderRequests() {
-        const container = document.getElementById('requests-list-container');
-        if (!container) return;
-        document.querySelectorAll('.req-filter-btn').forEach((btn) => {
-          const active = btn.dataset.reqFilter === state.requestFilter;
-          btn.className = `req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 ${active ? 'blu-active-pill' : 'blu-pill'}`;
-        });
-        const items = (state.requests || []).filter((r) => {
-          if (state.requestFilter === 'pay') return r.mode === 'pay';
-          if (state.requestFilter === 'mp') return r.mode === 'mp';
-          return true;
-        });
-        if (!items.length) {
-          container.innerHTML = '<div class="py-10 text-center text-xs text-neutral-400">Запросов по выбранному фильтру пока нет</div>';
-          return;
-        }
-        container.innerHTML = items.map((r) => {
-          const u = SEED_USERS.find((x) => x.id === r.userId) || SEED_USERS[0];
-          return `
-            <div class="p-3 rounded-[10px] bg-[#141414] border border-[#262626] space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <img src="${u.photo}" class="w-10 h-10 rounded-[8px] object-cover object-top shrink-0" />
-                  <div class="min-w-0">
-                    <div class="text-xs font-extrabold truncate">${u.name}, ${u.age} • ${r.format}</div>
-                    <div class="text-[10px] text-neutral-400 truncate">${r.city} • ${r.time}</div>
-                  </div>
-                </div>
-                ${getRequestModeBadge(r.mode)}
-              </div>
-              <div class="text-[11px] font-semibold text-neutral-200">${r.budgetNote}</div>
-              <p class="text-xs text-neutral-300">${r.details}</p>
-              <div class="flex gap-2 pt-0.5">
-                <button type="button" data-req-profile="${u.id}" class="px-3 py-1.5 rounded-[7px] gr-dark-btn text-[11px]">Анкета</button>
-                <button type="button" data-req-respond="${r.id}" class="flex-1 py-1.5 rounded-[7px] gr-yellow-btn text-[11px]">Откликнуться в чат</button>
-              </div>
-            </div>`;
-        }).join('');
-
-        container.querySelectorAll('[data-req-profile]').forEach((btn) => {
-          btn.addEventListener('click', () => openUserModal(btn.dataset.reqProfile));
-        });
-        container.querySelectorAll('[data-req-respond]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const req = (state.requests || []).find((x) => x.id === btn.dataset.reqRespond);
-            if (!req) return;
-            const modeText = req.mode === 'mp' ? 'Встречаюсь за МП' : 'Готов оплатить';
-            if (!state.chats[req.userId]) state.chats[req.userId] = [];
-            state.chats[req.userId].push({
-              from: 'me',
-              text: `Отклик на запрос (${req.format}, ${modeText}): ${req.budgetNote}`,
-              time: 'Сейчас'
-            });
-            saveState();
-            switchTab('chats');
-            openChatModal(req.userId);
-          });
-        });
-      }
-
-      function openCreateRequestModal() {
-        document.getElementById('modal-profile-title').textContent = 'Новый запрос на встречу';
-        document.getElementById('modal-profile-body').innerHTML = `
-          <div class="space-y-2.5 text-xs">
-            <div>
-              <label class="block text-neutral-400 mb-1">Формат</label>
-              <input id="req-format-input" type="text" value="Вечер / встреча" class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-white" />
-            </div>
-            <div>
-              <label class="block text-neutral-400 mb-1">Город / район и время</label>
-              <input id="req-city-input" type="text" value="Бендеры • Сегодня вечером" class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-white" />
-            </div>
-            <div>
-              <label class="block text-neutral-400 mb-1">Условие</label>
-              <select id="req-mode-select" class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-white">
-                <option value="pay">Готов оплатить</option>
-                <option value="mp">Встречаюсь за МП</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-neutral-400 mb-1">Ориентир / заметка по МП</label>
-              <input id="req-budget-input" type="text" placeholder="Например: 1 000 ₽ или Встречаюсь за МП" class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-white" />
-            </div>
-            <div>
-              <label class="block text-neutral-400 mb-1">Что важно уточнить заранее</label>
-              <textarea id="req-details-input" rows="2" placeholder="Формат, длительность, границы..." class="w-full p-2.5 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-white"></textarea>
-            </div>
-            <button id="btn-submit-request" type="button" class="w-full py-2 rounded-[8px] gr-yellow-btn text-xs">Опубликовать запрос</button>
-          </div>`;
-        document.getElementById('btn-submit-request')?.addEventListener('click', () => {
-          const mode = document.getElementById('req-mode-select')?.value || 'pay';
-          const format = (document.getElementById('req-format-input')?.value || 'Встреча').trim();
-          const cityRaw = (document.getElementById('req-city-input')?.value || 'Бендеры').trim();
-          const budgetRaw = (document.getElementById('req-budget-input')?.value || '').trim();
-          const details = (document.getElementById('req-details-input')?.value || 'Детали обсуждаем в чате.').trim();
-          const newReq = {
-            id: 'r_' + Date.now(),
-            userId: 'u1',
-            format,
-            city: cityRaw,
-            time: 'Сегодня',
-            mode,
-            budgetNote: budgetRaw || (mode === 'mp' ? 'Встречаюсь за МП' : 'Готов оплатить (по договорённости)'),
-            details
-          };
-          state.requests.unshift(newReq);
-          saveState();
-          closeModal();
-          renderRequests();
-        });
-        document.getElementById('profile-modal').classList.remove('hidden');
       }
 
       function switchTab(tab) {
@@ -768,41 +703,18 @@
           btn.classList.toggle('text-[#f7c900]', active);
           btn.classList.toggle('text-neutral-400', !active);
         });
-        if (tab === 'discover') setDiscoveryMode(state.mode || 'radar');
+        if (tab === 'requests') renderRequests();
+        if (tab === 'discover') renderDiscover();
         if (tab === 'chats') renderChats();
         if (tab === 'favorites') renderFavorites();
         if (tab === 'profile') renderProfile();
-        if (tab === 'requests') renderRequests();
-        if (tab === 'topics') renderTopics();
+        updateBadges();
       }
 
-      btnSwipe.addEventListener('click', () => setDiscoveryMode('swipe'));
-      btnRadar.addEventListener('click', () => setDiscoveryMode('radar'));
-      document.getElementById('btn-action-pass').addEventListener('click', () => swipeCurrent(false));
-      document.getElementById('btn-action-like').addEventListener('click', () => swipeCurrent(true));
-      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
-      document.getElementById('profile-modal').addEventListener('click', (e) => {
-        if (e.target.id === 'profile-modal') closeModal();
+      // Bind events
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
-      document.getElementById('btn-save-bio').addEventListener('click', () => {
-        state.myBio = document.getElementById('my-bio-input').value.trim();
-        saveState();
-        if (tg?.showPopup) tg.showPopup({ title: 'Сохранено', message: 'Анкета обновлена', buttons: [{ type: 'ok' }] });
-      });
-      document.getElementById('btn-open-albums-modal').addEventListener('click', () => {
-        document.getElementById('modal-profile-title').textContent = 'Мои приватные альбомы';
-        document.getElementById('modal-profile-body').innerHTML = `
-          <div class="text-xs text-neutral-300">Разблокировано альбомов у других участников: <strong class="text-[#f7c900]">${state.unlockedAlbums.length}</strong></div>
-          <div class="text-xs text-neutral-400">Управление загрузкой фото в альбомы подключается через ваш Cloudflare Worker / Firebase.</div>`;
-        document.getElementById('profile-modal').classList.remove('hidden');
-      });
-      document.getElementById('btn-reset-demo-data').addEventListener('click', () => {
-        localStorage.removeItem(STORAGE_KEY);
-        state = structuredClone(defaultState);
-        switchTab('discover');
-      });
-      document.getElementById('refreshTopicBtn').addEventListener('click', renderTopics);
-      document.getElementById('btn-open-create-request')?.addEventListener('click', openCreateRequestModal);
       document.querySelectorAll('.req-filter-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.requestFilter = btn.dataset.reqFilter;
@@ -810,16 +722,30 @@
           renderRequests();
         });
       });
-      searchInput.addEventListener('input', () => {
-        state.search = searchInput.value;
-        saveState();
-        renderRadar();
+      document.getElementById('btn-open-create-request').addEventListener('click', openCreateRequestModal);
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('app-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'app-modal') closeModal();
       });
-      document.querySelectorAll('.nav-btn').forEach((btn) => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      document.getElementById('discover-search').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        saveState();
+        renderDiscover();
+      });
+      document.getElementById('btn-save-bio').addEventListener('click', () => {
+        state.myBio = document.getElementById('my-bio-input').value.trim();
+        saveState();
+        showToast('Анкета сохранена');
+      });
+      document.getElementById('btn-demo-reset').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = createDefaultState();
+        switchTab('requests');
+        showToast('Демо-данные сброшены');
       });
 
-      switchTab(state.activeTab || 'discover');
+      // Initial render
+      switchTab(state.activeTab || 'requests');
     })();
   </script>
 </body>
