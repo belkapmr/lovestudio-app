@@ -443,6 +443,17 @@ body{
 
 </style>
 
+<style id="lovestudio-swipe-radar-visibility-fix">
+/* Keep the participant catalogue out of the swipe screen.
+   The earlier emergency grid rule forced this panel to display:block,
+   overriding Tailwind's .hidden utility. */
+#discover-radar-panel:not(.hidden) {
+  display: flex !important;
+}
+#discover-radar-panel.hidden {
+  display: none !important;
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start bg-[#040712] text-slate-100 p-0 sm:p-4">
   <div id="app-shell" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[820px] sm:max-h-[95dvh] sm:rounded-[34px] overflow-hidden bg-[#060a17] border border-sky-400/15 shadow-2xl flex flex-col">
