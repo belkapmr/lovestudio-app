@@ -346,7 +346,6 @@ body{
 }
 
 /* === NUCLEAR FIX: SEPARATE CARDS IN GRID (iOS WebView / Telegram) === */
-#discover-radar-panel,
 #radar-grid-container,
 #favorites-grid-container {
   display: block !important;
@@ -444,14 +443,29 @@ body{
 </style>
 
 <style id="lovestudio-swipe-radar-visibility-fix">
-/* Keep the participant catalogue out of the swipe screen.
-   The earlier emergency grid rule forced this panel to display:block,
-   overriding Tailwind's .hidden utility. */
+/* Keep the participant catalogue out of the swipe screen and match the swipe preview */
+#discover-radar-panel.hidden {
+  display: none !important;
+}
 #discover-radar-panel:not(.hidden) {
   display: flex !important;
 }
-#discover-radar-panel.hidden {
-  display: none !important;
+#discover-card-stack .swipe-card {
+  border-radius: 26px !important;
+  border: 1px solid rgba(247, 201, 0, 0.28) !important;
+  background: #0c0c0c !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65) !important;
+}
+#discover-action-bar button#btn-action-like {
+  background: #141414 !important;
+  border-color: rgba(247, 201, 0, 0.7) !important;
+  box-shadow: 0 0 0 1px rgba(247, 201, 0, 0.2), 0 10px 24px rgba(0, 0, 0, 0.55) !important;
+}
+#discover-action-bar button#btn-action-pass,
+#discover-action-bar button#btn-action-rewind,
+#discover-action-bar button#btn-action-super {
+  background: #141414 !important;
+  border-color: #2e2e2e !important;
 }
 </style>
 </head>
@@ -3373,9 +3387,9 @@ body{
         el.btnModeSwipe.className = `px-2.5 py-1 rounded-full text-[11px] font-bold transition ${!isRadar ? 'blu-active-pill' : 'text-slate-300 hover:text-white'}`;
         el.btnModeRadar.className = `px-2.5 py-1 rounded-full text-[11px] font-bold transition ${isRadar ? 'blu-active-pill' : 'text-slate-300 hover:text-white'}`;
 
-        el.discoverCardStack.classList.toggle('hidden', isRadar);
-        el.discoverActionBar.classList.toggle('hidden', isRadar);
-        el.discoverRadarPanel.classList.toggle('hidden', !isRadar);
+        el.discoverCardStack.classList.toggle('hidden', isRadar); el.discoverCardStack.style.display = isRadar ? 'none' : 'block';
+        el.discoverActionBar.classList.toggle('hidden', isRadar); el.discoverActionBar.style.display = isRadar ? 'none' : 'flex';
+        el.discoverRadarPanel.classList.toggle('hidden', !isRadar); el.discoverRadarPanel.style.display = isRadar ? 'flex' : 'none';
         el.discoverRadarPanel.classList.toggle('flex', isRadar);
 
         if (isRadar) {
