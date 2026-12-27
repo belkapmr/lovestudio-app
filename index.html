@@ -878,11 +878,7 @@ body{
               <span class="text-slate-100">Скрывать возраст в анкете</span>
               <input type="checkbox" data-inline-priv="hideAge" class="accent-sky-400 w-4 h-4 shrink-0" />
             </label>
-            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#070d20] border border-white/[0.06] cursor-pointer">
-              <span class="text-slate-100">Скрывать статус «В сети»</span>
-              <input type="checkbox" data-inline-priv="hideOnline" class="accent-sky-400 w-4 h-4 shrink-0" />
-            </label>
-            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#070d20] border border-white/[0.06] cursor-pointer">
+<label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#070d20] border border-white/[0.06] cursor-pointer">
               <span class="text-slate-100">Режим «Невидимка» (не отмечаться в гостях)</span>
               <input type="checkbox" data-inline-priv="incognito" class="accent-sky-400 w-4 h-4 shrink-0" />
             </label>
@@ -4099,15 +4095,22 @@ body{
 
         el.radarGridContainer.innerHTML = filtered.map((p) => {
           const isOnlineNow = (Date.now() - (Number(p.lastSeen) || 0)) < 3 * 60 * 1000;
-          const statusLabel = isOnlineNow ? 'В сети' : formatLastSeenStatus(p.lastSeen);
+          const statusLabel = state.privacy.hideOnline ? '' : (isOnlineNow ? 'В сети' : formatLastSeenStatus(p.lastSeen));
           const distBadge = formatDistanceBadgeShort(p);
           return `
-            <div data-radar-card="${p.id}" class="relative overflow-hidden bg-[#141414] flex flex-col justify-end cursor-pointer">
+            <div data-radar-card="${p.id}" class="relative overflow-hidden bg-[#141414] flex flex-col justify-between cursor-pointer">
               ${renderPortraitImg(p.avatarSeed, p.name, 'absolute inset-0 w-full h-full object-cover object-top', p.avatarUrl)}
-              <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"></div>
-              <div class="relative z-10 px-1.5 pb-1.5 pt-4">
+              <div class="absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-black/85"></div>
+              <div class="relative z-10 px-1.5 pt-1 flex items-center justify-between gap-1 min-w-0">
+                ${statusLabel ? `
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/75 border ${isOnlineNow ? 'border-emerald-400/50 text-emerald-300' : 'border-white/15 text-slate-200'} text-[9px] font-bold truncate max-w-full leading-tight">
+                    <span class="w-1.5 h-1.5 rounded-full ${isOnlineNow ? 'bg-emerald-400' : 'bg-slate-400'} shrink-0"></span>
+                    <span class="truncate">${escapeHtml(statusLabel)}</span>
+                  </span>
+                ` : '<span></span>'}
+              </div>
+              <div class="relative z-10 px-1.5 pb-1.5 pt-3">
                 <div class="flex items-center gap-1 min-w-0">
-                  ${(!state.privacy.hideOnline && isOnlineNow) ? '<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 ring-1 ring-black"></span>' : ''}
                   <span class="text-[11px] font-bold text-white truncate leading-tight">${escapeHtml(p.name)}</span>
                 </div>
                 <div class="text-[10px] text-slate-300 truncate leading-tight mt-0.5">${escapeHtml(distBadge)}</div>
