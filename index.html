@@ -400,6 +400,47 @@ body{
   display: block !important;
 }
 
+
+/* === GRINDR-STYLE PRIVATE ALBUMS & VAULT === */
+.gr-album-card {
+  background: #141414 !important;
+  border: 1px solid #2a2a2a !important;
+  border-radius: 10px !important;
+  padding: 10px !important;
+}
+.gr-album-thumb-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+.gr-album-thumb {
+  position: relative !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+  background: #0d0d0d !important;
+  border: 1px solid #262626 !important;
+}
+.gr-album-thumb img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: top center !important;
+  display: block !important;
+}
+.gr-yellow-btn {
+  background: #f7c900 !important;
+  color: #000000 !important;
+  border: 1px solid #f7c900 !important;
+  font-weight: 800 !important;
+}
+.gr-dark-btn {
+  background: #181818 !important;
+  color: #ffffff !important;
+  border: 1px solid #303030 !important;
+  font-weight: 700 !important;
+}
+
 </style>
 
 </head>
@@ -781,10 +822,13 @@ body{
           <div id="profile-gallery-block" class="bg-[#0b132b]/90 border border-sky-400/15 rounded-2xl p-3 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-white">🖼 Фотографии и приватный альбом</span>
-              <label class="px-2.5 py-1 rounded-xl bg-blue-600/25 border border-sky-400/35 text-[11px] font-bold text-sky-200 hover:bg-blue-600/40 cursor-pointer transition">
+              <div class="flex items-center gap-1.5">
+                <button id="btn-profile-open-albums" type="button" class="px-2.5 py-1 rounded-lg text-[11px] gr-yellow-btn">🔒 Альбомы</button>
+                <label class="px-2.5 py-1 rounded-xl bg-blue-600/25 border border-sky-400/35 text-[11px] font-bold text-sky-200 hover:bg-blue-600/40 cursor-pointer transition">
                 + Загрузить
                 <input id="profile-photo-upload-input" type="file" accept="image/*" class="hidden" />
               </label>
+              </div>
             </div>
             <div id="profile-gallery-grid" class="grid grid-cols-3 gap-2"></div>
             <p class="text-[11px] text-slate-400">Тап по слоту — сделать главным, сменить фото или пометить приватным.</p>
@@ -2177,6 +2221,12 @@ body{
           favoritesIds: [],
           requestedPrivateFor: [],
           unlockedPrivateFor: [],
+          privateAlbums: [
+            { id: 'alb_default_1', title: 'Приватный альбом 1', isShared: false, expiresAt: 0, photoIds: [], photos: [] },
+            { id: 'alb_default_2', title: 'Скрытый сет', isShared: false, expiresAt: 0, photoIds: [], photos: [] }
+          ],
+          activePrivateAlbumId: 'alb_default_1',
+          sharedAlbumsByPeer: {},
           personalPosts: [],
           cardPhotoIndexes: {},
           latestMatchId: null,
@@ -2276,6 +2326,9 @@ body{
             claimedPromoCodes: Array.isArray(parsed.claimedPromoCodes) ? parsed.claimedPromoCodes : def.claimedPromoCodes,
             secretLikes: Array.isArray(parsed.secretLikes) ? parsed.secretLikes : def.secretLikes,
             unlockedPrivateFor: Array.isArray(parsed.unlockedPrivateFor) ? parsed.unlockedPrivateFor : def.unlockedPrivateFor,
+            privateAlbums: Array.isArray(parsed.privateAlbums) && parsed.privateAlbums.length ? parsed.privateAlbums : def.privateAlbums,
+            activePrivateAlbumId: parsed.activePrivateAlbumId || def.activePrivateAlbumId,
+            sharedAlbumsByPeer: (parsed.sharedAlbumsByPeer && typeof parsed.sharedAlbumsByPeer === 'object') ? parsed.sharedAlbumsByPeer : def.sharedAlbumsByPeer,
             requestedPrivateFor: Array.isArray(parsed.requestedPrivateFor) ? parsed.requestedPrivateFor : def.requestedPrivateFor,
             profileFeatures: { ...def.profileFeatures, ...(parsed.profileFeatures || {}) },
             privacy: { ...def.privacy, ...(parsed.privacy || {}) },
@@ -4415,6 +4468,7 @@ body{
           hiddenChatBanner.innerHTML = `
             <span class="text-purple-200 font-semibold truncate">🔒 Скрытые фото</span>
             <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btn-thread-my-albums" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold gr-yellow-btn">🔒 Альбом</button>
               <button id="btn-thread-request-hidden" type="button" ${isUnl ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[10px] font-bold ${isUnl ? 'bg-emerald-600/25 text-emerald-200' : (isReq ? 'bg-purple-600/20 border border-purple-400/35 text-purple-200' : 'bg-purple-600/35 border border-purple-400/40 text-purple-100')}">
                 ${isUnl ? '✓ Открыто' : (isReq ? 'Запросить снова' : 'Запросить скрытые')}
               </button>
@@ -4429,6 +4483,7 @@ body{
               `}
             </div>
           `;
+          document.getElementById('btn-thread-my-albums')?.addEventListener('click', () => openGrindrAlbumManagerModal(person.id));
           document.getElementById('btn-thread-request-hidden')?.addEventListener('click', async (ev) => {
             const b = ev.currentTarget;
             b.disabled = true;
@@ -6031,6 +6086,249 @@ body{
         return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       }
 
+
+      // === GRINDR-STYLE PRIVATE ALBUMS SYSTEM ===
+      function ensurePrivateAlbumsState() {
+        const slots = ensurePhotoSlots();
+        if (!Array.isArray(state.privateAlbums) || state.privateAlbums.length === 0) {
+          state.privateAlbums = [
+            { id: 'alb_default_1', title: 'Приватный альбом 1', isShared: false, expiresAt: 0, photoIds: [], photos: [] }
+          ];
+        }
+        const legacyPrivUrls = slots.filter((s) => s && s.isPrivate && s.url).map((s) => s.url);
+        const firstAlb = state.privateAlbums[0];
+        if (firstAlb && (!Array.isArray(firstAlb.photos) || firstAlb.photos.length === 0) && legacyPrivUrls.length > 0) {
+          firstAlb.photos = legacyPrivUrls.slice(0, 12);
+        }
+        if (!state.activePrivateAlbumId || !state.privateAlbums.some((a) => a.id === state.activePrivateAlbumId)) {
+          state.activePrivateAlbumId = state.privateAlbums[0].id;
+        }
+        if (!state.sharedAlbumsByPeer || typeof state.sharedAlbumsByPeer !== 'object') {
+          state.sharedAlbumsByPeer = {};
+        }
+        return state.privateAlbums;
+      }
+
+      function getActivePrivateAlbum() {
+        const albums = ensurePrivateAlbumsState();
+        return albums.find((a) => a.id === state.activePrivateAlbumId) || albums[0];
+      }
+
+      function formatShareRemaining(exp) {
+        if (!exp) return 'Закрыт';
+        if (exp === -1) return 'Навсегда';
+        const diffMin = Math.max(1, Math.ceil((exp - Date.now()) / 60000));
+        if (diffMin < 60) return `${diffMin} мин`;
+        const h = Math.floor(diffMin / 60);
+        return `${h} ч`;
+      }
+
+      async function syncPrivateAlbumsToFirebase() {
+        const db = window.LoveStudioDB && window.LoveStudioDB.db;
+        const uid = getMyUid();
+        if (!db || !uid) return;
+        const albums = ensurePrivateAlbumsState();
+        const flatHidden = [];
+        const compactAlbums = albums.map((a) => {
+          const ph = (Array.isArray(a.photos) ? a.photos : []).filter((u) => u && u.length < 340000).slice(0, 8);
+          ph.forEach((u) => { if (!flatHidden.includes(u)) flatHidden.push(u); });
+          return { id: a.id, title: a.title || 'Приватный альбом', photos: ph, updatedAt: Date.now() };
+        });
+        try {
+          await db.ref(`users/${uid}/privateAlbums`).set(compactAlbums);
+          await db.ref(`users/${uid}/profile/hiddenPhotos`).set(flatHidden.slice(0, 12));
+        } catch (_) {}
+      }
+
+      function openGrindrAlbumManagerModal(targetPeerId = '') {
+        triggerHaptic('impact');
+        const albums = ensurePrivateAlbumsState();
+        const activeAlb = getActivePrivateAlbum();
+        const peer = targetPeerId ? getCandidateById(targetPeerId) : null;
+
+        el.modalSublistBody.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-white">🔒 Приватные альбомы</h3>
+              <p class="text-[11px] text-slate-400">${peer ? `Выбор альбома для ${escapeHtml(peer.name)}` : 'Управление альбомами, фото и доступом как в Grindr'}</p>
+            </div>
+            <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${albums.map((a) => {
+              const isAct = a.id === activeAlb.id;
+              const cnt = (a.photos || []).length;
+              return `<button type="button" data-pick-alb="${escapeHtml(a.id)}" class="px-3 py-1.5 rounded-lg text-xs shrink-0 ${isAct ? 'gr-yellow-btn' : 'gr-dark-btn'}">${escapeHtml(a.title)} (${cnt})</button>`;
+            }).join('')}
+            <button id="btn-create-priv-album" type="button" class="px-3 py-1.5 rounded-lg text-xs shrink-0 gr-dark-btn text-[#f7c900]">+ Альбом</button>
+          </div>
+
+          <div class="gr-album-card space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <input id="priv-album-title-input" type="text" maxlength="32" value="${escapeHtml(activeAlb.title)}" class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#0d0d0d] border border-[#2e2e2e] text-xs font-bold text-white" />
+              <label class="px-3 py-1.5 rounded-lg text-xs cursor-pointer gr-yellow-btn shrink-0">
+                + Фото
+                <input id="priv-album-add-photo" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+            </div>
+
+            <div class="gr-album-thumb-grid">
+              ${(activeAlb.photos && activeAlb.photos.length)
+                ? activeAlb.photos.map((url, i) => `
+                    <div class="gr-album-thumb">
+                      <img src="${url}" alt="Фото ${i + 1}" />
+                      <button type="button" data-del-alb-photo="${i}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 text-[10px] text-rose-300 flex items-center justify-center">✕</button>
+                    </div>
+                  `).join('')
+                : `<div class="col-span-3 py-6 text-center text-xs text-slate-400">В альбоме пока нет фото. Нажмите «+ Фото».</div>`}
+            </div>
+
+            ${albums.length > 1 ? `
+              <button id="btn-delete-priv-album" type="button" class="w-full py-2 rounded-lg text-xs gr-dark-btn text-rose-300">Удалить этот альбом</button>
+            ` : ''}
+          </div>
+
+          ${peer && !peer.isBotAdmin ? `
+            <div class="gr-album-card space-y-2">
+              <div class="text-xs font-bold text-[#f7c900]">Поделиться альбомом «${escapeHtml(activeAlb.title)}» с ${escapeHtml(peer.name)}</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-share-dur="3600000" class="py-2 rounded-lg text-xs gr-yellow-btn">1 час</button>
+                <button type="button" data-share-dur="86400000" class="py-2 rounded-lg text-xs gr-yellow-btn">24 часа</button>
+                <button type="button" data-share-dur="-1" class="py-2 rounded-lg text-xs gr-yellow-btn">Навсегда</button>
+              </div>
+              <button id="btn-revoke-alb-share" type="button" class="w-full py-2 rounded-lg text-xs gr-dark-btn text-rose-300">🔒 Отозвать доступ у ${escapeHtml(peer.name)}</button>
+            </div>
+          ` : ''}
+        `;
+
+        el.modalSublist.classList.remove('hidden');
+        el.modalSublist.classList.add('flex');
+
+        document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
+
+        el.modalSublistBody.querySelectorAll('[data-pick-alb]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.activePrivateAlbumId = b.dataset.pickAlb;
+            saveState();
+            openGrindrAlbumManagerModal(targetPeerId);
+          });
+        });
+
+        document.getElementById('btn-create-priv-album')?.addEventListener('click', () => {
+          const idx = albums.length + 1;
+          const newAlb = { id: 'alb_' + Date.now(), title: `Приватный альбом ${idx}`, isShared: false, expiresAt: 0, photoIds: [], photos: [] };
+          albums.push(newAlb);
+          state.activePrivateAlbumId = newAlb.id;
+          saveState();
+          syncPrivateAlbumsToFirebase();
+          openGrindrAlbumManagerModal(targetPeerId);
+          showToast('Создан новый приватный альбом');
+        });
+
+        document.getElementById('priv-album-title-input')?.addEventListener('change', (e) => {
+          activeAlb.title = (e.target.value || '').trim() || 'Приватный альбом';
+          saveState();
+          syncPrivateAlbumsToFirebase();
+        });
+
+        document.getElementById('priv-album-add-photo')?.addEventListener('change', (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          if (!Array.isArray(activeAlb.photos)) activeAlb.photos = [];
+          files.slice(0, 8).forEach((f) => {
+            readImageFileAsDataUrl(f, (dataUrl) => {
+              activeAlb.photos.push(dataUrl);
+              saveState();
+              syncPrivateAlbumsToFirebase();
+              openGrindrAlbumManagerModal(targetPeerId);
+            });
+          });
+          showToast('Фото добавлены в приватный альбом');
+        });
+
+        el.modalSublistBody.querySelectorAll('[data-del-alb-photo]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const idx = Number(b.dataset.delAlbPhoto);
+            activeAlb.photos.splice(idx, 1);
+            saveState();
+            syncPrivateAlbumsToFirebase();
+            openGrindrAlbumManagerModal(targetPeerId);
+            showToast('Фото удалено из альбома');
+          });
+        });
+
+        document.getElementById('btn-delete-priv-album')?.addEventListener('click', () => {
+          if (albums.length <= 1) return;
+          const idx = albums.findIndex((a) => a.id === activeAlb.id);
+          if (idx >= 0) albums.splice(idx, 1);
+          state.activePrivateAlbumId = albums[0].id;
+          saveState();
+          syncPrivateAlbumsToFirebase();
+          openGrindrAlbumManagerModal(targetPeerId);
+          showToast('Альбом удалён');
+        });
+
+        if (peer && !peer.isBotAdmin) {
+          el.modalSublistBody.querySelectorAll('[data-share-dur]').forEach((b) => {
+            b.addEventListener('click', async () => {
+              const dur = Number(b.dataset.shareDur);
+              const exp = dur === -1 ? -1 : Date.now() + dur;
+              if (!state.sharedAlbumsByPeer[peer.id]) state.sharedAlbumsByPeer[peer.id] = {};
+              state.sharedAlbumsByPeer[peer.id][activeAlb.id] = exp;
+              saveState();
+              const photos = Array.isArray(activeAlb.photos) ? activeAlb.photos : [];
+              await window.LoveStudioDB?.respondHiddenPhotoAccess(getMyUid(), peer.id, true, photos, state);
+
+              const chatObj = state.chats.find((c) => c.userId === peer.id);
+              if (chatObj) {
+                const t = nowHHMM();
+                chatObj.messages.push({
+                  id: 'msg-gr-share-' + Date.now(),
+                  sender: 'me',
+                  text: `🔓 Открыт приватный альбом «${activeAlb.title}» (${formatShareRemaining(exp)})`,
+                  time: t,
+                  hiddenAlbum: {
+                    id: activeAlb.id,
+                    ownerId: getMyUid(),
+                    ownerName: state.userProfile.name || 'Участник',
+                    title: activeAlb.title,
+                    photos,
+                    expiresAt: exp,
+                    isOpen: true
+                  },
+                  read: false,
+                  reaction: ''
+                });
+                chatObj.lastTime = t;
+                chatObj.lastActivityAt = Date.now();
+                promoteChatToTop(peer.id, chatObj.lastActivityAt);
+                saveState();
+                if (state.activeChatUserId === peer.id) renderThreadMessages(chatObj);
+                renderChatsList();
+              }
+              closeSublistModal();
+              showToast(`🔓 Альбом открыт для ${peer.name} (${formatShareRemaining(exp)})`);
+            });
+          });
+
+          document.getElementById('btn-revoke-alb-share')?.addEventListener('click', async () => {
+            if (state.sharedAlbumsByPeer[peer.id]) {
+              delete state.sharedAlbumsByPeer[peer.id][activeAlb.id];
+            }
+            saveState();
+            const chatObj = state.chats.find((c) => c.userId === peer.id);
+            if (chatObj) {
+              await closeHiddenAlbumInChat(chatObj, peer);
+            } else {
+              await window.LoveStudioDB?.respondHiddenPhotoAccess(getMyUid(), peer.id, false, [], state);
+            }
+            closeSublistModal();
+            showToast(`🔒 Доступ к альбому отозван у ${peer.name}`);
+          });
+        }
+      }
+
       function bindEvents() {
         el.splashHeartTrigger?.addEventListener('click', () => setSplashVisible(false));
         el.splashLogoBtn?.addEventListener('click', () => setSplashVisible(false));
@@ -6169,6 +6467,7 @@ body{
         el.btnOpenBoostModal?.addEventListener('click', openBoostModal);
         el.btnOpenSafetyTimer?.addEventListener('click', openSafetyTimerModal);
         el.btnOpenPrivatePhotos?.addEventListener('click', openPrivatePhotosModal);
+        document.getElementById('btn-profile-open-albums')?.addEventListener('click', () => openGrindrAlbumManagerModal(''));
         el.btnOpenTelegramHub?.addEventListener('click', () => openTelegramHubModal('topup'));
 
         el.profileSubtabBtns.forEach((btn) => {
