@@ -73,73 +73,246 @@
     #tab-topics .msg-media { margin-top: 6px; font-size: 11px; font-weight: 600; color: #38bdf8; }
   </style>
 
-<style id="lovestudio-premium-v2">
-/* LOVE STUDIO — BLACK & GOLD PREMIUM. Visual-only palette override. */
+<style id="lovestudio-grindr-visual">
+/* LOVE STUDIO — GRINDR-INSPIRED VISUAL SKIN (visual-only, zero logic changes) */
 :root{
- color-scheme:dark;
- --ls-bg:#11110e;--ls-card:#1c1c17;--ls-ink:#f7f2df;--ls-muted:#aaa58f;
- --ls-border:#3a382b;--ls-pink:#f1c84b;--ls-purple:#d9a928;--ls-blue:#f5dc79;
- --ls-gold:#f3c744;--ls-gold-deep:#b88a16;
+  color-scheme:dark;
+  --gr-bg:#000000;
+  --gr-surface:#111111;
+  --gr-card:#1a1a1a;
+  --gr-border:#262626;
+  --gr-yellow:#f7c900;
+  --gr-yellow-hover:#ffd61f;
+  --gr-ink:#ffffff;
+  --gr-muted:#9e9e9e;
+  --gr-green:#22c55e;
 }
-html,body{background:#10100d!important;color:#f7f2df!important}
-body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0b 100%)!important;padding:0!important}
-#app-shell{background:#151510!important;color:#f7f2df!important;border:1px solid #373323!important;box-shadow:0 22px 70px rgba(0,0,0,.48)!important}
-#app-shell .app-view{color:#f7f2df!important}
-#app-shell .screen-surface{background:linear-gradient(180deg,#1b1b15 0%,#151510 70%,#11110e 100%)!important}
-#app-shell [class*="bg-[#0"],#app-shell [class*="bg-[#1"],#app-shell [class*="bg-slate-9"],#app-shell [class*="bg-blue-9"],#app-shell [class*="bg-purple-9"]{background-color:#202019!important;background-image:none!important}
-#app-shell [class*="bg-white/[0.0"],#app-shell [class*="bg-white/5"],#app-shell [class*="bg-white/10"]{background-color:#28271e!important}
-#app-shell [class*="text-white"],#app-shell [class*="text-slate-100"],#app-shell [class*="text-slate-200"]{color:#f7f2df!important}
-#app-shell [class*="text-slate-300"]{color:#d1cbb5!important}
-#app-shell [class*="text-slate-400"],#app-shell [class*="text-slate-500"]{color:#aaa58f!important}
-#app-shell [class*="text-sky-100"],#app-shell [class*="text-sky-200"],#app-shell [class*="text-sky-300"],#app-shell [class*="text-purple-100"],#app-shell [class*="text-purple-200"],#app-shell [class*="text-purple-300"]{color:#f1cf60!important}
-#app-shell [class*="border-sky-"],#app-shell [class*="border-white/"],#app-shell [class*="border-slate-"]{border-color:#403c2b!important}
-#app-shell .blu-pill{background:#29271d!important;border:1px solid #51482b!important;color:#f0d16c!important}
-#app-shell .blu-gradient-btn,#app-shell .blu-active-pill{background:linear-gradient(110deg,#e7b832,#f5d96c 58%,#c89419)!important;color:#17150d!important;border:1px solid #f2d36c!important;box-shadow:0 7px 20px rgba(220,174,47,.2)!important}
-#app-shell .blu-logo-italic{background:linear-gradient(90deg,#f7dc7b,#e5b52e,#fff0ae)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
-#app-shell button{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
-#app-shell input,#app-shell textarea,#app-shell select{background:#222119!important;border:1px solid #49432d!important;border-radius:14px!important;color:#f7f2df!important}
-#app-shell input::placeholder,#app-shell textarea::placeholder{color:#938d78!important}
-#app-shell input:focus,#app-shell textarea:focus,#app-shell select:focus{outline:none!important;border-color:#e0b83e!important;box-shadow:0 0 0 3px rgba(231,190,65,.15)!important}
-#app-shell [role="dialog"],#app-shell .modal,#app-shell [class*="modal"]{color:#f7f2df}
-#app-shell .range-track-base{background:#393629!important}
-#app-shell .range-track-active,#app-shell .single-blu-slider{background:linear-gradient(90deg,#b98b1d,#f4d56a,#e5b32b)!important}
-#app-shell [id*="thread"]{color:#f7f2df}
-#app-shell [id*="thread"] [class*="bg-[#0"],#app-shell [id*="thread"] [class*="bg-slate-9"],#app-shell [id*="thread"] [class*="bg-blue-950"]{background:#29271e!important;border-color:#48412a!important;color:#f7f2df!important}
-#tab-chats{background:transparent!important}
-#tab-chats h1{color:#f7f2df!important;font-size:25px!important;letter-spacing:-.7px}
-#tab-chats #chats-list-container{display:flex!important;flex-direction:column!important;gap:9px!important;padding:9px 1px 18px!important;overflow-y:auto}
-#tab-chats #chats-list-container>[data-chat-user]{display:flex!important;align-items:center!important;min-height:78px!important;padding:12px!important;border:1px solid #3d392a!important;border-radius:20px!important;background:linear-gradient(145deg,#24231b,#1b1b15)!important;box-shadow:0 6px 18px rgba(0,0,0,.22)!important;gap:12px!important}
-#tab-chats #chats-list-container>[data-chat-user]>div:first-child{width:54px!important;height:54px!important}
-#tab-chats #chats-list-container>[data-chat-user]>div:first-child>div{border:2px solid #29271d!important;box-shadow:0 0 0 2px #b89536!important}
-#tab-chats #chats-list-container>[data-chat-user] span.text-sm{color:#f7f2df!important;font-weight:750!important}
-#tab-chats #chats-list-container>[data-chat-user] span.text-xs{color:#bdb69c!important}
-#tab-chats #chats-list-container>[data-chat-user] span.text-\[11px\]{color:#aaa58f!important}
-#tab-chats #chats-list-container>[data-chat-user] span.bg-blue-600{background:linear-gradient(135deg,#e7b832,#f5d96c)!important;color:#17150d!important}
-#tab-chats #chat-search-box input{background:#222119!important;border:1px solid #49432d!important;border-radius:15px!important;color:#f7f2df!important}
-#tab-chats .btn-open-notifications,#tab-chats #btn-toggle-chat-search{background:#24231b!important;border:1px solid #51482b!important;color:#f1cf60!important;border-radius:14px!important}
-#tab-profile>div{border-radius:20px}
-#tab-profile [class*="bg-[#"],#tab-profile [class*="bg-slate-"],#tab-profile [class*="bg-white/"]{border-color:#403c2b!important}
-#tab-profile .rounded-3xl{border-radius:24px!important}
-#tab-profile .rounded-2xl{border-radius:18px!important}
-#tab-profile button{transition:all .18s ease}
-#tab-profile input,#tab-profile textarea,#tab-profile select{background:#222119!important;border:1px solid #49432d!important;border-radius:13px!important;color:#f7f2df!important}
-#app-shell>nav{position:relative!important;margin:0 10px 10px!important;padding:9px 7px!important;border:1px solid #403b2a!important;border-radius:24px!important;background:rgba(25,25,19,.97)!important;box-shadow:0 9px 28px rgba(0,0,0,.38)!important;backdrop-filter:blur(18px)!important}
-#app-shell>nav .blu-nav-btn{color:#aaa58f!important;border-radius:17px!important;padding:7px 2px!important}
-#app-shell>nav .blu-nav-btn.text-sky-400,#app-shell>nav .blu-nav-btn[class*="text-sky-400"]{color:#f4d56a!important;background:linear-gradient(135deg,rgba(238,194,65,.18),rgba(238,194,65,.06))!important}
-#app-shell>nav .blu-nav-btn svg{width:21px!important;height:21px!important}
-#app-shell>nav .blu-nav-btn span:last-child{font-size:10px!important;font-weight:750!important}
-#app-shell>nav #nav-unread-badge{background:linear-gradient(135deg,#e7b832,#f5d96c)!important;color:#17150d!important}
-#app-shell .custom-scroll::-webkit-scrollbar-thumb{background:rgba(226,185,62,.42)!important}
-#tab-topics .topics-header h3{color:#f7f2df!important}
-#tab-topics #refreshTopicBtn{background:#29271d!important;border:1px solid #51482b!important;color:#f1cf60!important}
-#tab-topics .topic-tab{background:#29271d!important;border:1px solid #51482b!important;color:#d7cfb4!important}
-#tab-topics .topic-tab.active{background:linear-gradient(90deg,#b98b1d,#f1cf60)!important;border-color:#f1cf60!important;color:#17150d!important}
-#tab-topics .topic-msg-card{background:#222119!important;border:1px solid #403b2a!important}
-#tab-topics .msg-meta{color:#aaa58f!important}
-#tab-topics .msg-meta strong{color:#f4d56a!important}
-#tab-topics .msg-text{color:#f7f2df!important}
-#tab-topics .msg-media{color:#f1cf60!important}
-@media(max-width:360px){#app-shell>nav{margin-left:7px!important;margin-right:7px!important}#app-shell>nav .blu-nav-btn span:last-child{font-size:9px!important}}
+html,body{
+  background:#000000!important;
+  color:#ffffff!important;
+}
+body{
+  background:#000000!important;
+  padding:0!important;
+}
+#app-shell{
+  background:#000000!important;
+  color:#ffffff!important;
+  border:1px solid #1f1f1f!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+}
+@media(min-width:640px){
+  #app-shell{border-radius:16px!important;border-color:#262626!important}
+}
+#app-shell .app-view{color:#ffffff!important;background:#000000!important}
+#app-shell .screen-surface{background:#000000!important;background-image:none!important}
+
+/* Neutralize old blue/slate card backgrounds into flat Grindr charcoal/black */
+#app-shell [class*="bg-[#0"],
+#app-shell [class*="bg-[#1"],
+#app-shell [class*="bg-slate-9"],
+#app-shell [class*="bg-blue-9"],
+#app-shell [class*="bg-purple-9"]{
+  background-color:#141414!important;
+  background-image:none!important;
+}
+#app-shell [class*="bg-white/[0.0"],
+#app-shell [class*="bg-white/5"],
+#app-shell [class*="bg-white/10"]{
+  background-color:#1f1f1f!important;
+}
+#app-shell [class*="text-white"],
+#app-shell [class*="text-slate-100"],
+#app-shell [class*="text-slate-200"]{color:#ffffff!important}
+#app-shell [class*="text-slate-300"]{color:#d4d4d4!important}
+#app-shell [class*="text-slate-400"],
+#app-shell [class*="text-slate-500"]{color:#9e9e9e!important}
+#app-shell [class*="text-sky-100"],
+#app-shell [class*="text-sky-200"],
+#app-shell [class*="text-sky-300"],
+#app-shell [class*="text-purple-100"],
+#app-shell [class*="text-purple-200"],
+#app-shell [class*="text-purple-300"]{color:#f7c900!important}
+#app-shell [class*="border-sky-"],
+#app-shell [class*="border-white/"],
+#app-shell [class*="border-slate-"],
+#app-shell [class*="border-purple-"]{border-color:#262626!important}
+
+/* Grindr Yellow CTAs & Active Pills */
+#app-shell .blu-pill{
+  background:#181818!important;
+  border:1px solid #2e2e2e!important;
+  color:#e5e5e5!important;
+  border-radius:8px!important;
+}
+#app-shell .blu-gradient-btn,
+#app-shell .blu-active-pill{
+  background:#f7c900!important;
+  color:#000000!important;
+  border:1px solid #f7c900!important;
+  box-shadow:none!important;
+  font-weight:800!important;
+}
+#app-shell .blu-logo-italic{
+  font-style:normal!important;
+  font-weight:900!important;
+  letter-spacing:-0.03em!important;
+  background:none!important;
+  -webkit-text-fill-color:#f7c900!important;
+  color:#f7c900!important;
+}
+
+/* Inputs */
+#app-shell input,
+#app-shell textarea,
+#app-shell select{
+  background:#161616!important;
+  border:1px solid #2e2e2e!important;
+  border-radius:8px!important;
+  color:#ffffff!important;
+}
+#app-shell input::placeholder,
+#app-shell textarea::placeholder{color:#7a7a7a!important}
+#app-shell input:focus,
+#app-shell textarea:focus,
+#app-shell select:focus{
+  outline:none!important;
+  border-color:#f7c900!important;
+  box-shadow:none!important;
+}
+
+/* Sliders */
+#app-shell .range-track-base{background:#2e2e2e!important}
+#app-shell .range-track-active,
+#app-shell .single-blu-slider{background:#f7c900!important}
+#app-shell .dual-range-input::-webkit-slider-thumb,
+#app-shell .single-blu-slider::-webkit-slider-thumb{
+  border-color:#f7c900!important;
+  background:#000000!important;
+}
+
+/* Tight 3-column Grindr grid for Discover Radar ("Участники") */
+#tab-discover{padding-left:6px!important;padding-right:6px!important;padding-top:8px!important}
+#radar-grid-container{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:2px!important;
+  padding:2px 0 8px 0!important;
+  align-content:start!important;
+}
+#radar-grid-container > [data-radar-card]{
+  height:auto!important;
+  aspect-ratio:1 / 1.12!important;
+  border-radius:2px!important;
+  border:none!important;
+  background:#141414!important;
+}
+#radar-grid-container > [data-radar-card]:active{opacity:0.85}
+
+/* Swipe card sharp flat style */
+#discover-card-stack .swipe-card{
+  border-radius:10px!important;
+  border:1px solid #262626!important;
+  box-shadow:none!important;
+}
+
+/* Chats flat Grindr inbox */
+#tab-chats{background:#000000!important;padding-left:10px!important;padding-right:10px!important}
+#tab-chats h1{color:#ffffff!important;font-size:20px!important;font-weight:800!important}
+#tab-chats #chats-list-container{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:0!important;
+  padding:4px 0 12px!important;
+}
+#tab-chats #chats-list-container > [data-chat-user]{
+  display:flex!important;
+  align-items:center!important;
+  min-height:68px!important;
+  padding:10px 6px!important;
+  border:none!important;
+  border-bottom:1px solid #1f1f1f!important;
+  border-radius:0!important;
+  background:#000000!important;
+  box-shadow:none!important;
+  gap:12px!important;
+}
+#tab-chats #chats-list-container > [data-chat-user] > div:first-child{
+  width:50px!important;
+  height:50px!important;
+}
+#tab-chats #chats-list-container > [data-chat-user] > div:first-child > div{
+  border:none!important;
+  box-shadow:none!important;
+}
+#tab-chats #chats-list-container > [data-chat-user] span.bg-blue-600{
+  background:#f7c900!important;
+  color:#000000!important;
+  font-weight:800!important;
+}
+
+/* Favorites 3-column grid too */
+#favorites-grid-container{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:2px!important;
+}
+#favorites-grid-container > [data-fav-card]{
+  height:auto!important;
+  aspect-ratio:1 / 1.12!important;
+  border-radius:2px!important;
+  border:none!important;
+}
+
+/* Profile flat dark cards */
+#tab-profile .rounded-3xl,
+#tab-profile .rounded-2xl{
+  border-radius:10px!important;
+  border-color:#262626!important;
+}
+
+/* Topics / Sections */
+#tab-topics .topics-header h3{color:#ffffff!important}
+#tab-topics #refreshTopicBtn{background:#181818!important;border:1px solid #2e2e2e!important;color:#f7c900!important;border-radius:8px!important}
+#tab-topics .topic-tab{background:#181818!important;border:1px solid #2e2e2e!important;color:#d4d4d4!important;border-radius:8px!important}
+#tab-topics .topic-tab.active{background:#f7c900!important;border-color:#f7c900!important;color:#000000!important}
+#tab-topics .topic-msg-card{background:#141414!important;border:1px solid #262626!important;border-radius:8px!important}
+#tab-topics .msg-meta strong{color:#f7c900!important}
+
+/* Flat solid Grindr Bottom Navigation */
+#app-shell > nav{
+  position:relative!important;
+  margin:0!important;
+  padding:6px 4px!important;
+  border:none!important;
+  border-top:1px solid #222222!important;
+  border-radius:0!important;
+  background:#0a0a0a!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+#app-shell > nav .blu-nav-btn{
+  color:#8a8a8a!important;
+  border-radius:6px!important;
+  padding:5px 2px!important;
+}
+#app-shell > nav .blu-nav-btn.text-sky-400,
+#app-shell > nav .blu-nav-btn[class*="text-sky-400"]{
+  color:#f7c900!important;
+  background:transparent!important;
+}
+#app-shell > nav .blu-nav-btn span:last-child{
+  font-size:10px!important;
+  font-weight:700!important;
+}
+#app-shell > nav #nav-unread-badge{
+  background:#f7c900!important;
+  color:#000000!important;
+}
+#app-shell .custom-scroll::-webkit-scrollbar-thumb{
+  background:#333333!important;
+}
 </style>
 
 </head>
@@ -347,7 +520,7 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
             </div>
             <div id="radar-interest-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
           </div>
-          <div id="radar-grid-container" class="flex-1 overflow-y-auto custom-scroll grid grid-cols-2 gap-2.5 content-start pb-1"></div>
+          <div id="radar-grid-container" class="flex-1 overflow-y-auto custom-scroll grid grid-cols-3 gap-0.5 content-start pb-1"></div>
         </div>
 
         <div id="discover-action-bar" class="pt-2.5 pb-0.5 flex flex-col items-center gap-1.5 shrink-0">
@@ -3842,23 +4015,15 @@ body{background:radial-gradient(ellipse at 50% -8%,#34301b 0%,#191912 42%,#0d0d0
           const statusLabel = isOnlineNow ? 'В сети' : formatLastSeenStatus(p.lastSeen);
           const distBadge = formatDistanceBadgeShort(p);
           return `
-            <div data-radar-card="${p.id}" class="relative h-48 rounded-2xl overflow-hidden border ${isOnlineNow ? 'border-emerald-400/35' : 'border-sky-400/20'} bg-[#0c1530] flex flex-col justify-end cursor-pointer">
+            <div data-radar-card="${p.id}" class="relative overflow-hidden bg-[#141414] flex flex-col justify-end cursor-pointer">
               ${renderPortraitImg(p.avatarSeed, p.name, 'w-full h-full object-cover object-top', p.avatarUrl)}
-              <div class="absolute inset-0 bg-gradient-to-t from-[#040712] via-[#040712]/25 to-transparent"></div>
-              ${!state.privacy.hideOnline ? `
-                <span class="absolute top-2 left-2 right-2 flex items-center justify-between gap-1 pointer-events-none">
-                  <span class="px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-sm text-[9px] font-bold ${isOnlineNow ? 'text-emerald-300 border border-emerald-400/40' : 'text-slate-300 border border-white/10'} flex items-center gap-1 truncate">
-                    <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isOnlineNow ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'}"></span>
-                    <span class="truncate">${escapeHtml(statusLabel)}</span>
-                  </span>
-                </span>
-              ` : ''}
-              <div class="relative z-10 p-2.5 space-y-1">
-                <div class="text-xs font-extrabold text-white truncate">${escapeHtml(p.name)}${state.privacy.hideAge ? '' : `, ${p.age}`}</div>
-                <div class="flex items-center justify-between gap-1">
-                  <span class="px-1.5 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/30 text-[10px] font-bold text-sky-200 truncate">📍 ${escapeHtml(distBadge)}</span>
-                  <span class="text-[10px] text-slate-300 shrink-0">${escapeHtml(p.role)}</span>
+              <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"></div>
+              <div class="relative z-10 px-1.5 pb-1.5 pt-4">
+                <div class="flex items-center gap-1 min-w-0">
+                  ${(!state.privacy.hideOnline && isOnlineNow) ? '<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 ring-1 ring-black"></span>' : ''}
+                  <span class="text-[11px] font-bold text-white truncate leading-tight">${escapeHtml(p.name)}</span>
                 </div>
+                <div class="text-[10px] text-slate-300 truncate leading-tight mt-0.5">${escapeHtml(distBadge)}</div>
               </div>
             </div>
           `;
