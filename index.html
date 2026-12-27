@@ -19,221 +19,619 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    html, body { width: 100%; max-width: 100%; margin: 0; background: #040712; color: #f8fafc; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+    html, body { width: 100%; max-width: 100%; margin: 0; background: #000000; color: #ffffff; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
     #app-shell { width: 100%; max-width: 430px; height: var(--tg-viewport-stable-height, 100dvh); overflow: hidden; }
-    #tab-profile { width: 100%; max-width: 100%; min-width: 0; flex-direction: column !important; overflow-x: hidden; overflow-y: auto; }
-    #tab-profile > div,
-    #profile-subtab-dossier > div,
-    #profile-subtab-activity > div,
-    #profile-subtab-privacy > div { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
-    #profile-gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    #profile-gallery-grid > div { min-width: 0; overflow: hidden; }
     .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
     .custom-scroll::-webkit-scrollbar-track { background: transparent; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.28); border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #333333; border-radius: 9999px; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .blu-gradient-btn { background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 45%, #38bdf8 100%); }
-    .blu-pill { background: rgba(13, 22, 51, 0.92); border: 1px solid rgba(56, 189, 248, 0.24); color: #e2e8f0; }
-    .blu-active-pill { background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%); border: 1px solid rgba(125, 211, 252, 0.65); color: #ffffff; }
-    .screen-surface { background: radial-gradient(circle at 50% 0%, #101d42 0%, #070c1c 55%, #040712 100%); }
-    .blu-logo-italic { font-style: italic; font-weight: 800; letter-spacing: -0.02em; background: linear-gradient(90deg, #38bdf8 0%, #818cf8 55%, #c084fc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .shadow-bluCta { box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35); }
-    .shadow-bluHeart { box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35); }
-    .modal-pop { animation: modalPopIn 0.2s ease-out; }
+    .blu-pill { background: #181818; border: 1px solid #2e2e2e; color: #e5e5e5; border-radius: 8px; }
+    .blu-active-pill { background: #f7c900; border: 1px solid #f7c900; color: #000000; font-weight: 800; border-radius: 8px; }
+    .gr-yellow-btn { background: #f7c900; color: #000000; border: 1px solid #f7c900; font-weight: 800; }
+    .gr-dark-btn { background: #181818; color: #ffffff; border: 1px solid #303030; font-weight: 700; }
+
+    /* Strict mode isolation: Swipes vs Participants wall */
+    #tab-discover[data-discovery-mode="swipe"] #discover-radar-panel { display: none !important; }
+    #tab-discover[data-discovery-mode="radar"] #discover-card-stack,
+    #tab-discover[data-discovery-mode="radar"] #discover-action-bar { display: none !important; }
+
+    /* Tight 3-column Grindr grid */
+    #radar-grid-container, #favorites-grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 2px 0 12px 0;
+    }
+    .radar-tile {
+      position: relative;
+      height: 156px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #141414;
+      border: 1px solid #242424;
+      cursor: pointer;
+    }
+    .radar-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .radar-tile-overlay {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 18px 6px 6px 6px;
+      background: linear-gradient(to top, rgba(0,0,0,0.88), rgba(0,0,0,0));
+      font-size: 11px;
+      line-height: 1.2;
+    }
+    .swipe-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #262626;
+      background: #121212;
+      touch-action: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .modal-pop { animation: modalPopIn 0.18s ease-out; }
     @keyframes modalPopIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
-    @keyframes floatHeart { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
-    .float-heart { animation: floatHeart 2.8s ease-in-out infinite; }
-    .swipe-card { touch-action: none; will-change: transform; }
-    .range-wrap { position: relative; height: 28px; display: flex; align-items: center; }
-    .range-track-base { position: relative; width: 100%; height: 5px; border-radius: 9999px; background: rgba(148, 163, 184, 0.24); }
-    .range-track-active { position: absolute; height: 5px; border-radius: 9999px; background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%); }
-    .dual-range-input { position: absolute; left: 0; width: 100%; height: 28px; background: transparent; pointer-events: none; -webkit-appearance: none; appearance: none; }
-    .dual-range-input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; pointer-events: auto; width: 20px; height: 20px; border-radius: 9999px; background: #ffffff; border: 3px solid #38bdf8; box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: pointer; }
-    .single-blu-slider { width: 100%; height: 5px; border-radius: 9999px; -webkit-appearance: none; appearance: none; outline: none; cursor: pointer; }
-    .single-blu-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 9999px; background: #ffffff; border: 3px solid #38bdf8; box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: pointer; }
-    .protected-photo-guard { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .protected-photo-guard img { pointer-events: none; -webkit-user-drag: none; }
-    .hidden-album-blur img { filter: blur(18px) brightness(0.65); transform: scale(1.08); }
-
-    /* Экран разделов группы (топики) */
-    #tab-topics .topics-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    #tab-topics .topics-header h3 { font-size: 16px; font-weight: 800; color: #ffffff; margin: 0; }
-    #tab-topics #refreshTopicBtn { padding: 6px 12px; border-radius: 12px; background: rgba(13, 22, 51, 0.95); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; font-size: 12px; font-weight: 700; cursor: pointer; }
-    #tab-topics #refreshTopicBtn:hover { border-color: rgba(56, 189, 248, 0.7); color: #ffffff; }
-    #tab-topics .topics-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
-    #tab-topics .topics-tabs::-webkit-scrollbar { display: none; }
-    #tab-topics .topic-tab { padding: 6px 12px; border-radius: 9999px; background: rgba(13, 22, 51, 0.92); border: 1px solid rgba(56, 189, 248, 0.24); color: #cbd5e1; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; flex-shrink: 0; }
-    #tab-topics .topic-tab.active { background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%); border-color: rgba(125, 211, 252, 0.65); color: #ffffff; }
-    #tab-topics .topic-messages-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
-    #tab-topics .topic-msg-card { padding: 10px 12px; border-radius: 16px; background: rgba(11, 19, 43, 0.92); border: 1px solid rgba(56, 189, 248, 0.18); }
-    #tab-topics .msg-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
-    #tab-topics .msg-meta strong { color: #e0f2fe; font-weight: 700; }
-    #tab-topics .msg-text { font-size: 12px; color: #f1f5f9; line-height: 1.45; }
-    #tab-topics .msg-media { margin-top: 6px; font-size: 11px; font-weight: 600; color: #38bdf8; }
   </style>
-
-<style id="lovestudio-grindr-visual">
-/* LOVE STUDIO — GRINDR-INSPIRED VISUAL SKIN */
-:root{
-  color-scheme:dark;
-  --gr-bg:#000000;
-  --gr-surface:#111111;
-  --gr-card:#1a1a1a;
-  --gr-border:#262626;
-  --gr-yellow:#f7c900;
-  --gr-yellow-hover:#ffd61f;
-  --gr-ink:#ffffff;
-  --gr-muted:#9e9e9e;
-  --gr-green:#22c55e;
-}
-html,body{ background:#000000!important; color:#ffffff!important; padding:0!important; }
-#app-shell{ background:#000000!important; color:#ffffff!important; border:1px solid #1f1f1f!important; box-shadow:none!important; border-radius:0!important; }
-@media(min-width:640px){ #app-shell{border-radius:16px!important;border-color:#262626!important} }
-#app-shell .app-view{color:#ffffff!important;background:#000000!important}
-#app-shell .screen-surface{background:#000000!important;background-image:none!important}
-#app-shell [class*="bg-[#0"], #app-shell [class*="bg-[#1"], #app-shell [class*="bg-slate-9"], #app-shell [class*="bg-blue-9"], #app-shell [class*="bg-purple-9"]{ background-color:#141414!important; background-image:none!important; }
-#app-shell [class*="bg-white/[0.0"], #app-shell [class*="bg-white/5"], #app-shell [class*="bg-white/10"]{ background-color:#1f1f1f!important; }
-#app-shell [class*="text-white"], #app-shell [class*="text-slate-100"], #app-shell [class*="text-slate-200"]{color:#ffffff!important}
-#app-shell [class*="text-slate-300"]{color:#d4d4d4!important}
-#app-shell [class*="text-slate-400"], #app-shell [class*="text-slate-500"]{color:#9e9e9e!important}
-#app-shell [class*="text-sky-100"], #app-shell [class*="text-sky-200"], #app-shell [class*="text-sky-300"], #app-shell [class*="text-purple-100"], #app-shell [class*="text-purple-200"], #app-shell [class*="text-purple-300"]{color:#f7c900!important}
-#app-shell [class*="border-sky-"], #app-shell [class*="border-white/"], #app-shell [class*="border-slate-"], #app-shell [class*="border-purple-"]{border-color:#262626!important}
-#app-shell .blu-pill{ background:#181818!important; border:1px solid #2e2e2e!important; color:#e5e5e5!important; border-radius:8px!important; }
-#app-shell .blu-gradient-btn, #app-shell .blu-active-pill{ background:#f7c900!important; color:#000000!important; border:1px solid #f7c900!important; box-shadow:none!important; font-weight:800!important; }
-#app-shell .blu-logo-italic{ font-style:normal!important; font-weight:900!important; letter-spacing:-0.03em!important; background:none!important; -webkit-text-fill-color:#f7c900!important; color:#f7c900!important; }
-#app-shell input, #app-shell textarea, #app-shell select{ background:#161616!important; border:1px solid #2e2e2e!important; border-radius:8px!important; color:#ffffff!important; }
-#app-shell input::placeholder, #app-shell textarea::placeholder{color:#7a7a7a!important}
-#app-shell input:focus, #app-shell textarea:focus, #app-shell select:focus{ outline:none!important; border-color:#f7c900!important; box-shadow:none!important; }
-#app-shell .range-track-base{background:#2e2e2e!important}
-#app-shell .range-track-active, #app-shell .single-blu-slider{background:#f7c900!important}
-#app-shell .dual-range-input::-webkit-slider-thumb, #app-shell .single-blu-slider::-webkit-slider-thumb{ border-color:#f7c900!important; background:#000000!important; }
-
-/* Strict mode isolation: Swipes vs Participants wall */
-#tab-discover[data-discovery-mode="swipe"] #discover-radar-panel,
-#tab-discover[data-discovery-mode="swipe"] #radar-grid-container,
-#tab-discover[data-discovery-mode="swipe"] #radar-interest-chips {
-  display: none !important;
-}
-#tab-discover[data-discovery-mode="radar"] #discover-card-stack,
-#tab-discover[data-discovery-mode="radar"] #discover-action-bar {
-  display: none !important;
-}
-
-/* Tight 3-column Grindr grid for Discover Radar ("Участники") */
-#tab-discover{padding-left:6px!important;padding-right:6px!important;padding-top:8px!important}
-#radar-grid-container{ display:block!important; height:auto!important; min-height:0!important; max-height:none!important; overflow-y:auto!important; overflow-x:hidden!important; -webkit-overflow-scrolling:touch!important; padding:2px 0 12px 0!important; }
-#radar-grid-container::after, #favorites-grid-container::after{ content:""!important; display:table!important; clear:both!important; }
-#radar-grid-container > [data-radar-card], #favorites-grid-container > [data-fav-card]{ float:left!important; width:calc((100% - 12px) / 3)!important; height:156px!important; min-height:156px!important; max-height:156px!important; margin:0 6px 6px 0!important; padding:0!important; position:relative!important; overflow:hidden!important; border-radius:6px!important; background:#141414!important; box-sizing:border-box!important; transform:none!important; aspect-ratio:auto!important; }
-#radar-grid-container > [data-radar-card]:nth-child(3n), #favorites-grid-container > [data-fav-card]:nth-child(3n){ margin-right:0!important; }
-#radar-grid-container > [data-radar-card] > img, #favorites-grid-container > [data-fav-card] > img{ position:absolute!important; top:0!important; left:0!important; width:100%!important; height:100%!important; object-fit:cover!important; object-position:top center!important; display:block!important; }
-
-/* Swipe card sharp flat style */
-#discover-card-stack .swipe-card{ border-radius:10px!important; border:1px solid #262626!important; box-shadow:none!important; }
-
-/* Chats flat Grindr inbox */
-#tab-chats{background:#000000!important;padding-left:10px!important;padding-right:10px!important}
-#tab-chats h1{color:#ffffff!important;font-size:20px!important;font-weight:800!important}
-#tab-chats #chats-list-container{ display:flex!important; flex-direction:column!important; gap:0!important; padding:4px 0 12px!important; }
-#tab-chats #chats-list-container > [data-chat-user]{ display:flex!important; align-items:center!important; min-height:68px!important; padding:10px 6px!important; border:none!important; border-bottom:1px solid #1f1f1f!important; border-radius:0!important; background:#000000!important; box-shadow:none!important; gap:12px!important; }
-#tab-chats #chats-list-container > [data-chat-user] > div:first-child{ width:50px!important; height:50px!important; }
-#tab-chats #chats-list-container > [data-chat-user] span.bg-blue-600{ background:#f7c900!important; color:#000000!important; font-weight:800!important; }
-#favorites-grid-container{ display:block!important; overflow-y:auto!important; overflow-x:hidden!important; -webkit-overflow-scrolling:touch!important; }
-#tab-profile .rounded-3xl, #tab-profile .rounded-2xl{ border-radius:10px!important; border-color:#262626!important; }
-#tab-topics .topics-header h3{color:#ffffff!important}
-#tab-topics #refreshTopicBtn{background:#181818!important;border:1px solid #2e2e2e!important;color:#f7c900!important;border-radius:8px!important}
-#tab-topics .topic-tab{background:#181818!important;border:1px solid #2e2e2e!important;color:#d4d4d4!important;border-radius:8px!important}
-#tab-topics .topic-tab.active{background:#f7c900!important;border-color:#f7c900!important;color:#000000!important}
-#tab-topics .topic-msg-card{background:#141414!important;border:1px solid #262626!important;border-radius:8px!important}
-#tab-topics .msg-meta strong{color:#f7c900!important}
-#app-shell > nav{ position:relative!important; margin:0!important; padding:6px 4px!important; border:none!important; border-top:1px solid #222222!important; border-radius:0!important; background:#0a0a0a!important; box-shadow:none!important; backdrop-filter:none!important; }
-#app-shell > nav .blu-nav-btn{ color:#8a8a8a!important; border-radius:6px!important; padding:5px 2px!important; }
-#app-shell > nav .blu-nav-btn.text-sky-400, #app-shell > nav .blu-nav-btn[class*="text-sky-400"]{ color:#f7c900!important; background:transparent!important; }
-#app-shell > nav .blu-nav-btn span:last-child{ font-size:10px!important; font-weight:700!important; }
-#app-shell > nav #nav-unread-badge{ background:#f7c900!important; color:#000000!important; }
-#app-shell .custom-scroll::-webkit-scrollbar-thumb{ background:#333333!important; }
-.gr-album-card{ background:#141414!important; border:1px solid #2a2a2a!important; border-radius:10px!important; padding:10px!important; }
-.gr-album-thumb-grid{ display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:4px!important; }
-.gr-album-thumb{ position:relative!important; aspect-ratio:1/1!important; border-radius:6px!important; overflow:hidden!important; background:#0d0d0d!important; border:1px solid #262626!important; }
-.gr-album-thumb img{ width:100%!important; height:100%!important; object-fit:cover!important; object-position:top center!important; display:block!important; }
-.gr-yellow-btn{ background:#f7c900!important; color:#000000!important; border:1px solid #f7c900!important; font-weight:800!important; }
-.gr-dark-btn{ background:#181818!important; color:#ffffff!important; border:1px solid #303030!important; font-weight:700!important; }
-</style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-start bg-[#000000] text-slate-100 p-0 sm:p-4">
-  <div id="app-shell" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[820px] sm:max-h-[95dvh] sm:rounded-[34px] overflow-hidden bg-[#000000] border border-sky-400/15 shadow-2xl flex flex-col">
-    <!-- Note: Full app shell & JS logic preserved with strict swipe/radar isolation -->
-    <section id="tab-discover" data-discovery-mode="swipe" class="app-view flex-1 flex flex-col overflow-hidden px-3.5 pt-2.5 pb-2">
+<body class="min-h-screen flex flex-col items-center justify-start bg-[#000000] text-white p-0 sm:p-4">
+  <div id="app-shell" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[820px] sm:max-h-[95dvh] sm:rounded-[16px] overflow-hidden bg-[#000000] border border-[#262626] flex flex-col">
+
+    <!-- DISCOVER -->
+    <section id="tab-discover" data-discovery-mode="radar" class="app-view flex-1 flex flex-col overflow-hidden px-2.5 pt-2.5 pb-2">
       <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
-        <button id="btn-location-selector" type="button" class="px-2.5 py-1 rounded-full blu-pill text-[11px] font-semibold flex items-center gap-1 truncate">
+        <button id="btn-location-selector" type="button" class="px-2.5 py-1.5 blu-pill text-[11px] font-semibold flex items-center gap-1 truncate">
           <span>📍</span>
           <span id="discover-location-label" class="truncate">Тирасполь • 50 км</span>
         </button>
-        <div class="flex items-center gap-1 p-0.5 rounded-full bg-[#060b1d] border border-white/[0.08] shrink-0">
-          <button id="btn-mode-swipe" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-bold blu-active-pill">Свайпы</button>
-          <button id="btn-mode-radar" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-300 hover:text-white">Участники</button>
+        <div class="flex items-center gap-1 p-0.5 rounded-[9px] bg-[#111111] border border-[#262626] shrink-0">
+          <button id="btn-mode-swipe" type="button" class="px-2.5 py-1 text-[11px] font-bold text-neutral-300 hover:text-white">Свайпы</button>
+          <button id="btn-mode-radar" type="button" class="px-2.5 py-1 text-[11px] font-bold blu-active-pill">Участники</button>
         </div>
       </div>
+
       <div id="discover-card-stack" class="relative flex-1 min-h-0"></div>
-      <div id="discover-radar-panel" class="hidden flex-1 flex-col overflow-hidden space-y-2">
-        <input id="radar-search-input" type="text" placeholder="Поиск по имени или интересу..." class="w-full px-3 py-2 rounded-2xl bg-[#0d1633] border border-sky-400/25 text-xs text-white" />
-        <div id="radar-interest-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-        <div id="radar-grid-container" class="flex-1 overflow-y-auto custom-scroll pb-1"></div>
+
+      <div id="discover-radar-panel" class="flex-1 flex flex-col overflow-hidden space-y-2 min-h-0">
+        <input id="radar-search-input" type="text" placeholder="Поиск по имени, городу или интересу..." class="w-full px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-[#f7c900] shrink-0" />
+        <div id="radar-interest-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0"></div>
+        <div id="radar-grid-container" class="flex-1 overflow-y-auto custom-scroll min-h-0"></div>
       </div>
-      <div id="discover-action-bar" class="pt-2.5 pb-0.5 flex flex-col items-center gap-1.5 shrink-0">
-        <div class="flex items-center justify-center gap-3.5">
-          <button id="btn-action-pass" type="button" class="w-14 h-14 rounded-full bg-[#0d1633] border border-sky-400/25 text-sky-300 flex items-center justify-center">✕</button>
-          <button id="btn-action-like" type="button" class="w-16 h-16 rounded-full bg-[#0c1530] border border-sky-400/45 flex items-center justify-center">♥</button>
-        </div>
+
+      <div id="discover-action-bar" class="pt-2.5 pb-0.5 flex items-center justify-center gap-4 shrink-0">
+        <button id="btn-action-pass" type="button" class="w-14 h-14 rounded-full bg-[#161616] border border-[#333333] text-neutral-200 text-xl flex items-center justify-center active:scale-95">✕</button>
+        <button id="btn-action-like" type="button" class="w-16 h-16 rounded-full gr-yellow-btn text-2xl flex items-center justify-center active:scale-95">♥</button>
       </div>
     </section>
-    <nav class="bg-[#0a0a0a] border-t border-[#222222] px-2 py-2 flex items-center justify-around shrink-0 z-20">
-      <button data-tab="discover" type="button" class="blu-nav-btn flex-1 flex flex-col items-center gap-1 py-1 text-sky-400"><span>Знакомства</span></button>
-      <button data-tab="chats" type="button" class="blu-nav-btn flex-1 flex flex-col items-center gap-1 py-1 text-slate-400"><span>Чаты</span></button>
-      <button data-tab="favorites" type="button" class="blu-nav-btn flex-1 flex flex-col items-center gap-1 py-1 text-slate-400"><span>Избранное</span></button>
-      <button data-tab="profile" type="button" class="blu-nav-btn flex-1 flex flex-col items-center gap-1 py-1 text-slate-400"><span>Профиль</span></button>
-      <button data-tab="topics" type="button" class="blu-nav-btn flex-1 flex flex-col items-center gap-1 py-1 text-slate-400"><span>Разделы</span></button>
+
+    <!-- CHATS -->
+    <section id="tab-chats" class="app-view hidden flex-1 flex flex-col overflow-hidden px-3 pt-3 pb-2">
+      <div class="flex items-center justify-between mb-2 shrink-0">
+        <h1 class="text-xl font-extrabold">Чаты</h1>
+        <span id="chats-count-label" class="text-xs text-neutral-400"></span>
+      </div>
+      <div id="chats-list-container" class="flex-1 overflow-y-auto custom-scroll divide-y divide-[#1f1f1f]"></div>
+    </section>
+
+    <!-- FAVORITES -->
+    <section id="tab-favorites" class="app-view hidden flex-1 flex flex-col overflow-hidden px-2.5 pt-3 pb-2">
+      <div class="flex items-center justify-between mb-2 shrink-0">
+        <h1 class="text-xl font-extrabold">Избранное</h1>
+        <span id="favorites-count-label" class="text-xs text-neutral-400"></span>
+      </div>
+      <div id="favorites-grid-container" class="flex-1 overflow-y-auto custom-scroll"></div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="tab-profile" class="app-view hidden flex-1 flex flex-col overflow-y-auto custom-scroll px-3 pt-3 pb-4 space-y-3">
+      <div class="p-3 rounded-[10px] bg-[#141414] border border-[#262626] flex items-center gap-3">
+        <img id="my-profile-avatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop" alt="Me" class="w-16 h-16 rounded-[10px] object-cover border border-[#333333]" />
+        <div class="min-w-0 flex-1">
+          <div id="my-profile-name" class="text-base font-extrabold truncate">Виталий, 28</div>
+          <div id="my-profile-city" class="text-xs text-neutral-400 truncate">Тирасполь • Онлайн</div>
+          <div class="mt-1.5 flex gap-1.5">
+            <button id="btn-open-albums-modal" type="button" class="px-2.5 py-1 rounded-[7px] gr-yellow-btn text-[11px]">Альбомы</button>
+            <button id="btn-reset-demo-data" type="button" class="px-2.5 py-1 rounded-[7px] gr-dark-btn text-[11px]">Сброс</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-[10px] bg-[#141414] border border-[#262626] space-y-2">
+        <div class="text-xs font-bold text-[#f7c900]">О себе</div>
+        <textarea id="my-bio-input" rows="3" class="w-full p-2.5 rounded-[8px] bg-[#1a1a1a] border border-[#2e2e2e] text-xs text-white focus:outline-none focus:border-[#f7c900]" placeholder="Расскажи о себе..."></textarea>
+        <button id="btn-save-bio" type="button" class="w-full py-2 rounded-[8px] gr-yellow-btn text-xs">Сохранить анкету</button>
+      </div>
+    </section>
+
+    <!-- TOPICS -->
+    <section id="tab-topics" class="app-view hidden flex-1 flex flex-col overflow-hidden px-3 pt-3 pb-2">
+      <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
+        <h3 class="text-base font-extrabold">Разделы группы</h3>
+        <button id="refreshTopicBtn" type="button" class="px-3 py-1.5 rounded-[8px] bg-[#181818] border border-[#2e2e2e] text-[#f7c900] text-xs font-bold">Обновить</button>
+      </div>
+      <div id="topics-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1.5 mb-2 shrink-0"></div>
+      <div id="topic-messages-list" class="flex-1 overflow-y-auto custom-scroll space-y-2 pb-2"></div>
+    </section>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bg-[#0a0a0a] border-t border-[#222222] px-1.5 py-1.5 flex items-center justify-around shrink-0 z-20">
+      <button data-tab="discover" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-[#f7c900]">
+        <span>🧭</span><span>Знакомства</span>
+      </button>
+      <button data-tab="chats" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-neutral-400 relative">
+        <span>💬</span><span>Чаты</span>
+        <span id="nav-unread-badge" class="hidden absolute top-0.5 right-3 px-1.5 rounded-full bg-[#f7c900] text-black text-[9px] font-extrabold">0</span>
+      </button>
+      <button data-tab="favorites" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-neutral-400">
+        <span>⭐</span><span>Избранное</span>
+      </button>
+      <button data-tab="profile" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-neutral-400">
+        <span>👤</span><span>Профиль</span>
+      </button>
+      <button data-tab="topics" type="button" class="nav-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-[10px] font-bold text-neutral-400">
+        <span>🗂️</span><span>Разделы</span>
+      </button>
     </nav>
   </div>
+
+  <!-- PROFILE / ALBUM MODAL -->
+  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-2">
+    <div class="modal-pop w-full max-w-[420px] max-h-[88dvh] overflow-y-auto custom-scroll rounded-[12px] bg-[#121212] border border-[#2c2c2c] p-3.5 space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div id="modal-profile-title" class="text-base font-extrabold">Профиль</div>
+        <button id="btn-close-modal" type="button" class="px-2.5 py-1 rounded-[7px] bg-[#1e1e1e] text-xs font-bold text-neutral-200">Закрыть</button>
+      </div>
+      <div id="modal-profile-body" class="space-y-3"></div>
+    </div>
+  </div>
+
   <script>
     (function () {
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tg) {
+        try { tg.ready(); tg.expand(); } catch (_) {}
+      }
+
+      const STORAGE_KEY = 'lovestudio_state_v3_4';
+
+      const SEED_USERS = [
+        {
+          id: 'u1', name: 'Алексей', age: 27, city: 'Тирасполь', distanceKm: 3, online: true,
+          bio: 'Кофе по утрам, прогулки у Днестра и честные разговоры.',
+          interests: ['Кофе', 'Прогулки', 'Кино'],
+          photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=700&auto=format&fit=crop',
+          privateAlbum: [
+            'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=500&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop'
+          ]
+        },
+        {
+          id: 'u2', name: 'Максим', age: 31, city: 'Бендеры', distanceKm: 11, online: true,
+          bio: 'Зал, электроника и поездки на выходные.',
+          interests: ['Спорт', 'Путешествия', 'Музыка'],
+          photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=700&auto=format&fit=crop',
+          privateAlbum: [
+            'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=500&auto=format&fit=crop'
+          ]
+        },
+        {
+          id: 'u3', name: 'Денис', age: 25, city: 'Кишинёв', distanceKm: 44, online: false,
+          bio: 'Дизайн, винил и уютные бары.',
+          interests: ['Музыка', 'Кино', 'Искусство'],
+          photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=700&auto=format&fit=crop',
+          privateAlbum: []
+        },
+        {
+          id: 'u4', name: 'Артём', age: 29, city: 'Рыбница', distanceKm: 49, online: true,
+          bio: 'Готовлю десерты, люблю настолки и автопутешествия.',
+          interests: ['Кулинария', 'Путешествия', 'Настолки'],
+          photo: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=700&auto=format&fit=crop',
+          privateAlbum: [
+            'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=500&auto=format&fit=crop'
+          ]
+        },
+        {
+          id: 'u5', name: 'Илья', age: 33, city: 'Тирасполь', distanceKm: 6, online: true,
+          bio: 'Фотография, архитектура и тихие вечера.',
+          interests: ['Фото', 'Искусство', 'Кофе'],
+          photo: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=700&auto=format&fit=crop',
+          privateAlbum: []
+        },
+        {
+          id: 'u6', name: 'Никита', age: 24, city: 'Бендеры', distanceKm: 14, online: false,
+          bio: 'Ищу компанию на тренировку или концерт.',
+          interests: ['Спорт', 'Музыка', 'Прогулки'],
+          photo: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=700&auto=format&fit=crop',
+          privateAlbum: []
+        }
+      ];
+
+      const TOPICS_DATA = {
+        'Знакомства': [
+          { author: 'Алексей', time: '14:10', text: 'Кто сегодня вечером свободен в центре Тирасполя?', media: '' },
+          { author: 'Артём', time: '13:42', text: 'Добавил новые фото в приватный альбом — пишите в ЛС.', media: 'Приватный альбом' }
+        ],
+        'Встречи': [
+          { author: 'Максим', time: 'Вчера', text: 'Планируем выезд на выходные, отпишитесь кому интересно.', media: 'Геолокация' }
+        ],
+        'Правила': [
+          { author: 'Админ', time: 'Закреплено', text: 'Уважайте границы участников, без спама и фейковых анкет.' }
+        ]
+      };
+
+      const defaultState = {
+        mode: 'radar',
+        activeTab: 'discover',
+        search: '',
+        interest: 'Все',
+        swipeIndex: 0,
+        passedIds: [],
+        likedIds: ['u1'],
+        favorites: ['u1', 'u2'],
+        unlockedAlbums: [],
+        myBio: 'Ищу живое общение, прогулки и надёжных людей рядом.',
+        chats: {
+          u1: [{ from: 'them', text: 'Привет! Видел тебя в радаре.', time: '14:05' }],
+          u2: [{ from: 'them', text: 'Заглядывай на кофе, если будешь в Бендерах.', time: '12:30' }]
+        },
+        activeTopic: 'Знакомства'
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+        } catch (_) {
+          return structuredClone(defaultState);
+        }
+      }
+
+      let state = loadState();
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+
       const tabDiscover = document.getElementById('tab-discover');
       const cardStack = document.getElementById('discover-card-stack');
       const actionBar = document.getElementById('discover-action-bar');
       const radarPanel = document.getElementById('discover-radar-panel');
       const radarGrid = document.getElementById('radar-grid-container');
+      const chipsEl = document.getElementById('radar-interest-chips');
+      const searchInput = document.getElementById('radar-search-input');
       const btnSwipe = document.getElementById('btn-mode-swipe');
       const btnRadar = document.getElementById('btn-mode-radar');
 
+      function getFilteredUsers() {
+        const q = (state.search || '').trim().toLowerCase();
+        return SEED_USERS.filter((u) => {
+          const matchesInterest = state.interest === 'Все' || u.interests.includes(state.interest);
+          const matchesSearch = !q ||
+            u.name.toLowerCase().includes(q) ||
+            u.city.toLowerCase().includes(q) ||
+            u.interests.some((i) => i.toLowerCase().includes(q));
+          return matchesInterest && matchesSearch;
+        });
+      }
+
+      function renderChips() {
+        const allInterests = ['Все', ...new Set(SEED_USERS.flatMap((u) => u.interests))];
+        chipsEl.innerHTML = allInterests.map((tag) => {
+          const active = state.interest === tag;
+          return `<button type="button" data-interest="${tag}" class="px-2.5 py-1 text-[11px] font-bold shrink-0 ${active ? 'blu-active-pill' : 'blu-pill'}">${tag}</button>`;
+        }).join('');
+        chipsEl.querySelectorAll('[data-interest]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.interest = btn.dataset.interest;
+            saveState();
+            renderChips();
+            renderRadar();
+          });
+        });
+      }
+
+      function renderRadar() {
+        const users = getFilteredUsers();
+        if (!users.length) {
+          radarGrid.innerHTML = '<div class="col-span-3 py-10 text-center text-xs text-neutral-400">Никого не найдено</div>';
+          return;
+        }
+        radarGrid.innerHTML = users.map((u) => `
+          <div class="radar-tile" data-user-id="${u.id}">
+            <img src="${u.photo}" alt="${u.name}" loading="lazy" />
+            <div class="radar-tile-overlay">
+              <div class="font-bold text-white flex items-center gap-1 truncate">
+                <span class="inline-block w-2 h-2 rounded-full ${u.online ? 'bg-emerald-400' : 'bg-neutral-500'}"></span>
+                <span>${u.name}, ${u.age}</span>
+              </div>
+              <div class="text-[10px] text-neutral-300 truncate">${u.city} • ${u.distanceKm} км</div>
+            </div>
+          </div>
+        `).join('');
+        radarGrid.querySelectorAll('[data-user-id]').forEach((el) => {
+          el.addEventListener('click', () => openUserModal(el.dataset.userId));
+        });
+      }
+
+      function renderSwipeStack() {
+        const queue = SEED_USERS.filter((u) => !state.passedIds.includes(u.id));
+        if (!queue.length) {
+          cardStack.innerHTML = `
+            <div class="h-full rounded-[12px] bg-[#121212] border border-[#262626] flex flex-col items-center justify-center p-6 text-center gap-3">
+              <div class="text-sm font-bold">Анкеты закончились</div>
+              <button id="btn-reset-swipes" type="button" class="px-4 py-2 rounded-[8px] gr-yellow-btn text-xs">Показать снова</button>
+            </div>`;
+          document.getElementById('btn-reset-swipes')?.addEventListener('click', () => {
+            state.passedIds = [];
+            saveState();
+            renderSwipeStack();
+          });
+          return;
+        }
+        const current = queue[0];
+        cardStack.innerHTML = `
+          <div class="swipe-card" data-swipe-id="${current.id}">
+            <img src="${current.photo}" alt="${current.name}" class="w-full h-full object-cover object-top" />
+            <div class="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black via-black/75 to-transparent space-y-1.5">
+              <div class="text-xl font-extrabold">${current.name}, ${current.age}</div>
+              <div class="text-xs text-neutral-300">${current.city} • ${current.distanceKm} км</div>
+              <p class="text-xs text-neutral-200 line-clamp-2">${current.bio}</p>
+              <div class="flex flex-wrap gap-1 pt-1">
+                ${current.interests.map((i) => `<span class="px-2 py-0.5 rounded-[6px] bg-black/70 border border-[#333] text-[10px] text-[#f7c900]">${i}</span>`).join('')}
+              </div>
+            </div>
+          </div>`;
+        cardStack.querySelector('.swipe-card')?.addEventListener('click', () => openUserModal(current.id));
+      }
+
+      function swipeCurrent(liked) {
+        const queue = SEED_USERS.filter((u) => !state.passedIds.includes(u.id));
+        if (!queue.length) return;
+        const current = queue[0];
+        if (liked && !state.likedIds.includes(current.id)) state.likedIds.push(current.id);
+        state.passedIds.push(current.id);
+        saveState();
+        renderSwipeStack();
+      }
+
       function setDiscoveryMode(mode) {
         const isRadar = mode === 'radar';
-        if (tabDiscover) tabDiscover.dataset.discoveryMode = isRadar ? 'radar' : 'swipe';
-        if (btnSwipe) btnSwipe.className = `px-2.5 py-1 rounded-full text-[11px] font-bold ${!isRadar ? 'blu-active-pill' : 'text-slate-300'}`;
-        if (btnRadar) btnRadar.className = `px-2.5 py-1 rounded-full text-[11px] font-bold ${isRadar ? 'blu-active-pill' : 'text-slate-300'}`;
-
-        if (cardStack) {
-          cardStack.classList.toggle('hidden', isRadar);
-          cardStack.style.display = isRadar ? 'none' : '';
-        }
-        if (actionBar) {
-          actionBar.classList.toggle('hidden', isRadar);
-          actionBar.style.display = isRadar ? 'none' : '';
-        }
-        if (radarPanel) {
-          radarPanel.classList.toggle('hidden', !isRadar);
-          radarPanel.classList.toggle('flex', isRadar);
-          radarPanel.style.display = isRadar ? 'flex' : 'none';
-        }
-        if (radarGrid && !isRadar) {
-          radarGrid.style.display = 'none';
-        } else if (radarGrid && isRadar) {
-          radarGrid.style.display = 'block';
+        state.mode = isRadar ? 'radar' : 'swipe';
+        saveState();
+        tabDiscover.dataset.discoveryMode = state.mode;
+        btnSwipe.className = `px-2.5 py-1 text-[11px] font-bold ${!isRadar ? 'blu-active-pill' : 'text-neutral-300 hover:text-white'}`;
+        btnRadar.className = `px-2.5 py-1 text-[11px] font-bold ${isRadar ? 'blu-active-pill' : 'text-neutral-300 hover:text-white'}`;
+        cardStack.classList.toggle('hidden', isRadar);
+        actionBar.classList.toggle('hidden', isRadar);
+        radarPanel.classList.toggle('hidden', !isRadar);
+        if (isRadar) {
+          renderChips();
+          renderRadar();
+        } else {
+          renderSwipeStack();
         }
       }
 
-      btnSwipe?.addEventListener('click', () => setDiscoveryMode('swipe'));
-      btnRadar?.addEventListener('click', () => setDiscoveryMode('radar'));
-      setDiscoveryMode('swipe');
+      function openUserModal(userId) {
+        const u = SEED_USERS.find((x) => x.id === userId);
+        if (!u) return;
+        const isFav = state.favorites.includes(u.id);
+        const albumUnlocked = state.unlockedAlbums.includes(u.id);
+        document.getElementById('modal-profile-title').textContent = `${u.name}, ${u.age} • ${u.city}`;
+        const albumHtml = u.privateAlbum.length
+          ? `<div class="grid grid-cols-3 gap-1.5">
+              ${u.privateAlbum.map((src) => `
+                <div class="relative aspect-square rounded-[7px] overflow-hidden border border-[#2a2a2a] bg-[#0d0d0d]">
+                  <img src="${src}" class="w-full h-full object-cover ${albumUnlocked ? '' : 'blur-md scale-110'}" />
+                </div>`).join('')}
+            </div>
+            ${albumUnlocked
+              ? '<div class="text-[11px] text-emerald-400 font-semibold">Приватный альбом открыт</div>'
+              : `<button id="btn-unlock-album" type="button" class="w-full py-2 rounded-[8px] gr-yellow-btn text-xs">Открыть приватный альбом (${u.privateAlbum.length})</button>`}`
+          : '<div class="text-xs text-neutral-400">Приватных фото пока нет</div>';
+
+        document.getElementById('modal-profile-body').innerHTML = `
+          <img src="${u.photo}" class="w-full h-56 object-cover object-top rounded-[10px] border border-[#262626]" />
+          <p class="text-xs text-neutral-200">${u.bio}</p>
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-[#f7c900]">Приватный альбом</div>
+            ${albumHtml}
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-modal-fav" type="button" class="flex-1 py-2 rounded-[8px] gr-dark-btn text-xs">${isFav ? 'В избранном ★' : 'В избранное ☆'}</button>
+            <button id="btn-modal-chat" type="button" class="flex-1 py-2 rounded-[8px] gr-yellow-btn text-xs">Написать</button>
+          </div>`;
+
+        document.getElementById('btn-unlock-album')?.addEventListener('click', () => {
+          if (!state.unlockedAlbums.includes(u.id)) state.unlockedAlbums.push(u.id);
+          saveState();
+          openUserModal(u.id);
+        });
+        document.getElementById('btn-modal-fav')?.addEventListener('click', () => {
+          if (state.favorites.includes(u.id)) state.favorites = state.favorites.filter((x) => x !== u.id);
+          else state.favorites.push(u.id);
+          saveState();
+          renderFavorites();
+          openUserModal(u.id);
+        });
+        document.getElementById('btn-modal-chat')?.addEventListener('click', () => {
+          closeModal();
+          switchTab('chats');
+          openChatModal(u.id);
+        });
+        document.getElementById('profile-modal').classList.remove('hidden');
+      }
+
+      function openChatModal(userId) {
+        const u = SEED_USERS.find((x) => x.id === userId);
+        if (!u) return;
+        const msgs = state.chats[u.id] || [];
+        document.getElementById('modal-profile-title').textContent = `Чат с ${u.name}`;
+        document.getElementById('modal-profile-body').innerHTML = `
+          <div id="chat-thread" class="space-y-2 max-h-60 overflow-y-auto custom-scroll p-2 rounded-[8px] bg-[#0c0c0c] border border-[#222]">
+            ${msgs.length ? msgs.map((m) => `
+              <div class="p-2 rounded-[8px] text-xs ${m.from === 'me' ? 'bg-[#f7c900] text-black ml-8 font-semibold' : 'bg-[#1a1a1a] text-white mr-8'}">
+                <div>${m.text}</div>
+                <div class="text-[10px] opacity-70 mt-0.5">${m.time}</div>
+              </div>`).join('') : '<div class="text-xs text-neutral-400 text-center py-6">Начните диалог</div>'}
+          </div>
+          <div class="flex gap-1.5">
+            <input id="chat-reply-input" type="text" placeholder="Сообщение..." class="flex-1 px-3 py-2 rounded-[8px] bg-[#161616] border border-[#2e2e2e] text-xs text-white" />
+            <button id="btn-send-reply" type="button" class="px-4 py-2 rounded-[8px] gr-yellow-btn text-xs">➤</button>
+          </div>`;
+        document.getElementById('btn-send-reply')?.addEventListener('click', () => {
+          const inp = document.getElementById('chat-reply-input');
+          const text = (inp?.value || '').trim();
+          if (!text) return;
+          if (!state.chats[u.id]) state.chats[u.id] = [];
+          state.chats[u.id].push({ from: 'me', text, time: 'Сейчас' });
+          saveState();
+          renderChats();
+          openChatModal(u.id);
+        });
+        document.getElementById('profile-modal').classList.remove('hidden');
+      }
+
+      function closeModal() {
+        document.getElementById('profile-modal').classList.add('hidden');
+      }
+
+      function renderChats() {
+        const container = document.getElementById('chats-list-container');
+        const list = SEED_USERS.filter((u) => state.chats[u.id] && state.chats[u.id].length);
+        document.getElementById('chats-count-label').textContent = `${list.length} диалогов`;
+        container.innerHTML = list.map((u) => {
+          const last = state.chats[u.id][state.chats[u.id].length - 1];
+          return `
+            <div data-chat-user="${u.id}" class="flex items-center gap-3 py-2.5 px-1 cursor-pointer hover:bg-[#111]">
+              <img src="${u.photo}" class="w-12 h-12 rounded-[8px] object-cover object-top shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold truncate">${u.name}</span>
+                  <span class="text-[10px] text-neutral-400 shrink-0">${last.time}</span>
+                </div>
+                <div class="text-xs text-neutral-400 truncate">${last.from === 'me' ? 'Вы: ' : ''}${last.text}</div>
+              </div>
+            </div>`;
+        }).join('');
+        container.querySelectorAll('[data-chat-user]').forEach((el) => {
+          el.addEventListener('click', () => openChatModal(el.dataset.chatUser));
+        });
+      }
+
+      function renderFavorites() {
+        const container = document.getElementById('favorites-grid-container');
+        const list = SEED_USERS.filter((u) => state.favorites.includes(u.id));
+        document.getElementById('favorites-count-label').textContent = `${list.length}`;
+        if (!list.length) {
+          container.innerHTML = '<div class="col-span-3 py-10 text-center text-xs text-neutral-400">Пока пусто</div>';
+          return;
+        }
+        container.innerHTML = list.map((u) => `
+          <div class="radar-tile" data-fav-card="${u.id}">
+            <img src="${u.photo}" alt="${u.name}" />
+            <div class="radar-tile-overlay">
+              <div class="font-bold truncate">${u.name}, ${u.age}</div>
+              <div class="text-[10px] text-neutral-300 truncate">${u.city}</div>
+            </div>
+          </div>`).join('');
+        container.querySelectorAll('[data-fav-card]').forEach((el) => {
+          el.addEventListener('click', () => openUserModal(el.dataset.favCard));
+        });
+      }
+
+      function renderTopics() {
+        const tabsEl = document.getElementById('topics-tabs');
+        const listEl = document.getElementById('topic-messages-list');
+        const keys = Object.keys(TOPICS_DATA);
+        if (!TOPICS_DATA[state.activeTopic]) state.activeTopic = keys[0];
+        tabsEl.innerHTML = keys.map((k) => `
+          <button type="button" data-topic="${k}" class="px-3 py-1 text-xs font-bold shrink-0 ${state.activeTopic === k ? 'blu-active-pill' : 'blu-pill'}">${k}</button>
+        `).join('');
+        tabsEl.querySelectorAll('[data-topic]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTopic = btn.dataset.topic;
+            saveState();
+            renderTopics();
+          });
+        });
+        const msgs = TOPICS_DATA[state.activeTopic] || [];
+        listEl.innerHTML = msgs.map((m) => `
+          <div class="p-3 rounded-[8px] bg-[#141414] border border-[#262626]">
+            <div class="flex items-center justify-between text-[11px] mb-1">
+              <strong class="text-[#f7c900]">${m.author}</strong>
+              <span class="text-neutral-400">${m.time}</span>
+            </div>
+            <div class="text-xs text-neutral-100">${m.text}</div>
+            ${m.media ? `<div class="mt-1.5 text-[11px] font-semibold text-[#f7c900]">${m.media}</div>` : ''}
+          </div>`).join('');
+      }
+
+      function renderProfile() {
+        document.getElementById('my-bio-input').value = state.myBio || '';
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        saveState();
+        document.querySelectorAll('.app-view').forEach((sec) => {
+          sec.classList.toggle('hidden', sec.id !== `tab-${tab}`);
+        });
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle('text-[#f7c900]', active);
+          btn.classList.toggle('text-neutral-400', !active);
+        });
+        if (tab === 'discover') setDiscoveryMode(state.mode || 'radar');
+        if (tab === 'chats') renderChats();
+        if (tab === 'favorites') renderFavorites();
+        if (tab === 'profile') renderProfile();
+        if (tab === 'topics') renderTopics();
+      }
+
+      btnSwipe.addEventListener('click', () => setDiscoveryMode('swipe'));
+      btnRadar.addEventListener('click', () => setDiscoveryMode('radar'));
+      document.getElementById('btn-action-pass').addEventListener('click', () => swipeCurrent(false));
+      document.getElementById('btn-action-like').addEventListener('click', () => swipeCurrent(true));
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('profile-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'profile-modal') closeModal();
+      });
+      document.getElementById('btn-save-bio').addEventListener('click', () => {
+        state.myBio = document.getElementById('my-bio-input').value.trim();
+        saveState();
+        if (tg?.showPopup) tg.showPopup({ title: 'Сохранено', message: 'Анкета обновлена', buttons: [{ type: 'ok' }] });
+      });
+      document.getElementById('btn-open-albums-modal').addEventListener('click', () => {
+        document.getElementById('modal-profile-title').textContent = 'Мои приватные альбомы';
+        document.getElementById('modal-profile-body').innerHTML = `
+          <div class="text-xs text-neutral-300">Разблокировано альбомов у других участников: <strong class="text-[#f7c900]">${state.unlockedAlbums.length}</strong></div>
+          <div class="text-xs text-neutral-400">Управление загрузкой фото в альбомы подключается через ваш Cloudflare Worker / Firebase.</div>`;
+        document.getElementById('profile-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-reset-demo-data').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = structuredClone(defaultState);
+        switchTab('discover');
+      });
+      document.getElementById('refreshTopicBtn').addEventListener('click', renderTopics);
+      searchInput.addEventListener('input', () => {
+        state.search = searchInput.value;
+        saveState();
+        renderRadar();
+      });
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      switchTab(state.activeTab || 'discover');
     })();
   </script>
 </body>
