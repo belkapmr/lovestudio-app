@@ -7050,21 +7050,23 @@ body{
   <script id="lovestudio-requests-integration">
     (function () {
       const REQ_STORAGE_KEY = 'lovestudio_requests_merged_v1';
-      const SEED_REQUESTS = [];
-
       let reqFilter = 'all';
       let requestsData = [];
       let firebaseReqBound = false;
+      let editingRequestId = null;
 
       function getMyUidSafe() {
-        return (window.LoveStudioDB && window.LoveStudioDB.userId) || localStorage.getItem('lovestudio_visitor_id') || 'web_anon';
+        return (window.LoveStudioDB && window.LoveStudioDB.userId)
+          || localStorage.getItem('lovestudio_visitor_id')
+          || localStorage.getItem('lovestudio_real_uid')
+          || 'web_anon';
       }
 
       function getMyProfileSafe() {
         const st = typeof window.__getLoveStudioState === 'function' ? window.__getLoveStudioState() : null;
         const p = (st && st.userProfile) || {};
         const slots = Array.isArray(p.photoSlots) ? p.photoSlots : [];
-        const photo = p.avatarUrl || (slots[0] && slots[0].url) || 'https://placehold.co/120x120/181818/f7c900?text=U';
+        const photo = p.avatarUrl || (slots[0] && slots[0].url) || '';
         return {
           uid: getMyUidSafe(),
           name: p.name || 'Участник',
@@ -7074,14 +7076,22 @@ body{
         };
       }
 
+      function escapeReq(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
       function loadLocalRequests() {
         try {
           const raw = localStorage.getItem(REQ_STORAGE_KEY);
-          if (!raw) return structuredClone(SEED_REQUESTS);
+          if (!raw) return [];
           const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? parsed : structuredClone(SEED_REQUESTS);
+          return Array.isArray(parsed) ? parsed : [];
         } catch (_) {
-          return structuredClone(SEED_REQUESTS);
+          return [];
         }
       }
 
@@ -7100,12 +7110,277 @@ body{
         badge.classList.toggle('flex', count > 0);
       }
 
-      function escapeReq(s) {
-        return String(s || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+      function normalizeRequestItem(id, val) {
+        if (!val || typeof val !== 'object') return null;
+        return {
+          id: String(val.id || id),
+          authorUid: String(val.authorUid || ''),
+          authorName: String(val.authorName || 'Участник'),
+          authorAge: Number(val.authorAge) || 24,
+          authorCity: String(val.authorCity || 'Тирасполь'),
+          authorPhoto: String(val.authorPhoto || ''),
+          mode: val.mode === 'mp' ? 'mp' : 'pay',
+          title: String(val.title || 'Ищу встречу'),
+          text: String(val.text || ''),
+          createdAt: Number(val.createdAt) || Date.now(),
+          updatedAt: Number(val.updatedAt) || Number(val.createdAt) || Date.now()
+        };
+      }
+
+      function openRequestFormModal(existingReq = null) {
+        editingRequestId = existingReq ? existingReq.id : null;
+        const modal = document.getElementById('modal-sublist');
+        const body = document.getElementById('modal-sublist-body');
+        if (!modal || !body) return;
+
+        const mode = existingReq ? existingReq.mode : 'pay';
+        const titleVal = existingReq ? existingReq.title : '';
+        const textVal = existingReq ? existingReq.text : '';
+
+        body.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-white">${existingReq ? 'Редактировать запрос' : 'Новый запрос на встречу'}</h3>
+              <p class="text-[11px] text-slate-400">Объявление увидят все пользователи в разделе «Запросы»</p>
+            </div>
+            <button id="btn-close-req-modal" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center">✕</button>
+          </div>
+
+          <form id="form-request-post" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Формат встречи</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-req-mode="pay" class="req-mode-opt py-2 rounded-xl text-xs font-bold ${mode === 'pay' ? 'gr-yellow-btn' : 'gr-dark-btn'}">Готов оплатить</button>
+                <button type="button" data-req-mode="mp" class="req-mode-opt py-2 rounded-xl text-xs font-bold ${mode === 'mp' ? 'gr-yellow-btn' : 'gr-dark-btn'}">Встречаюсь за МП</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Заголовок / цель</label>
+              <input id="req-title-input" type="text" required maxlength="80" value="${escapeReq(titleVal)}" placeholder="Например: Хочу встретиться сегодня вечером" class="w-full px-3 py-2.5 rounded-xl bg-[#0d1633] border border-sky-400/25 text-xs text-white" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Подробности</label>
+              <textarea id="req-text-input" rows="3" required maxlength="400" placeholder="Опишите формат, район, время и пожелания..." class="w-full px-3 py-2.5 rounded-xl bg-[#0d1633] border border-sky-400/25 text-xs text-white resize-none"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-2xl gr-yellow-btn text-xs font-extrabold">
+              ${existingReq ? 'Сохранить изменения' : 'Опубликовать для всех'}
+            </button>
+          </form>
+        `;
+
+        const txtArea = document.getElementById('req-text-input');
+        if (txtArea) txtArea.value = textVal;
+
+        let selectedMode = mode;
+        body.querySelectorAll('.req-mode-opt').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedMode = btn.dataset.reqMode === 'mp' ? 'mp' : 'pay';
+            body.querySelectorAll('.req-mode-opt').forEach((b) => {
+              const act = b.dataset.reqMode === selectedMode;
+              b.className = `req-mode-opt py-2 rounded-xl text-xs font-bold ${act ? 'gr-yellow-btn' : 'gr-dark-btn'}`;
+            });
+          });
+        });
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const closeModal = () => {
+          editingRequestId = null;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        };
+
+        document.getElementById('btn-close-req-modal')?.addEventListener('click', closeModal);
+
+        document.getElementById('form-request-post')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const title = (document.getElementById('req-title-input')?.value || '').trim();
+          const text = (document.getElementById('req-text-input')?.value || '').trim();
+          if (!title || !text) return;
+
+          const me = getMyProfileSafe();
+          const now = Date.now();
+          const db = window.LoveStudioDB && window.LoveStudioDB.db;
+
+          if (editingRequestId) {
+            const idx = requestsData.findIndex((r) => r.id === editingRequestId);
+            const prev = idx >= 0 ? requestsData[idx] : null;
+            if (prev && prev.authorUid && prev.authorUid !== me.uid) {
+              if (typeof showToast === 'function') showToast('Редактировать можно только свой запрос');
+              return;
+            }
+            const updated = {
+              ...(prev || {}),
+              id: editingRequestId,
+              authorUid: me.uid,
+              authorName: me.name,
+              authorAge: me.age,
+              authorCity: me.city,
+              authorPhoto: me.photo,
+              mode: selectedMode,
+              title,
+              text,
+              createdAt: (prev && prev.createdAt) || now,
+              updatedAt: now
+            };
+            if (idx >= 0) requestsData[idx] = updated;
+            else requestsData.unshift(updated);
+            saveLocalRequests();
+            renderRequestsTab();
+            if (db) {
+              try { await db.ref(`meeting_requests/${updated.id}`).set(updated); } catch (_) {}
+            }
+            closeModal();
+            if (typeof showToast === 'function') showToast('Запрос обновлён');
+            return;
+          }
+
+          const reqId = `req_${now}_${Math.random().toString(36).slice(2, 7)}`;
+          const newReq = {
+            id: reqId,
+            authorUid: me.uid,
+            authorName: me.name,
+            authorAge: me.age,
+            authorCity: me.city,
+            authorPhoto: me.photo,
+            mode: selectedMode,
+            title,
+            text,
+            createdAt: now,
+            updatedAt: now
+          };
+
+          requestsData.unshift(newReq);
+          saveLocalRequests();
+          renderRequestsTab();
+
+          if (db) {
+            try { await db.ref(`meeting_requests/${reqId}`).set(newReq); } catch (_) {}
+          }
+
+          closeModal();
+          if (typeof showToast === 'function') showToast('Запрос опубликован для всех пользователей');
+        });
+      }
+
+      async function deleteRequestItem(reqId) {
+        const target = requestsData.find((r) => r.id === reqId);
+        if (!target) return;
+        const meUid = getMyUidSafe();
+        if (target.authorUid && target.authorUid !== meUid) {
+          if (typeof showToast === 'function') showToast('Удалить можно только свой запрос');
+          return;
+        }
+        requestsData = requestsData.filter((r) => r.id !== reqId);
+        saveLocalRequests();
+        renderRequestsTab();
+        const db = window.LoveStudioDB && window.LoveStudioDB.db;
+        if (db) {
+          try { await db.ref(`meeting_requests/${reqId}`).remove(); } catch (_) {}
+        }
+        if (typeof showToast === 'function') showToast('Запрос удалён');
+      }
+
+      function respondToRequestInChat(reqItem) {
+        if (!reqItem) return;
+        const peerId = reqItem.authorUid || 'bot_admin';
+        const st = typeof window.__getLoveStudioState === 'function' ? window.__getLoveStudioState() : null;
+        if (st && Array.isArray(st.chats)) {
+          let chatObj = st.chats.find((c) => c.userId === peerId);
+          if (!chatObj) {
+            chatObj = {
+              userId: peerId,
+              lastTime: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+              lastActivityAt: Date.now(),
+              unread: 0,
+              draft: '',
+              messages: []
+            };
+            st.chats.unshift(chatObj);
+          }
+          const replyText = `Отклик на запрос: «${reqItem.title}». Готов обсудить детали встречи!`;
+          const msgObj = {
+            id: 'req_resp_' + Date.now(),
+            sender: 'me',
+            text: replyText,
+            time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+            read: false,
+            reaction: ''
+          };
+          chatObj.messages.push(msgObj);
+          chatObj.lastTime = msgObj.time;
+          chatObj.lastActivityAt = Date.now();
+          try { localStorage.setItem('lovestudio_real_only_state_v1', JSON.stringify(st)); } catch (_) {}
+          window.LoveStudioDB?.syncMessage?.(peerId, msgObj, (st.userProfile && st.userProfile.name) || 'Участник');
+        }
+
+        const navChatBtn = document.querySelector('.blu-nav-btn[data-tab="chats"]');
+        if (navChatBtn) navChatBtn.click();
+
+        setTimeout(() => {
+          const threadModal = document.getElementById('modal-chat-thread');
+          const peerNameEl = document.getElementById('thread-peer-name');
+          const listEl = document.getElementById('thread-messages-list');
+          if (threadModal && peerNameEl) {
+            peerNameEl.textContent = reqItem.authorName || 'Участник';
+            threadModal.classList.remove('hidden');
+            threadModal.classList.add('flex');
+            if (listEl) {
+              const div = document.createElement('div');
+              div.className = 'flex justify-end';
+              div.innerHTML = `<div class="max-w-[80%] rounded-2xl px-3.5 py-2 text-xs bg-blue-600 text-white">Отклик на запрос: «${escapeReq(reqItem.title)}»</div>`;
+              listEl.appendChild(div);
+              listEl.scrollTop = listEl.scrollHeight;
+            }
+          }
+        }, 120);
+      }
+
+      function openAuthorProfileCard(reqItem) {
+        if (!reqItem) return;
+        const modal = document.getElementById('modal-profile-info');
+        const body = document.getElementById('modal-profile-info-body');
+        if (!modal || !body) return;
+
+        const avatarHtml = reqItem.authorPhoto
+          ? `<img src="${escapeReq(reqItem.authorPhoto)}" alt="${escapeReq(reqItem.authorName)}" class="w-full h-full object-cover object-top" />`
+          : `<div class="w-full h-full flex items-center justify-center text-3xl font-black text-[#f7c900] bg-[#141414]">${escapeReq((reqItem.authorName || 'U').slice(0, 1).toUpperCase())}</div>`;
+
+        body.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-white">Анкета автора запроса</h3>
+            <button id="btn-close-req-author" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center">✕</button>
+          </div>
+          <div class="h-52 rounded-2xl overflow-hidden border border-[#2e2e2e] bg-[#141414]">${avatarHtml}</div>
+          <div>
+            <div class="text-lg font-extrabold text-white">${escapeReq(reqItem.authorName)}, ${Number(reqItem.authorAge) || 24}</div>
+            <div class="text-xs text-[#f7c900] mt-0.5">📍 ${escapeReq(reqItem.authorCity || 'Тирасполь')}</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-[#141414] border border-[#262626] space-y-1">
+            <div class="text-xs font-bold text-white">${escapeReq(reqItem.title)}</div>
+            <div class="text-xs text-slate-300 whitespace-pre-line">${escapeReq(reqItem.text)}</div>
+          </div>
+          ${reqItem.authorUid !== getMyUidSafe() ? `
+            <button id="btn-req-author-chat" type="button" class="w-full py-3 rounded-2xl gr-yellow-btn text-xs font-extrabold">Откликнуться в чат</button>
+          ` : ''}
+        `;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        document.getElementById('btn-close-req-author')?.addEventListener('click', () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+        document.getElementById('btn-req-author-chat')?.addEventListener('click', () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          respondToRequestInChat(reqItem);
+        });
       }
 
       function renderRequestsTab() {
@@ -7126,518 +7401,144 @@ body{
         updateRequestsBadge();
 
         if (!filtered.length) {
-          container.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">По этому фильтру запросов пока нет. Нажмите «+ Запрос».</div>';
+          container.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">Запросов пока нет. Нажмите «+ Запрос», чтобы опубликовать объявление для всех.</div>';
           return;
         }
 
         const myUid = getMyUidSafe();
         container.innerHTML = filtered.map((r) => {
-          const isOwn = r.authorUid === myUid;
+          const isOwn = Boolean(r.authorUid && r.authorUid === myUid);
           const badge = r.mode === 'mp'
             ? '<span class="req-badge-mp">Встречаюсь за МП</span>'
             : '<span class="req-badge-pay">Готов оплатить</span>';
+          const timeStr = r.createdAt
+            ? new Date(r.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+            : '';
+          const avatar = r.authorPhoto
+            ? `<img src="${escapeReq(r.authorPhoto)}" alt="${escapeReq(r.authorName)}" class="w-10 h-10 rounded-full object-cover object-top border border-[#303030] shrink-0" />`
+            : `<div class="w-10 h-10 rounded-full bg-[#1e1e1e] border border-[#303030] text-[#f7c900] text-xs font-black flex items-center justify-center shrink-0">${escapeReq((r.authorName || 'U').slice(0, 1).toUpperCase())}</div>`;
+
+          const actionsHtml = isOwn
+            ? `
+              <div class="grid grid-cols-3 gap-1.5 mt-2.5">
+                <button type="button" data-req-edit="${escapeReq(r.id)}" class="py-1.5 rounded-lg gr-dark-btn text-[11px] text-[#f7c900]">Редактировать</button>
+                <button type="button" data-req-delete="${escapeReq(r.id)}" class="py-1.5 rounded-lg bg-rose-950/80 border border-rose-500/40 text-[11px] font-bold text-rose-200">Удалить</button>
+                <button type="button" data-req-profile="${escapeReq(r.id)}" class="py-1.5 rounded-lg gr-dark-btn text-[11px] text-sky-200">Просмотр анкеты</button>
+              </div>
+            `
+            : `
+              <div class="grid grid-cols-2 gap-1.5 mt-2.5">
+                <button type="button" data-req-reply="${escapeReq(r.id)}" class="py-2 rounded-lg gr-yellow-btn text-[11px]">Откликнуться в чат</button>
+                <button type="button" data-req-profile="${escapeReq(r.id)}" class="py-2 rounded-lg gr-dark-btn text-[11px] text-sky-200">Просмотр анкеты</button>
+              </div>
+            `;
+
           return `
-            <article class="req-card space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <img src="${escapeReq(r.authorPhoto)}" onerror="this.src='https://placehold.co/80x80/181818/f7c900?text=U'" alt="${escapeReq(r.authorName)}" class="w-10 h-10 rounded-lg object-cover object-top shrink-0 border border-[#2e2e2e]" />
+            <article class="req-card">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${avatar}
                   <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-white truncate">${escapeReq(r.authorName)}, ${escapeReq(r.authorAge)} • ${escapeReq(r.format)}</div>
-                    <div class="text-[10px] text-slate-400 truncate">${escapeReq(r.city)} • ${escapeReq(r.time)}</div>
+                    <div class="text-xs font-extrabold text-white truncate">${escapeReq(r.authorName)}, ${Number(r.authorAge) || 24}${isOwn ? ' <span class="text-[#f7c900]">(Вы)</span>' : ''}</div>
+                    <div class="text-[10px] text-slate-400 truncate">${escapeReq(r.authorCity || 'Тирасполь')} • ${escapeReq(timeStr)}</div>
                   </div>
                 </div>
                 ${badge}
               </div>
-              <div class="text-[11px] font-bold text-[#f7c900]">${escapeReq(r.budgetNote)}</div>
-              <p class="text-xs text-slate-200 leading-relaxed">${escapeReq(r.details)}</p>
-              <div class="flex gap-2 pt-0.5">
-                <button type="button" data-req-open-profile="${escapeReq(r.authorUid)}" class="px-3 py-1.5 rounded-lg gr-dark-btn text-[11px]">Анкета</button>
-                ${isOwn ? `<button type="button" data-req-del="${escapeReq(r.id)}" class="px-2.5 py-1.5 rounded-lg bg-[#2a1215] border border-[#7f1d1d] text-[#fca5a5] text-[11px] font-bold">Удалить</button>` : ''}
-                <button type="button" data-req-reply="${escapeReq(r.id)}" class="flex-1 py-1.5 rounded-lg gr-yellow-btn text-[11px]">Откликнуться в чат</button>
-              </div>
+              <div class="mt-2 text-xs font-bold text-white">${escapeReq(r.title)}</div>
+              <p class="mt-1 text-xs text-slate-300 leading-relaxed whitespace-pre-line">${escapeReq(r.text)}</p>
+              ${actionsHtml}
             </article>
           `;
         }).join('');
 
-        container.querySelectorAll('[data-req-del]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const id = btn.dataset.reqDel;
-            requestsData = requestsData.filter((x) => x.id !== id);
-            saveLocalRequests();
-            const db = window.LoveStudioDB && window.LoveStudioDB.db;
-            if (db) db.ref(`meet_requests/${id}`).remove().catch(() => {});
-            renderRequestsTab();
-          });
-        });
-
-        container.querySelectorAll('[data-req-open-profile]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const uid = btn.dataset.reqOpenProfile;
-            const modal = document.getElementById('modal-sublist');
-            const body = document.getElementById('modal-sublist-body');
-            const reqObj = requestsData.find((x) => x.authorUid === uid);
-            if (!modal || !body || !reqObj) return;
-            body.innerHTML = `
-              <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-white">${escapeReq(reqObj.authorName)}, ${escapeReq(reqObj.authorAge)} • ${escapeReq(reqObj.authorCity)}</h3>
-                <button id="btn-close-req-prof" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
-              </div>
-              <img src="${escapeReq(reqObj.authorPhoto)}" onerror="this.src='https://placehold.co/400x240/181818/f7c900?text=U'" class="w-full h-52 object-cover object-top rounded-2xl border border-white/10" />
-              <p class="text-xs text-slate-200">${escapeReq(reqObj.details)}</p>
-              <button id="btn-req-prof-chat" type="button" class="w-full py-2.5 rounded-2xl gr-yellow-btn text-xs">Написать в чат</button>
-            `;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            document.getElementById('btn-close-req-prof')?.addEventListener('click', () => {
-              modal.classList.add('hidden');
-              modal.classList.remove('flex');
-            });
-            document.getElementById('btn-req-prof-chat')?.addEventListener('click', () => {
-              modal.classList.add('hidden');
-              modal.classList.remove('flex');
-              openChatForRequestAuthor(reqObj);
-            });
-          });
-        });
-
         container.querySelectorAll('[data-req-reply]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const reqObj = requestsData.find((x) => x.id === btn.dataset.reqReply);
-            if (!reqObj) return;
-            openChatForRequestAuthor(reqObj, true);
+            const item = requestsData.find((x) => x.id === btn.dataset.reqReply);
+            if (item) respondToRequestInChat(item);
           });
+        });
+
+        container.querySelectorAll('[data-req-profile]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = requestsData.find((x) => x.id === btn.dataset.reqProfile);
+            if (item) openAuthorProfileCard(item);
+          });
+        });
+
+        container.querySelectorAll('[data-req-edit]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = requestsData.find((x) => x.id === btn.dataset.reqEdit);
+            if (item) openRequestFormModal(item);
+          });
+        });
+
+        container.querySelectorAll('[data-req-delete]').forEach((btn) => {
+          btn.addEventListener('click', () => deleteRequestItem(btn.dataset.reqDelete));
         });
       }
 
-      function openChatForRequestAuthor(reqObj, sendSummary = false) {
-        const st = typeof window.__getLoveStudioState === 'function' ? window.__getLoveStudioState() : null;
-        if (!st || !Array.isArray(st.chats)) return;
-        const peerId = reqObj.authorUid || 'bot_admin';
-        let chatObj = st.chats.find((c) => c.userId === peerId);
-        const now = new Date();
-        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        if (!chatObj) {
-          chatObj = { userId: peerId, lastTime: hhmm, lastActivityAt: Date.now(), unread: 0, draft: '', messages: [] };
-          st.chats.unshift(chatObj);
-        }
-        if (sendSummary) {
-          const modeLabel = reqObj.mode === 'mp' ? 'Встречаюсь за МП' : 'Готов оплатить';
-          const m = {
-            id: 'req-resp-' + Date.now(),
-            sender: 'me',
-            text: `Отклик на запрос (${reqObj.format}, ${modeLabel}): ${reqObj.budgetNote}`,
-            time: hhmm,
-            read: false,
-            reaction: ''
-          };
-          chatObj.messages.push(m);
-          chatObj.lastTime = hhmm;
-          chatObj.lastActivityAt = Date.now();
-          if (peerId !== 'bot_admin') {
-            window.LoveStudioDB?.syncMessage(peerId, m, getMyProfileSafe().name);
-          }
-        }
-        try { localStorage.setItem('lovestudio_real_only_state_v1', JSON.stringify(st)); } catch (_) {}
-        const navChats = document.querySelector('.blu-nav-btn[data-tab="chats"]');
-        if (navChats) navChats.click();
-        setTimeout(() => {
-          const row = document.querySelector(`[data-chat-user="${peerId}"]`);
-          if (row) row.click();
-        }, 120);
-      }
+      function bindFirebaseRequests() {
+        if (firebaseReqBound) return;
+        const db = window.LoveStudioDB && window.LoveStudioDB.db;
+        if (!db) return;
+        firebaseReqBound = true;
 
-      function openCreateRequestModal() {
-        const modal = document.getElementById('modal-sublist');
-        const body = document.getElementById('modal-sublist-body');
-        if (!modal || !body) return;
-        body.innerHTML = `
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-white">Новый запрос на встречу</h3>
-            <button id="btn-close-create-req" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
-          </div>
-          <div class="space-y-2.5 text-xs">
-            <div>
-              <label class="block text-slate-400 mb-1">Формат</label>
-              <input id="req-f-format" type="text" value="Вечер / встреча" class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-white/15 text-white" />
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">Город / район и время</label>
-              <input id="req-f-city" type="text" value="Бендеры • Сегодня вечером" class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-white/15 text-white" />
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">Условие</label>
-              <select id="req-f-mode" class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-white/15 text-white">
-                <option value="pay">Готов оплатить</option>
-                <option value="mp">Встречаюсь за МП</option>
-              </select>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-p="pay|1 000 ₽" class="req-p px-2 py-1 rounded-lg blu-pill text-[11px]">1 000 ₽</button>
-              <button type="button" data-p="pay|500 MDL" class="req-p px-2 py-1 rounded-lg blu-pill text-[11px]">500 MDL</button>
-              <button type="button" data-p="mp|Встречаюсь за МП" class="req-p px-2 py-1 rounded-lg blu-pill text-[11px]">Встречаюсь за МП</button>
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">Ориентир / заметка по МП</label>
-              <input id="req-f-budget" type="text" placeholder="1 000 ₽ или Встречаюсь за МП" class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-white/15 text-white" />
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">Детали встречи</label>
-              <textarea id="req-f-details" rows="2" placeholder="Длительность, формат, границы..." class="w-full p-2.5 rounded-xl bg-[#070d20] border border-white/15 text-white"></textarea>
-            </div>
-            <button id="btn-pub-req" type="button" class="w-full py-2.5 rounded-xl gr-yellow-btn text-xs">Опубликовать запрос</button>
-          </div>
-        `;
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+        db.ref('meeting_requests').on('value', (snap) => {
+          const raw = snap.exists() ? (snap.val() || {}) : {};
+          const list = Object.entries(raw)
+            .map(([k, v]) => normalizeRequestItem(k, v))
+            .filter(Boolean)
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-        document.getElementById('btn-close-create-req')?.addEventListener('click', () => {
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        });
-        body.querySelectorAll('.req-p').forEach((b) => {
-          b.addEventListener('click', () => {
-            const [m, lbl] = b.dataset.p.split('|');
-            document.getElementById('req-f-mode').value = m;
-            document.getElementById('req-f-budget').value = lbl;
-          });
-        });
-        document.getElementById('btn-pub-req')?.addEventListener('click', () => {
-          const me = getMyProfileSafe();
-          const mode = document.getElementById('req-f-mode').value === 'mp' ? 'mp' : 'pay';
-          const format = (document.getElementById('req-f-format').value || 'Встреча').trim();
-          const city = (document.getElementById('req-f-city').value || me.city).trim();
-          const budgetRaw = (document.getElementById('req-f-budget').value || '').trim();
-          const details = (document.getElementById('req-f-details').value || 'Детали обсудим в чате.').trim();
-          const item = {
-            id: 'r_' + Date.now(),
-            authorUid: me.uid,
-            authorName: me.name,
-            authorAge: me.age,
-            authorCity: me.city,
-            authorPhoto: me.photo,
-            format,
-            city,
-            time: 'Сегодня',
-            mode,
-            budgetNote: budgetRaw || (mode === 'mp' ? 'Встречаюсь за МП' : 'Готов оплатить'),
-            details,
-            createdAt: Date.now()
-          };
-          requestsData.unshift(item);
+          requestsData = list;
           saveLocalRequests();
-          const db = window.LoveStudioDB && window.LoveStudioDB.db;
-          if (db) db.ref(`meet_requests/${item.id}`).set(item).catch(() => {});
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-          reqFilter = 'all';
           renderRequestsTab();
         });
       }
 
-            function showRequestsTab() {
-        try {
-          if (typeof state === 'object' && state) {
-            state.activeTab = 'requests';
-            if (typeof saveState === 'function') saveState();
-          }
-        } catch (_) {}
-        const modalSub = document.getElementById('modal-sublist');
-        if (modalSub) {
-          modalSub.classList.add('hidden');
-          modalSub.classList.remove('flex');
-        }
-        document.querySelectorAll('.app-view').forEach((sec) => {
-          sec.style.display = 'none';
-          sec.classList.add('hidden');
-          sec.classList.remove('flex', 'flex-col');
-        });
-        const reqSec = document.getElementById('tab-requests');
-        if (reqSec) {
-          reqSec.style.display = 'flex';
-          reqSec.classList.remove('hidden');
-          reqSec.classList.add('flex', 'flex-col');
-        }
-        document.querySelectorAll('.blu-nav-btn').forEach((b) => {
-          const isReq = b.dataset.tab === 'requests';
-          b.classList.toggle('text-sky-400', isReq);
-          b.classList.toggle('text-slate-400', !isReq);
-        });
-        if (typeof topicPollTimer !== 'undefined' && topicPollTimer) {
-          clearInterval(topicPollTimer);
-          topicPollTimer = null;
-        }
-        if (typeof updateUnreadBadge === 'function') updateUnreadBadge();
-        renderRequestsTab();
-      }
-      window.renderRequestsTab = renderRequestsTab;
-      window.openCreateRequestModal = openCreateRequestModal;
-      window.showRequestsTab = showRequestsTab;
-
-      function bindRequestsUI() {
+      function initRequestsModule() {
         requestsData = loadLocalRequests();
-        updateRequestsBadge();
+        renderRequestsTab();
 
-        document.getElementById('navRequestsBtn')?.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          showRequestsTab();
-        }, true);
-
-        document.querySelectorAll('.blu-nav-btn:not(#navRequestsBtn)').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const reqSec = document.getElementById('tab-requests');
-            if (reqSec) {
-              reqSec.style.display = 'none';
-              reqSec.classList.add('hidden');
-            }
-          });
+        document.getElementById('btn-open-create-request')?.addEventListener('click', () => {
+          openRequestFormModal(null);
         });
 
         document.querySelectorAll('#tab-requests .req-filter-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            reqFilter = btn.dataset.reqFilter;
+            reqFilter = btn.dataset.reqFilter || 'all';
             renderRequestsTab();
           });
         });
 
-        document.getElementById('btn-open-create-request')?.addEventListener('click', openCreateRequestModal);
         document.getElementById('btn-requests-demo-reset')?.addEventListener('click', () => {
-          localStorage.removeItem(REQ_STORAGE_KEY);
-          requestsData = structuredClone(SEED_REQUESTS);
+          reqFilter = 'all';
           renderRequestsTab();
+          if (typeof showToast === 'function') showToast('Фильтр запросов сброшен');
         });
 
-        const tryBindFirebase = () => {
-          if (firebaseReqBound) return;
-          const db = window.LoveStudioDB && window.LoveStudioDB.db;
-          if (!db) return;
-          firebaseReqBound = true;
-          db.ref('meet_requests').limitToLast(50).on('value', (snap) => {
-            if (!snap.exists()) return;
-            const raw = snap.val() || {};
-            const remoteItems = Object.values(raw).filter((x) => x && x.id);
-            if (!remoteItems.length) return;
-            const map = new Map();
-            requestsData.forEach((x) => map.set(x.id, x));
-            remoteItems.forEach((x) => map.set(x.id, x));
-            requestsData = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            saveLocalRequests();
-            updateRequestsBadge();
-            const reqSec = document.getElementById('tab-requests');
-            if (reqSec && !reqSec.classList.contains('hidden')) renderRequestsTab();
-          });
-        };
+        window.renderRequestsTab = renderRequestsTab;
 
-        tryBindFirebase();
-        setInterval(tryBindFirebase, 2500);
-      }
-
-      function initRequestsOnLoad() {
-        bindRequestsUI();
-        try {
-          const raw = localStorage.getItem('lovestudio_real_only_state_v1');
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.activeTab === 'requests') {
-              showRequestsTab();
-            }
+        let tries = 0;
+        const timer = setInterval(() => {
+          tries++;
+          if (window.LoveStudioDB && window.LoveStudioDB.db) {
+            clearInterval(timer);
+            bindFirebaseRequests();
+          } else if (tries > 50) {
+            clearInterval(timer);
           }
-        } catch (_) {}
+        }, 250);
       }
 
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initRequestsOnLoad);
+        document.addEventListener('DOMContentLoaded', initRequestsModule);
       } else {
-        initRequestsOnLoad();
+        initRequestsModule();
       }
     })();
   </script>
 
-
-<script id="lovestudio-real-requests-only">
-(function () {
-  const REQUESTS_STORAGE_KEY = 'lovestudio_real_meet_requests_v1';
-  let firebaseRequests = [];
-  let isDemoModeBlocked = true;
-
-  function isRealRequest(req) {
-    if (!req || typeof req !== 'object') return false;
-    if (req.isDemo === true || req.demo === true || req.seed === true) return false;
-    const id = String(req.id || '');
-    if (id.startsWith('demo_') || id.startsWith('seed_') || id.startsWith('mock_')) return false;
-    if (req.status && req.status !== 'active' && req.status !== 'open') return false;
-    const author = String(req.authorName || req.name || '').trim();
-    const text = String(req.text || req.description || '').trim();
-    return Boolean(author || text);
-  }
-
-  function loadLocalRealRequests() {
-    try {
-      const raw = localStorage.getItem(REQUESTS_STORAGE_KEY);
-      const arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr.filter(isRealRequest) : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function saveLocalRealRequests(list) {
-    try {
-      localStorage.setItem(REQUESTS_STORAGE_KEY, JSON.stringify(list.filter(isRealRequest)));
-    } catch (_) {}
-  }
-
-  function getMergedRealRequests() {
-    const map = new Map();
-    loadLocalRealRequests().forEach((r) => { if (r.id) map.set(String(r.id), r); });
-    firebaseRequests.forEach((r) => { if (r.id) map.set(String(r.id), r); });
-    return Array.from(map.values())
-      .filter(isRealRequest)
-      .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
-  }
-
-  function subscribeFirebaseRequests() {
-    const db = window.LoveStudioDB && window.LoveStudioDB.db;
-    if (!db) return;
-    try {
-      db.ref('meet_requests').on('value', (snap) => {
-        const val = snap.exists() ? (snap.val() || {}) : {};
-        firebaseRequests = Object.entries(val).map(([k, v]) => ({ id: (v && v.id) || k, ...(v || {}) })).filter(isRealRequest);
-        saveLocalRealRequests(firebaseRequests);
-        if (typeof window.renderRequestsTab === 'function') {
-          window.renderRequestsTab();
-        }
-      });
-    } catch (_) {}
-  }
-
-  // Expose helper for creating real requests
-  window.publishRealMeetRequest = async function (payload) {
-    const db = window.LoveStudioDB && window.LoveStudioDB.db;
-    const uid = (window.LoveStudioDB && window.LoveStudioDB.userId) || 'web_anon';
-    const st = (typeof window.__getLoveStudioState === 'function') ? window.__getLoveStudioState() : null;
-    const p = (st && st.userProfile) || {};
-    const id = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-    const reqObj = {
-      id,
-      authorId: uid,
-      authorName: payload.authorName || p.name || 'Участник',
-      age: Number(payload.age || p.age) || 24,
-      city: payload.city || p.city || 'Тирасполь',
-      type: payload.type || 'mp', // 'pay' | 'mp'
-      text: String(payload.text || '').trim(),
-      status: 'active',
-      isDemo: false,
-      createdAt: Date.now()
-    };
-    const current = loadLocalRealRequests();
-    current.unshift(reqObj);
-    saveLocalRealRequests(current);
-    if (db) {
-      try { await db.ref('meet_requests/' + id).set(reqObj); } catch (_) {}
-    }
-    if (typeof window.renderRequestsTab === 'function') window.renderRequestsTab();
-    return reqObj;
-  };
-
-  let activeFilter = 'all';
-
-  function renderRealRequestsList() {
-    const container = document.getElementById('requests-list-container');
-    if (!container) return;
-
-    const allReal = getMergedRealRequests().filter((r) => {
-      if (activeFilter === 'pay') return r.type === 'pay';
-      if (activeFilter === 'mp') return r.type === 'mp';
-      return true;
-    });
-
-    const badge = document.getElementById('nav-requests-badge');
-    if (badge) {
-      const totalCount = getMergedRealRequests().length;
-      if (totalCount > 0) {
-        badge.textContent = String(totalCount);
-        badge.classList.remove('hidden');
-        badge.classList.add('flex');
-      } else {
-        badge.classList.add('hidden');
-        badge.classList.remove('flex');
-      }
-    }
-
-    if (allReal.length === 0) {
-      container.innerHTML = `
-        <div class="py-12 px-4 text-center rounded-2xl bg-[#121212] border border-[#262626] space-y-2">
-          <div class="text-2xl">📭</div>
-          <div class="text-sm font-bold text-white">Настоящих запросов на встречу пока нет</div>
-          <p class="text-xs text-slate-400">Демо-объявления отключены. Нажмите «+ Запрос», чтобы опубликовать реальное объявление.</p>
-        </div>
-      `;
-      return;
-    }
-
-    container.innerHTML = allReal.map((r) => {
-      const badgeHtml = r.type === 'pay'
-        ? '<span class="req-badge-pay">Готов оплатить</span>'
-        : '<span class="req-badge-mp">Встречаюсь за МП</span>';
-      const dt = r.createdAt
-        ? new Date(Number(r.createdAt)).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-        : '';
-      return `
-        <article class="req-card space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold text-white truncate">${String(r.authorName || 'Участник').replace(/</g,'&lt;')}${r.age ? `, ${r.age}` : ''}</div>
-              <div class="text-[10px] text-slate-400">${String(r.city || '').replace(/</g,'&lt;')}${dt ? ` • ${dt}` : ''}</div>
-            </div>
-            ${badgeHtml}
-          </div>
-          <p class="text-xs text-slate-200 leading-relaxed whitespace-pre-line">${String(r.text || '').replace(/</g,'&lt;')}</p>
-        </article>
-      `;
-    }).join('');
-  }
-
-  // Override any existing renderRequestsTab with real-only renderer
-  window.renderRequestsTab = renderRealRequestsList;
-
-  document.querySelectorAll('.req-filter-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeFilter = btn.dataset.reqFilter || 'all';
-      document.querySelectorAll('.req-filter-btn').forEach((b) => {
-        const act = b.dataset.reqFilter === activeFilter;
-        b.className = `req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 ${act ? 'blu-active-pill' : 'blu-pill'}`;
-      });
-      renderRealRequestsList();
-    });
-  });
-
-  const resetBtn = document.getElementById('btn-requests-demo-reset');
-  if (resetBtn) {
-    resetBtn.textContent = 'Обновить';
-    resetBtn.addEventListener('click', () => {
-      // Never inject demo requests on reset
-      isDemoModeBlocked = true;
-      renderRealRequestsList();
-    });
-  }
-
-  // Hook into Firebase once ready
-  let tries = 0;
-  const pollDb = setInterval(() => {
-    tries++;
-    if (window.LoveStudioDB && window.LoveStudioDB.db) {
-      clearInterval(pollDb);
-      subscribeFirebaseRequests();
-    } else if (tries > 40) {
-      clearInterval(pollDb);
-    }
-  }, 250);
-
-  // Initial render
-  renderRealRequestsList();
-})();
-</script>
-
 </body>
-</html>
+
