@@ -577,6 +577,69 @@ body{
 }
 
 </style>
+
+<style id="lovestudio-offers-wishes-css">
+  #ls-offers-inbox-card {
+    background: #141414;
+    border: 1px solid #262626;
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .ls-offer-msg {
+    background: #1c1c1c;
+    border: 1px solid #2e2e2e;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .ls-offer-msg:last-child { margin-bottom: 0; }
+  .ls-wish-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+  }
+  @media (max-width: 420px) {
+    .ls-wish-grid { grid-template-columns: 1fr; }
+  }
+  .ls-wish-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #141414;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 11px;
+    color: #f5f5f5;
+    cursor: pointer;
+  }
+  .ls-wish-item input { width: auto !important; margin: 0 !important; }
+  .ls-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    margin: 2px 3px 0 0;
+    background: #222222;
+    border: 1px solid #333333;
+    color: #e5e5e5;
+  }
+  .ls-pill.agreed {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: rgba(34, 197, 94, 0.5);
+    color: #86efac;
+  }
+  .ls-pill.declined {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+    text-decoration: line-through;
+  }
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start bg-[#040712] text-slate-100 p-0 sm:p-4">
   <div id="app-shell" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[820px] sm:max-h-[95dvh] sm:rounded-[34px] overflow-hidden bg-[#060a17] border border-sky-400/15 shadow-2xl flex flex-col">
@@ -1102,6 +1165,28 @@ body{
           <button type="button" data-req-filter="mp" class="req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 blu-pill">Встречаюсь за МП</button>
         </div>
 
+        
+        <div class="flex items-center justify-between gap-2 shrink-0 bg-[#121212] border border-[#262626] rounded-xl px-2.5 py-1.5">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
+            <span>Режим откликов:</span>
+            <div id="lsOffersRoleSwitch" class="inline-flex rounded-lg bg-[#090909] p-0.5 border border-[#2a2a2a]">
+              <button type="button" data-offers-role="client" class="ls-offers-role-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#f7c900] text-black">Клиент</button>
+              <button type="button" data-offers-role="creator" class="ls-offers-role-btn px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-300">Автор</button>
+            </div>
+          </div>
+          <button id="btn-open-demo-offer-modal" type="button" class="px-2.5 py-1 rounded-lg bg-[#1d1d1d] border border-[#333] text-[11px] font-bold text-[#f7c900]">
+            + Пожелания
+          </button>
+        </div>
+
+        <div id="ls-offers-inbox-card" class="shrink-0 max-h-48 overflow-y-auto custom-scroll">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-extrabold text-white">💬 Отклики с пожеланиями и согласованием</span>
+            <span id="ls-offers-count" class="text-[10px] font-bold text-[#f7c900]">0</span>
+          </div>
+          <div id="lsOffersChatList" class="text-[11px] text-slate-400">Пока нет откликов с пожеланиями.</div>
+        </div>
+
         <div id="requests-list-container" class="flex-1 overflow-y-auto custom-scroll space-y-2 pb-2 min-h-0"></div>
       </section>
 
@@ -1424,6 +1509,32 @@ body{
     <div id="modal-sublist" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-sm items-end sm:items-center justify-center p-3 sm:p-4">
       <div id="modal-sublist-body" class="w-full max-h-[84%] overflow-y-auto custom-scroll bg-[#0b132b] border border-sky-400/25 rounded-3xl p-5 modal-pop space-y-3"></div>
     </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ОТКЛИК С СУММОЙ И ПОЖЕЛАНИЯМИ (loveStudio) -->
+    <div id="lsOffersModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-3">
+      <div class="w-full max-h-[90%] overflow-y-auto custom-scroll bg-[#121212] border border-[#f7c900]/40 rounded-2xl p-4 modal-pop space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 id="lsOffersModalTitle" class="text-sm font-extrabold text-white">Откликнуться с пожеланиями</h3>
+          <button id="lsOffersCancelBtn" type="button" class="w-7 h-7 rounded-full bg-[#222] text-slate-200 flex items-center justify-center text-xs">✕</button>
+        </div>
+        <div id="lsOffersAmountBlock">
+          <label class="block text-[11px] text-slate-300 mb-1">Сколько готовы оплатить за встречу</label>
+          <input id="lsOffersAmountInput" type="text" placeholder="Например: 1500 MDL или 100 EUR" class="w-full px-3 py-2 rounded-xl bg-[#181818] border border-[#2e2e2e] text-xs text-white" />
+        </div>
+        <div id="lsOffersMpNotice" class="hidden text-[11px] text-[#f7c900]">
+          Раздел «Встречаюсь за МП»: оплата деньгами не требуется, выберите пожелания.
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-300 mb-1">Выберите пожелания</label>
+          <div id="lsOffersWishGrid" class="ls-wish-grid"></div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="lsOffersCancelBtn2" type="button" class="px-3 py-2 rounded-xl bg-[#1e1e1e] text-xs font-bold text-slate-200">Отмена</button>
+          <button id="lsOffersSendBtn" type="button" class="px-4 py-2 rounded-xl gr-yellow-btn text-xs">Отправить в чат автору</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- ПОДКЛЮЧЕНИЕ FIREBASE REALTIME DATABASE -->
@@ -7832,6 +7943,288 @@ body{
       }
     })();
   </script>
+
+
+<script id="lovestudio-offers-wishes-integration">
+(function () {
+  const WISHES = [
+        "Классика",
+        "Орал (без резинки)",
+        "Орал (в резинке)",
+        "Глубокий минет",
+        "Кунилингус",
+        "Анал",
+        "Анилингус",
+        "Фистинг (вагинальный)",
+        "Фистинг (анальный)",
+        "Золотой дождь (отдам)",
+        "Золотой дождь (приму)",
+        "Игрушки / страпон",
+        "Ролевые игры",
+        "Доминирование / БДСМ",
+        "Лёгкий садо-мазо",
+        "Массаж эротический",
+        "Поцелуи в губы",
+        "Окончание на грудь",
+        "Окончание на лицо",
+        "Окончание в рот",
+        "Двойное проникновение",
+        "Секс втроём (МЖМ / ЖМЖ)",
+        "Приват-танец / стриптиз",
+        "Сопровождение / ужин"
+      ];
+
+  const OFFERS_STORAGE_KEY = 'lovestudio_offers_wishes_v1';
+  let offersState = {
+    role: 'client',
+    activeReq: null,
+    items: []
+  };
+
+  try {
+    const raw = localStorage.getItem(OFFERS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.items)) {
+        offersState.items = parsed.items;
+        if (parsed.role === 'creator' || parsed.role === 'client') offersState.role = parsed.role;
+      }
+    }
+  } catch (_) {}
+
+  function saveOffers() {
+    try { localStorage.setItem(OFFERS_STORAGE_KEY, JSON.stringify({ role: offersState.role, items: offersState.items })); } catch (_) {}
+    const db = window.LoveStudioDB && window.LoveStudioDB.db;
+    const uid = (window.LoveStudioDB && window.LoveStudioDB.userId) || 'web_anon';
+    if (db) {
+      db.ref(`offers_wishes/${uid}`).set(offersState.items.slice(0, 50)).catch(() => {});
+    }
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function toastSafe(msg) {
+    const el = document.getElementById('blu-toast-text');
+    const wrap = document.getElementById('blu-toast');
+    if (el && wrap) {
+      el.textContent = msg;
+      wrap.classList.remove('opacity-0', '-translate-y-2');
+      wrap.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window.__lsOffersToastT);
+      window.__lsOffersToastT = setTimeout(() => {
+        wrap.classList.remove('opacity-100', 'translate-y-0');
+        wrap.classList.add('opacity-0', '-translate-y-2');
+      }, 2200);
+    }
+  }
+
+  function renderOffersRoleUI() {
+    document.querySelectorAll('#lsOffersRoleSwitch .ls-offers-role-btn').forEach((btn) => {
+      const active = btn.dataset.offersRole === offersState.role;
+      btn.className = 'ls-offers-role-btn px-2 py-0.5 rounded-md text-[11px] font-bold ' + (active ? 'bg-[#f7c900] text-black' : 'text-slate-300');
+    });
+    renderOffersChat();
+  }
+
+  function renderOffersChat() {
+    const listEl = document.getElementById('lsOffersChatList');
+    const countEl = document.getElementById('ls-offers-count');
+    if (!listEl) return;
+    if (countEl) countEl.textContent = String(offersState.items.length);
+
+    if (!offersState.items.length) {
+      listEl.innerHTML = '<div class="text-[11px] text-slate-400">Пока нет откликов с пожеланиями. Нажмите «Пожелания» на запросе.</div>';
+      return;
+    }
+
+    listEl.innerHTML = offersState.items.map((offer) => {
+      const isPending = offer.decision === 'pending';
+      const pills = (offer.wishes || []).map((w) => {
+        const agreed = (offer.agreedWishes || []).includes(w);
+        if (isPending && offersState.role === 'creator') {
+          return `<label class="ls-pill cursor-pointer">
+            <input type="checkbox" data-ls-toggle-wish="${esc(offer.id)}" data-ls-wish="${esc(w)}" ${agreed ? 'checked' : ''} />
+            <span>${esc(w)}</span>
+          </label>`;
+        }
+        const cls = isPending ? '' : (agreed ? 'agreed' : 'declined');
+        return `<span class="ls-pill ${cls}">${esc(w)}</span>`;
+      }).join('');
+
+      const statusHtml = offer.decision === 'accepted'
+        ? `<div class="text-[11px] font-bold text-emerald-400 mt-1">Принято автором. Согласовано: ${offer.agreedWishes.length ? offer.agreedWishes.map(esc).join(', ') : 'ничего'}</div>`
+        : offer.decision === 'declined'
+          ? `<div class="text-[11px] font-bold text-rose-400 mt-1">Отклонено автором</div>`
+          : `<div class="text-[11px] font-bold text-amber-300 mt-1">Ожидает решения автора</div>`;
+
+      const actionsHtml = (isPending && offersState.role === 'creator')
+        ? `<div class="flex items-center gap-2 mt-2">
+            <button type="button" data-ls-accept="${esc(offer.id)}" class="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[11px] font-bold">Принять</button>
+            <button type="button" data-ls-decline="${esc(offer.id)}" class="px-3 py-1 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-200 text-[11px] font-bold">Отклонить</button>
+          </div>`
+        : '';
+
+      const amountHtml = offer.isMp
+        ? `<div class="text-[10px] text-[#f7c900]">Раздел: Встречаюсь за МП</div>`
+        : `<div class="text-[10px] text-slate-300">Сумма клиента: <b class="text-white">${esc(offer.amount)}</b></div>`;
+
+      return `
+        <div class="ls-offer-msg">
+          <div class="text-xs font-bold text-white">Отклик на «${esc(offer.listingTitle)}»</div>
+          ${amountHtml}
+          <div class="mt-1">${pills || '<span class="text-[10px] text-slate-400">Пожелания не выбраны</span>'}</div>
+          ${statusHtml}
+          ${actionsHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  window.openLoveStudioOffersModal = function (reqObj) {
+    const modal = document.getElementById('lsOffersModal');
+    if (!modal) return;
+    const item = reqObj || { id: 'demo_req', title: 'Вечерняя встреча', type: 'pay' };
+    offersState.activeReq = item;
+    const isMp = item.type === 'mp';
+
+    document.getElementById('lsOffersModalTitle').textContent = `Пожелания — ${item.title || 'Запрос'}`;
+    document.getElementById('lsOffersAmountBlock').style.display = isMp ? 'none' : 'block';
+    document.getElementById('lsOffersMpNotice').classList.toggle('hidden', !isMp);
+    document.getElementById('lsOffersAmountInput').value = '';
+
+    const grid = document.getElementById('lsOffersWishGrid');
+    grid.innerHTML = WISHES.map((w) => `
+      <label class="ls-wish-item">
+        <input type="checkbox" value="${esc(w)}" />
+        <span>${esc(w)}</span>
+      </label>
+    `).join('');
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  };
+
+  function closeOffersModal() {
+    const modal = document.getElementById('lsOffersModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    offersState.activeReq = null;
+  }
+
+  document.getElementById('lsOffersRoleSwitch')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.ls-offers-role-btn');
+    if (!btn) return;
+    offersState.role = btn.dataset.offersRole;
+    saveOffers();
+    renderOffersRoleUI();
+  });
+
+  document.getElementById('btn-open-demo-offer-modal')?.addEventListener('click', () => {
+    window.openLoveStudioOffersModal({ id: 'req_quick', title: 'Встреча с автором', type: 'pay' });
+  });
+
+  document.getElementById('lsOffersCancelBtn')?.addEventListener('click', closeOffersModal);
+  document.getElementById('lsOffersCancelBtn2')?.addEventListener('click', closeOffersModal);
+
+  document.getElementById('lsOffersSendBtn')?.addEventListener('click', () => {
+    const item = offersState.activeReq || { id: 'req_quick', title: 'Встреча', type: 'pay' };
+    const isMp = item.type === 'mp';
+    const amount = (document.getElementById('lsOffersAmountInput')?.value || '').trim();
+    if (!isMp && !amount) return toastSafe('Введите сумму');
+
+    const wishes = Array.from(document.querySelectorAll('#lsOffersWishGrid input[type="checkbox"]:checked')).map((i) => i.value);
+    offersState.items.unshift({
+      id: 'off_' + Date.now(),
+      listingId: item.id,
+      listingTitle: item.title,
+      isMp,
+      amount: isMp ? '' : amount,
+      wishes,
+      agreedWishes: [...wishes],
+      decision: 'pending'
+    });
+    saveOffers();
+    closeOffersModal();
+    renderOffersChat();
+    toastSafe('Отклик с пожеланиями добавлен');
+  });
+
+  document.getElementById('lsOffersChatList')?.addEventListener('change', (e) => {
+    const cb = e.target.closest('[data-ls-toggle-wish]');
+    if (!cb) return;
+    const offer = offersState.items.find((o) => o.id === cb.dataset.lsToggleWish);
+    if (!offer || offer.decision !== 'pending') return;
+    const wish = cb.dataset.lsWish;
+    if (cb.checked) {
+      if (!offer.agreedWishes.includes(wish)) offer.agreedWishes.push(wish);
+    } else {
+      offer.agreedWishes = offer.agreedWishes.filter((w) => w !== wish);
+    }
+    saveOffers();
+  });
+
+  document.getElementById('lsOffersChatList')?.addEventListener('click', (e) => {
+    const acc = e.target.closest('[data-ls-accept]');
+    if (acc) {
+      const offer = offersState.items.find((o) => o.id === acc.dataset.lsAccept);
+      if (!offer) return;
+      offer.decision = 'accepted';
+      saveOffers();
+      renderOffersChat();
+      toastSafe('Принято');
+      return;
+    }
+    const dec = e.target.closest('[data-ls-decline]');
+    if (dec) {
+      const offer = offersState.items.find((o) => o.id === dec.dataset.lsDecline);
+      if (!offer) return;
+      offer.decision = 'declined';
+      offer.agreedWishes = [];
+      saveOffers();
+      renderOffersChat();
+      toastSafe('Отклонено');
+    }
+  });
+
+  const reqList = document.getElementById('requests-list-container');
+  function enhanceRequestCards() {
+    if (!reqList) return;
+    reqList.querySelectorAll('.req-card').forEach((card) => {
+      if (card.querySelector('.ls-wish-offer-btn')) return;
+      const actionBar = card.querySelector('.flex.items-center.justify-end, .flex.items-center.gap-1\.5.mt-2, .mt-2.flex') || card.lastElementChild;
+      const title = (card.querySelector('h3, .font-bold, .text-sm')?.textContent || 'Запрос').trim();
+      const isMp = Boolean(card.querySelector('.req-badge-mp'));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ls-wish-offer-btn px-2.5 py-1 rounded-lg bg-[#222] border border-[#f7c900]/50 text-[#f7c900] text-[10px] font-bold';
+      btn.textContent = '✨ Пожелания';
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        window.openLoveStudioOffersModal({ id: card.dataset.reqId || 'req', title, type: isMp ? 'mp' : 'pay' });
+      });
+      if (actionBar && actionBar !== card) {
+        actionBar.prepend(btn);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex justify-end mt-2';
+        wrap.appendChild(btn);
+        card.appendChild(wrap);
+      }
+    });
+  }
+
+  if (reqList) {
+    const obs = new MutationObserver(enhanceRequestCards);
+    obs.observe(reqList, { childList: true, subtree: true });
+    enhanceRequestCards();
+  }
+
+  renderOffersRoleUI();
+})();
+</script>
 
 </body>
 </html>
