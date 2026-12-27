@@ -400,8 +400,183 @@ body{
   display: block !important;
 }
 
+
+/* === GRINDR-STYLE PRIVATE ALBUMS & VAULT === */
+.gr-album-card {
+  background: #141414 !important;
+  border: 1px solid #2a2a2a !important;
+  border-radius: 10px !important;
+  padding: 10px !important;
+}
+.gr-album-thumb-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+.gr-album-thumb {
+  position: relative !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+  background: #0d0d0d !important;
+  border: 1px solid #262626 !important;
+}
+.gr-album-thumb img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: top center !important;
+  display: block !important;
+}
+.gr-yellow-btn {
+  background: #f7c900 !important;
+  color: #000000 !important;
+  border: 1px solid #f7c900 !important;
+  font-weight: 800 !important;
+}
+.gr-dark-btn {
+  background: #181818 !important;
+  color: #ffffff !important;
+  border: 1px solid #303030 !important;
+  font-weight: 700 !important;
+}
+
 </style>
 
+<style id="lovestudio-swipe-radar-visibility-fix">
+/* Keep the participant catalogue out of the swipe screen.
+   The earlier emergency grid rule forced this panel to display:block,
+   overriding Tailwind's .hidden utility. */
+#discover-radar-panel:not(.hidden) {
+  display: flex !important;
+}
+#discover-radar-panel.hidden {
+  display: none !important;
+}
+</style>
+<style id="lovestudio-requests-css">
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #000000;
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #333333;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .blu-pill {
+      background: #181818;
+      border: 1px solid #2e2e2e;
+      color: #e5e5e5;
+      border-radius: 8px;
+    }
+    .blu-active-pill {
+      background: #f7c900;
+      border: 1px solid #f7c900;
+      color: #000000;
+      font-weight: 800;
+      border-radius: 8px;
+    }
+    .gr-yellow-btn {
+      background: #f7c900;
+      color: #000000;
+      border: 1px solid #f7c900;
+      font-weight: 800;
+    }
+    .gr-dark-btn {
+      background: #181818;
+      color: #ffffff;
+      border: 1px solid #303030;
+      font-weight: 700;
+    }
+    .req-radar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .req-radar-tile {
+      position: relative;
+      height: 152px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #141414;
+      border: 1px solid #242424;
+      cursor: pointer;
+    }
+    .req-radar-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .req-radar-tile-overlay {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 18px 6px 6px 6px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0));
+      font-size: 11px;
+      line-height: 1.2;
+    }
+    .modal-pop {
+      animation: modalPopIn 0.16s ease-out;
+    }
+    @keyframes modalPopIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  
+
+/* === REQUESTS TAB (INTEGRATED FROM lovestudio_requests_preview.html) === */
+#tab-requests .req-card {
+  padding: 12px;
+  border-radius: 10px;
+  background: #141414;
+  border: 1px solid #262626;
+}
+#tab-requests .req-badge-pay {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #2a2304;
+  border: 1px solid rgba(247, 201, 0, 0.6);
+  color: #f7c900;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+#tab-requests .req-badge-mp {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #1e293b;
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  color: #93c5fd;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+</style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start bg-[#040712] text-slate-100 p-0 sm:p-4">
   <div id="app-shell" class="relative w-full max-w-[430px] h-[100dvh] sm:h-[820px] sm:max-h-[95dvh] sm:rounded-[34px] overflow-hidden bg-[#060a17] border border-sky-400/15 shadow-2xl flex flex-col">
@@ -781,10 +956,13 @@ body{
           <div id="profile-gallery-block" class="bg-[#0b132b]/90 border border-sky-400/15 rounded-2xl p-3 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-white">🖼 Фотографии и приватный альбом</span>
-              <label class="px-2.5 py-1 rounded-xl bg-blue-600/25 border border-sky-400/35 text-[11px] font-bold text-sky-200 hover:bg-blue-600/40 cursor-pointer transition">
+              <div class="flex items-center gap-1.5">
+                <button id="btn-profile-open-albums" type="button" class="px-2.5 py-1 rounded-lg text-[11px] gr-yellow-btn">🔒 Альбомы</button>
+                <label class="px-2.5 py-1 rounded-xl bg-blue-600/25 border border-sky-400/35 text-[11px] font-bold text-sky-200 hover:bg-blue-600/40 cursor-pointer transition">
                 + Загрузить
                 <input id="profile-photo-upload-input" type="file" accept="image/*" class="hidden" />
               </label>
+              </div>
             </div>
             <div id="profile-gallery-grid" class="grid grid-cols-3 gap-2"></div>
             <p class="text-[11px] text-slate-400">Тап по слоту — сделать главным, сменить фото или пометить приватным.</p>
@@ -901,6 +1079,32 @@ body{
         </div>
       </section>
 
+      <!-- ВКЛАДКА: ЗАПРОСЫ НА ВСТРЕЧУ (ИНТЕГРИРОВАНО) -->
+      <section id="tab-requests" class="app-view hidden flex-1 flex-col overflow-hidden px-3.5 pt-3 pb-2 space-y-2.5 min-h-0">
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <div class="min-w-0">
+            <h1 class="text-lg font-extrabold leading-tight text-white">Запросы на встречу</h1>
+            <p class="text-[10px] text-slate-400 truncate">Без оплат в приложении • детали согласуются в чате</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-requests-demo-reset" type="button" class="px-2 py-1.5 rounded-lg bg-[#161616] border border-[#2c2c2c] text-[10px] font-bold text-slate-300 hover:text-white">
+              Сброс
+            </button>
+            <button id="btn-open-create-request" type="button" class="px-3 py-1.5 rounded-lg gr-yellow-btn text-xs">
+              + Запрос
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 shrink-0">
+          <button type="button" data-req-filter="all" class="req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 blu-active-pill">Все</button>
+          <button type="button" data-req-filter="pay" class="req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 blu-pill">Готов оплатить</button>
+          <button type="button" data-req-filter="mp" class="req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 blu-pill">Встречаюсь за МП</button>
+        </div>
+
+        <div id="requests-list-container" class="flex-1 overflow-y-auto custom-scroll space-y-2 pb-2 min-h-0"></div>
+      </section>
+
       <!-- ЭКРАН РАЗДЕЛОВ ГРУППЫ (ТОПИКИ) -->
       <section id="tab-topics" class="app-view hidden flex-1 flex-col overflow-hidden px-4 pt-3.5 pb-2">
         <div class="topics-header shrink-0">
@@ -946,6 +1150,12 @@ body{
             <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
           </svg>
           <span class="text-[11px] font-semibold">Профиль</span>
+        </button>
+
+        <button data-tab="requests" id="navRequestsBtn" type="button" class="blu-nav-btn relative flex-1 flex flex-col items-center gap-1 py-1 text-slate-400 hover:text-slate-200 transition">
+          <span class="text-base leading-none">📩</span>
+          <span class="text-[11px] font-semibold">Запросы</span>
+          <span id="nav-requests-badge" class="hidden absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#f7c900] text-black text-[10px] font-extrabold items-center justify-center">0</span>
         </button>
 
         <button data-tab="topics" id="navTopicsBtn" type="button" class="blu-nav-btn flex-1 flex flex-col items-center gap-1 py-1 text-slate-400 hover:text-slate-200 transition">
@@ -2177,6 +2387,12 @@ body{
           favoritesIds: [],
           requestedPrivateFor: [],
           unlockedPrivateFor: [],
+          privateAlbums: [
+            { id: 'alb_default_1', title: 'Приватный альбом 1', isShared: false, expiresAt: 0, photoIds: [], photos: [] },
+            { id: 'alb_default_2', title: 'Скрытый сет', isShared: false, expiresAt: 0, photoIds: [], photos: [] }
+          ],
+          activePrivateAlbumId: 'alb_default_1',
+          sharedAlbumsByPeer: {},
           personalPosts: [],
           cardPhotoIndexes: {},
           latestMatchId: null,
@@ -2276,6 +2492,9 @@ body{
             claimedPromoCodes: Array.isArray(parsed.claimedPromoCodes) ? parsed.claimedPromoCodes : def.claimedPromoCodes,
             secretLikes: Array.isArray(parsed.secretLikes) ? parsed.secretLikes : def.secretLikes,
             unlockedPrivateFor: Array.isArray(parsed.unlockedPrivateFor) ? parsed.unlockedPrivateFor : def.unlockedPrivateFor,
+            privateAlbums: Array.isArray(parsed.privateAlbums) && parsed.privateAlbums.length ? parsed.privateAlbums : def.privateAlbums,
+            activePrivateAlbumId: parsed.activePrivateAlbumId || def.activePrivateAlbumId,
+            sharedAlbumsByPeer: (parsed.sharedAlbumsByPeer && typeof parsed.sharedAlbumsByPeer === 'object') ? parsed.sharedAlbumsByPeer : def.sharedAlbumsByPeer,
             requestedPrivateFor: Array.isArray(parsed.requestedPrivateFor) ? parsed.requestedPrivateFor : def.requestedPrivateFor,
             profileFeatures: { ...def.profileFeatures, ...(parsed.profileFeatures || {}) },
             privacy: { ...def.privacy, ...(parsed.privacy || {}) },
@@ -4415,6 +4634,7 @@ body{
           hiddenChatBanner.innerHTML = `
             <span class="text-purple-200 font-semibold truncate">🔒 Скрытые фото</span>
             <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btn-thread-my-albums" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold gr-yellow-btn">🔒 Альбом</button>
               <button id="btn-thread-request-hidden" type="button" ${isUnl ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[10px] font-bold ${isUnl ? 'bg-emerald-600/25 text-emerald-200' : (isReq ? 'bg-purple-600/20 border border-purple-400/35 text-purple-200' : 'bg-purple-600/35 border border-purple-400/40 text-purple-100')}">
                 ${isUnl ? '✓ Открыто' : (isReq ? 'Запросить снова' : 'Запросить скрытые')}
               </button>
@@ -4429,6 +4649,7 @@ body{
               `}
             </div>
           `;
+          document.getElementById('btn-thread-my-albums')?.addEventListener('click', () => openGrindrAlbumManagerModal(person.id));
           document.getElementById('btn-thread-request-hidden')?.addEventListener('click', async (ev) => {
             const b = ev.currentTarget;
             b.disabled = true;
@@ -6031,6 +6252,249 @@ body{
         return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       }
 
+
+      // === GRINDR-STYLE PRIVATE ALBUMS SYSTEM ===
+      function ensurePrivateAlbumsState() {
+        const slots = ensurePhotoSlots();
+        if (!Array.isArray(state.privateAlbums) || state.privateAlbums.length === 0) {
+          state.privateAlbums = [
+            { id: 'alb_default_1', title: 'Приватный альбом 1', isShared: false, expiresAt: 0, photoIds: [], photos: [] }
+          ];
+        }
+        const legacyPrivUrls = slots.filter((s) => s && s.isPrivate && s.url).map((s) => s.url);
+        const firstAlb = state.privateAlbums[0];
+        if (firstAlb && (!Array.isArray(firstAlb.photos) || firstAlb.photos.length === 0) && legacyPrivUrls.length > 0) {
+          firstAlb.photos = legacyPrivUrls.slice(0, 12);
+        }
+        if (!state.activePrivateAlbumId || !state.privateAlbums.some((a) => a.id === state.activePrivateAlbumId)) {
+          state.activePrivateAlbumId = state.privateAlbums[0].id;
+        }
+        if (!state.sharedAlbumsByPeer || typeof state.sharedAlbumsByPeer !== 'object') {
+          state.sharedAlbumsByPeer = {};
+        }
+        return state.privateAlbums;
+      }
+
+      function getActivePrivateAlbum() {
+        const albums = ensurePrivateAlbumsState();
+        return albums.find((a) => a.id === state.activePrivateAlbumId) || albums[0];
+      }
+
+      function formatShareRemaining(exp) {
+        if (!exp) return 'Закрыт';
+        if (exp === -1) return 'Навсегда';
+        const diffMin = Math.max(1, Math.ceil((exp - Date.now()) / 60000));
+        if (diffMin < 60) return `${diffMin} мин`;
+        const h = Math.floor(diffMin / 60);
+        return `${h} ч`;
+      }
+
+      async function syncPrivateAlbumsToFirebase() {
+        const db = window.LoveStudioDB && window.LoveStudioDB.db;
+        const uid = getMyUid();
+        if (!db || !uid) return;
+        const albums = ensurePrivateAlbumsState();
+        const flatHidden = [];
+        const compactAlbums = albums.map((a) => {
+          const ph = (Array.isArray(a.photos) ? a.photos : []).filter((u) => u && u.length < 340000).slice(0, 8);
+          ph.forEach((u) => { if (!flatHidden.includes(u)) flatHidden.push(u); });
+          return { id: a.id, title: a.title || 'Приватный альбом', photos: ph, updatedAt: Date.now() };
+        });
+        try {
+          await db.ref(`users/${uid}/privateAlbums`).set(compactAlbums);
+          await db.ref(`users/${uid}/profile/hiddenPhotos`).set(flatHidden.slice(0, 12));
+        } catch (_) {}
+      }
+
+      function openGrindrAlbumManagerModal(targetPeerId = '') {
+        triggerHaptic('impact');
+        const albums = ensurePrivateAlbumsState();
+        const activeAlb = getActivePrivateAlbum();
+        const peer = targetPeerId ? getCandidateById(targetPeerId) : null;
+
+        el.modalSublistBody.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-white">🔒 Приватные альбомы</h3>
+              <p class="text-[11px] text-slate-400">${peer ? `Выбор альбома для ${escapeHtml(peer.name)}` : 'Управление альбомами, фото и доступом как в Grindr'}</p>
+            </div>
+            <button id="btn-close-sublist" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${albums.map((a) => {
+              const isAct = a.id === activeAlb.id;
+              const cnt = (a.photos || []).length;
+              return `<button type="button" data-pick-alb="${escapeHtml(a.id)}" class="px-3 py-1.5 rounded-lg text-xs shrink-0 ${isAct ? 'gr-yellow-btn' : 'gr-dark-btn'}">${escapeHtml(a.title)} (${cnt})</button>`;
+            }).join('')}
+            <button id="btn-create-priv-album" type="button" class="px-3 py-1.5 rounded-lg text-xs shrink-0 gr-dark-btn text-[#f7c900]">+ Альбом</button>
+          </div>
+
+          <div class="gr-album-card space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <input id="priv-album-title-input" type="text" maxlength="32" value="${escapeHtml(activeAlb.title)}" class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#0d0d0d] border border-[#2e2e2e] text-xs font-bold text-white" />
+              <label class="px-3 py-1.5 rounded-lg text-xs cursor-pointer gr-yellow-btn shrink-0">
+                + Фото
+                <input id="priv-album-add-photo" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+            </div>
+
+            <div class="gr-album-thumb-grid">
+              ${(activeAlb.photos && activeAlb.photos.length)
+                ? activeAlb.photos.map((url, i) => `
+                    <div class="gr-album-thumb">
+                      <img src="${url}" alt="Фото ${i + 1}" />
+                      <button type="button" data-del-alb-photo="${i}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 text-[10px] text-rose-300 flex items-center justify-center">✕</button>
+                    </div>
+                  `).join('')
+                : `<div class="col-span-3 py-6 text-center text-xs text-slate-400">В альбоме пока нет фото. Нажмите «+ Фото».</div>`}
+            </div>
+
+            ${albums.length > 1 ? `
+              <button id="btn-delete-priv-album" type="button" class="w-full py-2 rounded-lg text-xs gr-dark-btn text-rose-300">Удалить этот альбом</button>
+            ` : ''}
+          </div>
+
+          ${peer && !peer.isBotAdmin ? `
+            <div class="gr-album-card space-y-2">
+              <div class="text-xs font-bold text-[#f7c900]">Поделиться альбомом «${escapeHtml(activeAlb.title)}» с ${escapeHtml(peer.name)}</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-share-dur="3600000" class="py-2 rounded-lg text-xs gr-yellow-btn">1 час</button>
+                <button type="button" data-share-dur="86400000" class="py-2 rounded-lg text-xs gr-yellow-btn">24 часа</button>
+                <button type="button" data-share-dur="-1" class="py-2 rounded-lg text-xs gr-yellow-btn">Навсегда</button>
+              </div>
+              <button id="btn-revoke-alb-share" type="button" class="w-full py-2 rounded-lg text-xs gr-dark-btn text-rose-300">🔒 Отозвать доступ у ${escapeHtml(peer.name)}</button>
+            </div>
+          ` : ''}
+        `;
+
+        el.modalSublist.classList.remove('hidden');
+        el.modalSublist.classList.add('flex');
+
+        document.getElementById('btn-close-sublist')?.addEventListener('click', closeSublistModal);
+
+        el.modalSublistBody.querySelectorAll('[data-pick-alb]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.activePrivateAlbumId = b.dataset.pickAlb;
+            saveState();
+            openGrindrAlbumManagerModal(targetPeerId);
+          });
+        });
+
+        document.getElementById('btn-create-priv-album')?.addEventListener('click', () => {
+          const idx = albums.length + 1;
+          const newAlb = { id: 'alb_' + Date.now(), title: `Приватный альбом ${idx}`, isShared: false, expiresAt: 0, photoIds: [], photos: [] };
+          albums.push(newAlb);
+          state.activePrivateAlbumId = newAlb.id;
+          saveState();
+          syncPrivateAlbumsToFirebase();
+          openGrindrAlbumManagerModal(targetPeerId);
+          showToast('Создан новый приватный альбом');
+        });
+
+        document.getElementById('priv-album-title-input')?.addEventListener('change', (e) => {
+          activeAlb.title = (e.target.value || '').trim() || 'Приватный альбом';
+          saveState();
+          syncPrivateAlbumsToFirebase();
+        });
+
+        document.getElementById('priv-album-add-photo')?.addEventListener('change', (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          if (!Array.isArray(activeAlb.photos)) activeAlb.photos = [];
+          files.slice(0, 8).forEach((f) => {
+            readImageFileAsDataUrl(f, (dataUrl) => {
+              activeAlb.photos.push(dataUrl);
+              saveState();
+              syncPrivateAlbumsToFirebase();
+              openGrindrAlbumManagerModal(targetPeerId);
+            });
+          });
+          showToast('Фото добавлены в приватный альбом');
+        });
+
+        el.modalSublistBody.querySelectorAll('[data-del-alb-photo]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const idx = Number(b.dataset.delAlbPhoto);
+            activeAlb.photos.splice(idx, 1);
+            saveState();
+            syncPrivateAlbumsToFirebase();
+            openGrindrAlbumManagerModal(targetPeerId);
+            showToast('Фото удалено из альбома');
+          });
+        });
+
+        document.getElementById('btn-delete-priv-album')?.addEventListener('click', () => {
+          if (albums.length <= 1) return;
+          const idx = albums.findIndex((a) => a.id === activeAlb.id);
+          if (idx >= 0) albums.splice(idx, 1);
+          state.activePrivateAlbumId = albums[0].id;
+          saveState();
+          syncPrivateAlbumsToFirebase();
+          openGrindrAlbumManagerModal(targetPeerId);
+          showToast('Альбом удалён');
+        });
+
+        if (peer && !peer.isBotAdmin) {
+          el.modalSublistBody.querySelectorAll('[data-share-dur]').forEach((b) => {
+            b.addEventListener('click', async () => {
+              const dur = Number(b.dataset.shareDur);
+              const exp = dur === -1 ? -1 : Date.now() + dur;
+              if (!state.sharedAlbumsByPeer[peer.id]) state.sharedAlbumsByPeer[peer.id] = {};
+              state.sharedAlbumsByPeer[peer.id][activeAlb.id] = exp;
+              saveState();
+              const photos = Array.isArray(activeAlb.photos) ? activeAlb.photos : [];
+              await window.LoveStudioDB?.respondHiddenPhotoAccess(getMyUid(), peer.id, true, photos, state);
+
+              const chatObj = state.chats.find((c) => c.userId === peer.id);
+              if (chatObj) {
+                const t = nowHHMM();
+                chatObj.messages.push({
+                  id: 'msg-gr-share-' + Date.now(),
+                  sender: 'me',
+                  text: `🔓 Открыт приватный альбом «${activeAlb.title}» (${formatShareRemaining(exp)})`,
+                  time: t,
+                  hiddenAlbum: {
+                    id: activeAlb.id,
+                    ownerId: getMyUid(),
+                    ownerName: state.userProfile.name || 'Участник',
+                    title: activeAlb.title,
+                    photos,
+                    expiresAt: exp,
+                    isOpen: true
+                  },
+                  read: false,
+                  reaction: ''
+                });
+                chatObj.lastTime = t;
+                chatObj.lastActivityAt = Date.now();
+                promoteChatToTop(peer.id, chatObj.lastActivityAt);
+                saveState();
+                if (state.activeChatUserId === peer.id) renderThreadMessages(chatObj);
+                renderChatsList();
+              }
+              closeSublistModal();
+              showToast(`🔓 Альбом открыт для ${peer.name} (${formatShareRemaining(exp)})`);
+            });
+          });
+
+          document.getElementById('btn-revoke-alb-share')?.addEventListener('click', async () => {
+            if (state.sharedAlbumsByPeer[peer.id]) {
+              delete state.sharedAlbumsByPeer[peer.id][activeAlb.id];
+            }
+            saveState();
+            const chatObj = state.chats.find((c) => c.userId === peer.id);
+            if (chatObj) {
+              await closeHiddenAlbumInChat(chatObj, peer);
+            } else {
+              await window.LoveStudioDB?.respondHiddenPhotoAccess(getMyUid(), peer.id, false, [], state);
+            }
+            closeSublistModal();
+            showToast(`🔒 Доступ к альбому отозван у ${peer.name}`);
+          });
+        }
+      }
+
       function bindEvents() {
         el.splashHeartTrigger?.addEventListener('click', () => setSplashVisible(false));
         el.splashLogoBtn?.addEventListener('click', () => setSplashVisible(false));
@@ -6169,6 +6633,7 @@ body{
         el.btnOpenBoostModal?.addEventListener('click', openBoostModal);
         el.btnOpenSafetyTimer?.addEventListener('click', openSafetyTimerModal);
         el.btnOpenPrivatePhotos?.addEventListener('click', openPrivatePhotosModal);
+        document.getElementById('btn-profile-open-albums')?.addEventListener('click', () => openGrindrAlbumManagerModal(''));
         el.btnOpenTelegramHub?.addEventListener('click', () => openTelegramHubModal('topup'));
 
         el.profileSubtabBtns.forEach((btn) => {
@@ -6578,5 +7043,408 @@ body{
       });
     }
   </script>
+
+  <script id="lovestudio-requests-integration">
+    (function () {
+      const REQ_STORAGE_KEY = 'lovestudio_requests_merged_v1';
+      const SEED_REQUESTS = [
+        {
+          id: 'r1',
+          authorUid: 'seed_u2',
+          authorName: 'Максим',
+          authorAge: 31,
+          authorCity: 'Бендеры',
+          authorPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&auto=format&fit=crop',
+          format: 'Вечер / встреча',
+          city: 'Бендеры • Центр',
+          time: 'Сегодня, 20:30',
+          mode: 'pay',
+          budgetNote: '1 000 ₽',
+          details: 'Спокойная встреча на пару часов, обсудим детали в чате.',
+          createdAt: Date.now() - 3600000
+        },
+        {
+          id: 'r2',
+          authorUid: 'seed_u3',
+          authorName: 'Денис',
+          authorAge: 25,
+          authorCity: 'Кишинёв',
+          authorPhoto: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=600&auto=format&fit=crop',
+          format: 'Досуг на вечер',
+          city: 'Кишинёв',
+          time: 'Завтра, 19:00',
+          mode: 'mp',
+          budgetNote: 'Встречаюсь за МП',
+          details: 'Без предоплат, всё по взаимному согласию.',
+          createdAt: Date.now() - 1800000
+        }
+      ];
+
+      let reqFilter = 'all';
+      let requestsData = [];
+      let firebaseReqBound = false;
+
+      function getMyUidSafe() {
+        return (window.LoveStudioDB && window.LoveStudioDB.userId) || localStorage.getItem('lovestudio_visitor_id') || 'web_anon';
+      }
+
+      function getMyProfileSafe() {
+        const st = typeof window.__getLoveStudioState === 'function' ? window.__getLoveStudioState() : null;
+        const p = (st && st.userProfile) || {};
+        const slots = Array.isArray(p.photoSlots) ? p.photoSlots : [];
+        const photo = p.avatarUrl || (slots[0] && slots[0].url) || 'https://placehold.co/120x120/181818/f7c900?text=U';
+        return {
+          uid: getMyUidSafe(),
+          name: p.name || 'Участник',
+          age: Number(p.age) || 24,
+          city: p.city || 'Тирасполь',
+          photo
+        };
+      }
+
+      function loadLocalRequests() {
+        try {
+          const raw = localStorage.getItem(REQ_STORAGE_KEY);
+          if (!raw) return structuredClone(SEED_REQUESTS);
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : structuredClone(SEED_REQUESTS);
+        } catch (_) {
+          return structuredClone(SEED_REQUESTS);
+        }
+      }
+
+      function saveLocalRequests() {
+        try {
+          localStorage.setItem(REQ_STORAGE_KEY, JSON.stringify(requestsData));
+        } catch (_) {}
+      }
+
+      function updateRequestsBadge() {
+        const badge = document.getElementById('nav-requests-badge');
+        if (!badge) return;
+        const count = requestsData.length;
+        badge.textContent = String(count);
+        badge.classList.toggle('hidden', count === 0);
+        badge.classList.toggle('flex', count > 0);
+      }
+
+      function escapeReq(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderRequestsTab() {
+        const container = document.getElementById('requests-list-container');
+        if (!container) return;
+
+        document.querySelectorAll('#tab-requests .req-filter-btn').forEach((btn) => {
+          const active = btn.dataset.reqFilter === reqFilter;
+          btn.className = `req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 rounded-lg ${active ? 'blu-active-pill' : 'blu-pill'}`;
+        });
+
+        const filtered = requestsData.filter((r) => {
+          if (reqFilter === 'pay') return r.mode === 'pay';
+          if (reqFilter === 'mp') return r.mode === 'mp';
+          return true;
+        });
+
+        updateRequestsBadge();
+
+        if (!filtered.length) {
+          container.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">По этому фильтру запросов пока нет. Нажмите «+ Запрос».</div>';
+          return;
+        }
+
+        const myUid = getMyUidSafe();
+        container.innerHTML = filtered.map((r) => {
+          const isOwn = r.authorUid === myUid;
+          const badge = r.mode === 'mp'
+            ? '<span class="req-badge-mp">Встречаюсь за МП</span>'
+            : '<span class="req-badge-pay">Готов оплатить</span>';
+          return `
+            <article class="req-card space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img src="${escapeReq(r.authorPhoto)}" onerror="this.src='https://placehold.co/80x80/181818/f7c900?text=U'" alt="${escapeReq(r.authorName)}" class="w-10 h-10 rounded-lg object-cover object-top shrink-0 border border-[#2e2e2e]" />
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-white truncate">${escapeReq(r.authorName)}, ${escapeReq(r.authorAge)} • ${escapeReq(r.format)}</div>
+                    <div class="text-[10px] text-slate-400 truncate">${escapeReq(r.city)} • ${escapeReq(r.time)}</div>
+                  </div>
+                </div>
+                ${badge}
+              </div>
+              <div class="text-[11px] font-bold text-[#f7c900]">${escapeReq(r.budgetNote)}</div>
+              <p class="text-xs text-slate-200 leading-relaxed">${escapeReq(r.details)}</p>
+              <div class="flex gap-2 pt-0.5">
+                <button type="button" data-req-open-profile="${escapeReq(r.authorUid)}" class="px-3 py-1.5 rounded-lg gr-dark-btn text-[11px]">Анкета</button>
+                ${isOwn ? `<button type="button" data-req-del="${escapeReq(r.id)}" class="px-2.5 py-1.5 rounded-lg bg-[#2a1215] border border-[#7f1d1d] text-[#fca5a5] text-[11px] font-bold">Удалить</button>` : ''}
+                <button type="button" data-req-reply="${escapeReq(r.id)}" class="flex-1 py-1.5 rounded-lg gr-yellow-btn text-[11px]">Откликнуться в чат</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-req-del]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.reqDel;
+            requestsData = requestsData.filter((x) => x.id !== id);
+            saveLocalRequests();
+            const db = window.LoveStudioDB && window.LoveStudioDB.db;
+            if (db) db.ref(`meet_requests/${id}`).remove().catch(() => {});
+            renderRequestsTab();
+          });
+        });
+
+        container.querySelectorAll('[data-req-open-profile]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const uid = btn.dataset.reqOpenProfile;
+            const modal = document.getElementById('modal-sublist');
+            const body = document.getElementById('modal-sublist-body');
+            const reqObj = requestsData.find((x) => x.authorUid === uid);
+            if (!modal || !body || !reqObj) return;
+            body.innerHTML = `
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-white">${escapeReq(reqObj.authorName)}, ${escapeReq(reqObj.authorAge)} • ${escapeReq(reqObj.authorCity)}</h3>
+                <button id="btn-close-req-prof" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
+              </div>
+              <img src="${escapeReq(reqObj.authorPhoto)}" onerror="this.src='https://placehold.co/400x240/181818/f7c900?text=U'" class="w-full h-52 object-cover object-top rounded-2xl border border-white/10" />
+              <p class="text-xs text-slate-200">${escapeReq(reqObj.details)}</p>
+              <button id="btn-req-prof-chat" type="button" class="w-full py-2.5 rounded-2xl gr-yellow-btn text-xs">Написать в чат</button>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('btn-close-req-prof')?.addEventListener('click', () => {
+              modal.classList.add('hidden');
+              modal.classList.remove('flex');
+            });
+            document.getElementById('btn-req-prof-chat')?.addEventListener('click', () => {
+              modal.classList.add('hidden');
+              modal.classList.remove('flex');
+              openChatForRequestAuthor(reqObj);
+            });
+          });
+        });
+
+        container.querySelectorAll('[data-req-reply]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const reqObj = requestsData.find((x) => x.id === btn.dataset.reqReply);
+            if (!reqObj) return;
+            openChatForRequestAuthor(reqObj, true);
+          });
+        });
+      }
+
+      function openChatForRequestAuthor(reqObj, sendSummary = false) {
+        const st = typeof window.__getLoveStudioState === 'function' ? window.__getLoveStudioState() : null;
+        if (!st || !Array.isArray(st.chats)) return;
+        const peerId = reqObj.authorUid || 'bot_admin';
+        let chatObj = st.chats.find((c) => c.userId === peerId);
+        const now = new Date();
+        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        if (!chatObj) {
+          chatObj = { userId: peerId, lastTime: hhmm, lastActivityAt: Date.now(), unread: 0, draft: '', messages: [] };
+          st.chats.unshift(chatObj);
+        }
+        if (sendSummary) {
+          const modeLabel = reqObj.mode === 'mp' ? 'Встречаюсь за МП' : 'Готов оплатить';
+          const m = {
+            id: 'req-resp-' + Date.now(),
+            sender: 'me',
+            text: `Отклик на запрос (${reqObj.format}, ${modeLabel}): ${reqObj.budgetNote}`,
+            time: hhmm,
+            read: false,
+            reaction: ''
+          };
+          chatObj.messages.push(m);
+          chatObj.lastTime = hhmm;
+          chatObj.lastActivityAt = Date.now();
+          if (peerId !== 'bot_admin') {
+            window.LoveStudioDB?.syncMessage(peerId, m, getMyProfileSafe().name);
+          }
+        }
+        try { localStorage.setItem('lovestudio_real_only_state_v1', JSON.stringify(st)); } catch (_) {}
+        const navChats = document.querySelector('.blu-nav-btn[data-tab="chats"]');
+        if (navChats) navChats.click();
+        setTimeout(() => {
+          const row = document.querySelector(`[data-chat-user="${peerId}"]`);
+          if (row) row.click();
+        }, 120);
+      }
+
+      function openCreateRequestModal() {
+        const modal = document.getElementById('modal-sublist');
+        const body = document.getElementById('modal-sublist-body');
+        if (!modal || !body) return;
+        body.innerHTML = `
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-white">Новый запрос на встречу</h3>
+            <button id="btn-close-create-req" type="button" class="w-8 h-8 rounded-full bg-white/[0.08] text-slate-200 flex items-center justify-center">✕</button>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">Формат</label>
+              <input id="req-f-format" type="text" value="Вечер / встреча" class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-white/15 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Город / район и время</label>
+              <input id="req-f-city" type="text" value="Бендеры • Сегодня вечером" class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-white/15 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Условие</label>
+              <select id="req-f-mode" class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-white/15 text-white">
+                <option value="pay">Готов оплатить</option>
+                <option value="mp">Встречаюсь за МП</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-p="pay|1 000 ₽" class="req-p px-2 py-1 rounded-lg blu-pill text-[11px]">1 000 ₽</button>
+              <button type="button" data-p="pay|500 MDL" class="req-p px-2 py-1 rounded-lg blu-pill text-[11px]">500 MDL</button>
+              <button type="button" data-p="mp|Встречаюсь за МП" class="req-p px-2 py-1 rounded-lg blu-pill text-[11px]">Встречаюсь за МП</button>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Ориентир / заметка по МП</label>
+              <input id="req-f-budget" type="text" placeholder="1 000 ₽ или Встречаюсь за МП" class="w-full px-3 py-2 rounded-xl bg-[#070d20] border border-white/15 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Детали встречи</label>
+              <textarea id="req-f-details" rows="2" placeholder="Длительность, формат, границы..." class="w-full p-2.5 rounded-xl bg-[#070d20] border border-white/15 text-white"></textarea>
+            </div>
+            <button id="btn-pub-req" type="button" class="w-full py-2.5 rounded-xl gr-yellow-btn text-xs">Опубликовать запрос</button>
+          </div>
+        `;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        document.getElementById('btn-close-create-req')?.addEventListener('click', () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+        body.querySelectorAll('.req-p').forEach((b) => {
+          b.addEventListener('click', () => {
+            const [m, lbl] = b.dataset.p.split('|');
+            document.getElementById('req-f-mode').value = m;
+            document.getElementById('req-f-budget').value = lbl;
+          });
+        });
+        document.getElementById('btn-pub-req')?.addEventListener('click', () => {
+          const me = getMyProfileSafe();
+          const mode = document.getElementById('req-f-mode').value === 'mp' ? 'mp' : 'pay';
+          const format = (document.getElementById('req-f-format').value || 'Встреча').trim();
+          const city = (document.getElementById('req-f-city').value || me.city).trim();
+          const budgetRaw = (document.getElementById('req-f-budget').value || '').trim();
+          const details = (document.getElementById('req-f-details').value || 'Детали обсудим в чате.').trim();
+          const item = {
+            id: 'r_' + Date.now(),
+            authorUid: me.uid,
+            authorName: me.name,
+            authorAge: me.age,
+            authorCity: me.city,
+            authorPhoto: me.photo,
+            format,
+            city,
+            time: 'Сегодня',
+            mode,
+            budgetNote: budgetRaw || (mode === 'mp' ? 'Встречаюсь за МП' : 'Готов оплатить'),
+            details,
+            createdAt: Date.now()
+          };
+          requestsData.unshift(item);
+          saveLocalRequests();
+          const db = window.LoveStudioDB && window.LoveStudioDB.db;
+          if (db) db.ref(`meet_requests/${item.id}`).set(item).catch(() => {});
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          reqFilter = 'all';
+          renderRequestsTab();
+        });
+      }
+
+      function showRequestsTab() {
+        document.querySelectorAll('.app-view').forEach((sec) => {
+          sec.style.display = 'none';
+          sec.classList.add('hidden');
+        });
+        const reqSec = document.getElementById('tab-requests');
+        if (reqSec) {
+          reqSec.style.display = 'flex';
+          reqSec.classList.remove('hidden');
+        }
+        document.querySelectorAll('.blu-nav-btn').forEach((b) => {
+          const isReq = b.dataset.tab === 'requests';
+          b.classList.toggle('text-sky-400', isReq);
+          b.classList.toggle('text-slate-400', !isReq);
+        });
+        renderRequestsTab();
+      }
+
+      function bindRequestsUI() {
+        requestsData = loadLocalRequests();
+        updateRequestsBadge();
+
+        document.getElementById('navRequestsBtn')?.addEventListener('click', (e) => {
+          e.stopImmediatePropagation();
+          showRequestsTab();
+        }, true);
+
+        document.querySelectorAll('.blu-nav-btn:not(#navRequestsBtn)').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const reqSec = document.getElementById('tab-requests');
+            if (reqSec) {
+              reqSec.style.display = 'none';
+              reqSec.classList.add('hidden');
+            }
+          });
+        });
+
+        document.querySelectorAll('#tab-requests .req-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            reqFilter = btn.dataset.reqFilter;
+            renderRequestsTab();
+          });
+        });
+
+        document.getElementById('btn-open-create-request')?.addEventListener('click', openCreateRequestModal);
+        document.getElementById('btn-requests-demo-reset')?.addEventListener('click', () => {
+          localStorage.removeItem(REQ_STORAGE_KEY);
+          requestsData = structuredClone(SEED_REQUESTS);
+          renderRequestsTab();
+        });
+
+        const tryBindFirebase = () => {
+          if (firebaseReqBound) return;
+          const db = window.LoveStudioDB && window.LoveStudioDB.db;
+          if (!db) return;
+          firebaseReqBound = true;
+          db.ref('meet_requests').limitToLast(50).on('value', (snap) => {
+            if (!snap.exists()) return;
+            const raw = snap.val() || {};
+            const remoteItems = Object.values(raw).filter((x) => x && x.id);
+            if (!remoteItems.length) return;
+            const map = new Map();
+            requestsData.forEach((x) => map.set(x.id, x));
+            remoteItems.forEach((x) => map.set(x.id, x));
+            requestsData = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            saveLocalRequests();
+            updateRequestsBadge();
+            const reqSec = document.getElementById('tab-requests');
+            if (reqSec && !reqSec.classList.contains('hidden')) renderRequestsTab();
+          });
+        };
+
+        tryBindFirebase();
+        setInterval(tryBindFirebase, 2500);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindRequestsUI);
+      } else {
+        bindRequestsUI();
+      }
+    })();
+  </script>
+
 </body>
 </html>
