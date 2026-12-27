@@ -4703,6 +4703,47 @@ body{
           const isMe = m.sender === 'me';
           const statusMark = isMe ? (m.read ? ' • Прочитано' : ' • Доставлено') : '';
 
+          if (m.requestOfferCard) {
+            const oc = m.requestOfferCard;
+            const st = oc.status || 'pending_payment';
+            const isAuthor = oc.authorUid && oc.authorUid === getMyUid();
+            const isRespondent = oc.respondentUid && oc.respondentUid === getMyUid();
+            return `
+              <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[88%] rounded-2xl p-3 text-xs bg-[#141414] border border-[#f7c900]/45 text-white space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-[#f7c900]">📩 Отклик на запрос</span>
+                    <span class="text-[10px] text-slate-400">${escapeHtml(m.time)}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-200 font-semibold">«${escapeHtml(oc.requestTitle || '')}»</div>
+                  <div class="text-[11px] text-slate-300">Сумма отклика: <span class="font-extrabold text-[#f7c900]">${escapeHtml(oc.amountText || 'ожидается ответ')}</span></div>
+                  ${st === 'pending_payment' && isRespondent ? `
+                    <div class="p-2 rounded-xl bg-black/50 border border-[#f7c900]/30 text-[11px] text-[#f7c900]">
+                      Сколько ты готов оплатить? Напишите сумму в поле ввода ниже и отправьте.
+                    </div>
+                  ` : ''}
+                  ${st === 'offered' && isAuthor ? `
+                    <div class="flex items-center gap-2 pt-1">
+                      <button type="button" data-offer-approve="${escapeHtml(oc.offerId)}" class="flex-1 py-1.5 px-2.5 rounded-xl bg-emerald-500 text-black text-[11px] font-extrabold">✓ Одобрить</button>
+                      <button type="button" data-offer-decline="${escapeHtml(oc.offerId)}" class="flex-1 py-1.5 px-2.5 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold">✕ Отказать</button>
+                    </div>
+                  ` : ''}
+                  ${st === 'approved' ? `
+                    <div class="px-2.5 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">
+                      ✓ Согласились — можно обсуждать детали встречи
+                    </div>
+                  ` : ''}
+                  ${st === 'declined' ? `
+                    <div class="px-2.5 py-1.5 rounded-xl bg-rose-950/80 border border-rose-400/40 text-rose-300 text-[11px] font-bold">
+                      ✕ Вам отказали по этому отклику
+                    </div>
+                  ` : ''}
+                  <div class="text-[10px] text-slate-400">${escapeHtml(m.time)}${escapeHtml(statusMark)}</div>
+                </div>
+              </div>
+            `;
+          }
+
           if (m.hiddenRequestCard) {
             const st = m.hiddenRequestCard.status || 'pending';
             return `
@@ -4773,6 +4814,22 @@ body{
         el.threadMessagesList.querySelectorAll('[data-view-album-photo]').forEach((btn) => {
           btn.addEventListener('click', () => {
             openPhotoLightbox(btn.dataset.viewAlbumPhoto, peer.name);
+          });
+        });
+
+        el.threadMessagesList.querySelectorAll('[data-offer-approve]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (typeof window.__handleRequestOfferDecision === 'function') {
+              window.__handleRequestOfferDecision(btn.dataset.offerApprove, 'approved', chatObj.userId);
+            }
+          });
+        });
+
+        el.threadMessagesList.querySelectorAll('[data-offer-decline]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (typeof window.__handleRequestOfferDecision === 'function') {
+              window.__handleRequestOfferDecision(btn.dataset.offerDecline, 'declined', chatObj.userId);
+            }
           });
         });
 
@@ -7049,31 +7106,25 @@ body{
 
   <script id="lovestudio-requests-integration">
     (function () {
-      const REQ_STORAGE_KEY = 'lovestudio_requests_merged_v1';
-      let reqFilter = 'all';
-      let requestsData = [];
-      let firebaseReqBound = false;
-      let editingRequestId = null;
+      const STORAGE_KEY_REQS = 'lovestudio_requests_v1';
+      const STORAGE_KEY_OFFERS = 'lovestudio_request_offers_v1';
+      const STORAGE_KEY_MAIN = 'lovestudio_real_only_state_v1';
+      let currentFilter = 'all';
+      let requestsCache = [];
+      let offersCache = {};
+      let pendingOfferContext = null;
 
       function getMyUidSafe() {
-        return (window.LoveStudioDB && window.LoveStudioDB.userId)
-          || localStorage.getItem('lovestudio_visitor_id')
-          || localStorage.getItem('lovestudio_real_uid')
-          || 'web_anon';
+        return (window.LoveStudioDB && window.LoveStudioDB.userId) || localStorage.getItem('lovestudio_visitor_id') || 'web_anon';
       }
 
       function getMyProfileSafe() {
-        const st = typeof window.__getLoveStudioState === 'function' ? window.__getLoveStudioState() : null;
-        const p = (st && st.userProfile) || {};
-        const slots = Array.isArray(p.photoSlots) ? p.photoSlots : [];
-        const photo = p.avatarUrl || (slots[0] && slots[0].url) || '';
-        return {
-          uid: getMyUidSafe(),
-          name: p.name || 'Участник',
-          age: Number(p.age) || 24,
-          city: p.city || 'Тирасполь',
-          photo
-        };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_MAIN);
+          const st = raw ? JSON.parse(raw) : null;
+          if (st && st.userProfile) return st.userProfile;
+        } catch (_) {}
+        return { name: 'Участник', age: 24, city: 'Тирасполь', role: 'Универсал', goal: 'Встречи', avatarUrl: '' };
       }
 
       function escapeReq(s) {
@@ -7084,12 +7135,15 @@ body{
           .replace(/"/g, '&quot;');
       }
 
+      function nowTimeStr() {
+        return new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      }
+
       function loadLocalRequests() {
         try {
-          const raw = localStorage.getItem(REQ_STORAGE_KEY);
-          if (!raw) return [];
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? parsed : [];
+          const raw = localStorage.getItem(STORAGE_KEY_REQS);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
         } catch (_) {
           return [];
         }
@@ -7097,276 +7151,464 @@ body{
 
       function saveLocalRequests() {
         try {
-          localStorage.setItem(REQ_STORAGE_KEY, JSON.stringify(requestsData));
+          localStorage.setItem(STORAGE_KEY_REQS, JSON.stringify(requestsCache));
+        } catch (_) {}
+      }
+
+      function loadLocalOffers() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_OFFERS);
+          const obj = raw ? JSON.parse(raw) : {};
+          return obj && typeof obj === 'object' ? obj : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveLocalOffers() {
+        try {
+          localStorage.setItem(STORAGE_KEY_OFFERS, JSON.stringify(offersCache));
         } catch (_) {}
       }
 
       function updateRequestsBadge() {
         const badge = document.getElementById('nav-requests-badge');
         if (!badge) return;
-        const count = requestsData.length;
-        badge.textContent = String(count);
-        badge.classList.toggle('hidden', count === 0);
-        badge.classList.toggle('flex', count > 0);
+        const myUid = getMyUidSafe();
+        let pendingForMe = 0;
+        Object.values(offersCache || {}).forEach((offer) => {
+          if (offer && offer.authorUid === myUid && offer.status === 'offered') {
+            pendingForMe += 1;
+          }
+        });
+        if (pendingForMe > 0) {
+          badge.textContent = String(pendingForMe);
+          badge.classList.remove('hidden');
+          badge.classList.add('flex');
+        } else {
+          badge.classList.add('hidden');
+          badge.classList.remove('flex');
+        }
       }
 
       function normalizeRequestItem(id, val) {
-        if (!val || typeof val !== 'object') return null;
+        const v = val || {};
         return {
-          id: String(val.id || id),
-          authorUid: String(val.authorUid || ''),
-          authorName: String(val.authorName || 'Участник'),
-          authorAge: Number(val.authorAge) || 24,
-          authorCity: String(val.authorCity || 'Тирасполь'),
-          authorPhoto: String(val.authorPhoto || ''),
-          mode: val.mode === 'mp' ? 'mp' : 'pay',
-          title: String(val.title || 'Ищу встречу'),
-          text: String(val.text || ''),
-          createdAt: Number(val.createdAt) || Date.now(),
-          updatedAt: Number(val.updatedAt) || Number(val.createdAt) || Date.now()
+          id: v.id || id,
+          authorUid: v.authorUid || '',
+          authorName: v.authorName || 'Участник',
+          authorAge: Number(v.authorAge) || 24,
+          authorCity: v.authorCity || 'Тирасполь',
+          authorPhoto: v.authorPhoto || '',
+          type: v.type === 'mp' ? 'mp' : 'pay',
+          title: v.title || 'Запрос на встречу',
+          city: v.city || v.authorCity || 'Тирасполь',
+          whenText: v.whenText || 'Сегодня',
+          budgetText: v.budgetText || '',
+          details: v.details || '',
+          createdAt: Number(v.createdAt) || Date.now()
         };
       }
 
       function openRequestFormModal(existingReq = null) {
-        editingRequestId = existingReq ? existingReq.id : null;
         const modal = document.getElementById('modal-sublist');
         const body = document.getElementById('modal-sublist-body');
         if (!modal || !body) return;
 
-        const mode = existingReq ? existingReq.mode : 'pay';
-        const titleVal = existingReq ? existingReq.title : '';
-        const textVal = existingReq ? existingReq.text : '';
+        const profile = getMyProfileSafe();
+        const isEdit = Boolean(existingReq && existingReq.id);
+        const curType = existingReq ? existingReq.type : 'pay';
 
         body.innerHTML = `
           <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-base font-extrabold text-white">${existingReq ? 'Редактировать запрос' : 'Новый запрос на встречу'}</h3>
-              <p class="text-[11px] text-slate-400">Объявление увидят все пользователи в разделе «Запросы»</p>
-            </div>
-            <button id="btn-close-req-modal" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center">✕</button>
+            <h3 class="text-base font-extrabold text-white">${isEdit ? 'Редактировать запрос' : 'Новый запрос на встречу'}</h3>
+            <button id="btn-close-req-modal" type="button" class="w-8 h-8 rounded-full bg-[#1a1a1a] text-slate-200 flex items-center justify-center">✕</button>
           </div>
-
-          <form id="form-request-post" class="space-y-3">
+          <form id="form-meeting-request" class="space-y-3">
             <div>
-              <label class="block text-xs text-slate-300 mb-1">Формат встречи</label>
+              <label class="block text-xs text-slate-300 mb-1">Формат</label>
               <div class="grid grid-cols-2 gap-2">
-                <button type="button" data-req-mode="pay" class="req-mode-opt py-2 rounded-xl text-xs font-bold ${mode === 'pay' ? 'gr-yellow-btn' : 'gr-dark-btn'}">Готов оплатить</button>
-                <button type="button" data-req-mode="mp" class="req-mode-opt py-2 rounded-xl text-xs font-bold ${mode === 'mp' ? 'gr-yellow-btn' : 'gr-dark-btn'}">Встречаюсь за МП</button>
+                <button type="button" data-req-type="pay" class="req-type-opt py-2 rounded-xl text-xs font-bold ${curType === 'pay' ? 'gr-yellow-btn' : 'gr-dark-btn'}">Готов оплатить</button>
+                <button type="button" data-req-type="mp" class="req-type-opt py-2 rounded-xl text-xs font-bold ${curType === 'mp' ? 'gr-yellow-btn' : 'gr-dark-btn'}">Встречаюсь за МП</button>
               </div>
             </div>
-
             <div>
-              <label class="block text-xs text-slate-300 mb-1">Заголовок / цель</label>
-              <input id="req-title-input" type="text" required maxlength="80" value="${escapeReq(titleVal)}" placeholder="Например: Хочу встретиться сегодня вечером" class="w-full px-3 py-2.5 rounded-xl bg-[#0d1633] border border-sky-400/25 text-xs text-white" />
+              <label class="block text-xs text-slate-300 mb-1">Заголовок *</label>
+              <input id="req-title" type="text" required maxlength="80" value="${escapeReq(existingReq ? existingReq.title : '')}" placeholder="Например: Ищу компанию на вечер" class="w-full px-3 py-2 rounded-xl bg-[#141414] border border-[#2e2e2e] text-xs text-white" />
             </div>
-
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Город *</label>
+                <input id="req-city" type="text" required maxlength="40" value="${escapeReq(existingReq ? existingReq.city : (profile.city || 'Тирасполь'))}" class="w-full px-3 py-2 rounded-xl bg-[#141414] border border-[#2e2e2e] text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Когда</label>
+                <input id="req-when" type="text" maxlength="40" value="${escapeReq(existingReq ? existingReq.whenText : 'Сегодня вечером')}" class="w-full px-3 py-2 rounded-xl bg-[#141414] border border-[#2e2e2e] text-xs text-white" />
+              </div>
+            </div>
             <div>
-              <label class="block text-xs text-slate-300 mb-1">Подробности</label>
-              <textarea id="req-text-input" rows="3" required maxlength="400" placeholder="Опишите формат, район, время и пожелания..." class="w-full px-3 py-2.5 rounded-xl bg-[#0d1633] border border-sky-400/25 text-xs text-white resize-none"></textarea>
+              <label class="block text-xs text-slate-300 mb-1">Ориентир (необязательно)</label>
+              <input id="req-budget" type="text" maxlength="60" value="${escapeReq(existingReq ? existingReq.budgetText : '')}" placeholder="Например: по договорённости в чате" class="w-full px-3 py-2 rounded-xl bg-[#141414] border border-[#2e2e2e] text-xs text-white" />
             </div>
-
-            <button type="submit" class="w-full py-3 rounded-2xl gr-yellow-btn text-xs font-extrabold">
-              ${existingReq ? 'Сохранить изменения' : 'Опубликовать для всех'}
-            </button>
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Детали</label>
+              <textarea id="req-details" rows="3" maxlength="300" placeholder="Формат встречи, пожелания..." class="w-full px-3 py-2 rounded-xl bg-[#141414] border border-[#2e2e2e] text-xs text-white resize-none">${escapeReq(existingReq ? existingReq.details : '')}</textarea>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl gr-yellow-btn text-xs">${isEdit ? 'Сохранить изменения' : 'Опубликовать запрос'}</button>
           </form>
         `;
-
-        const txtArea = document.getElementById('req-text-input');
-        if (txtArea) txtArea.value = textVal;
-
-        let selectedMode = mode;
-        body.querySelectorAll('.req-mode-opt').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            selectedMode = btn.dataset.reqMode === 'mp' ? 'mp' : 'pay';
-            body.querySelectorAll('.req-mode-opt').forEach((b) => {
-              const act = b.dataset.reqMode === selectedMode;
-              b.className = `req-mode-opt py-2 rounded-xl text-xs font-bold ${act ? 'gr-yellow-btn' : 'gr-dark-btn'}`;
-            });
-          });
-        });
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
 
-        const closeModal = () => {
-          editingRequestId = null;
+        let selectedType = curType;
+        body.querySelectorAll('.req-type-opt').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedType = btn.dataset.reqType;
+            body.querySelectorAll('.req-type-opt').forEach((b) => {
+              b.className = `req-type-opt py-2 rounded-xl text-xs font-bold ${b.dataset.reqType === selectedType ? 'gr-yellow-btn' : 'gr-dark-btn'}`;
+            });
+          });
+        });
+
+        document.getElementById('btn-close-req-modal')?.addEventListener('click', () => {
           modal.classList.add('hidden');
           modal.classList.remove('flex');
-        };
+        });
 
-        document.getElementById('btn-close-req-modal')?.addEventListener('click', closeModal);
-
-        document.getElementById('form-request-post')?.addEventListener('submit', async (e) => {
+        document.getElementById('form-meeting-request')?.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const title = (document.getElementById('req-title-input')?.value || '').trim();
-          const text = (document.getElementById('req-text-input')?.value || '').trim();
-          if (!title || !text) return;
+          const title = (document.getElementById('req-title')?.value || '').trim();
+          const city = (document.getElementById('req-city')?.value || '').trim() || (profile.city || 'Тирасполь');
+          const whenText = (document.getElementById('req-when')?.value || '').trim() || 'Сегодня';
+          const budgetText = (document.getElementById('req-budget')?.value || '').trim();
+          const details = (document.getElementById('req-details')?.value || '').trim();
+          if (!title) return;
 
-          const me = getMyProfileSafe();
+          const myUid = getMyUidSafe();
           const now = Date.now();
-          const db = window.LoveStudioDB && window.LoveStudioDB.db;
+          const reqId = isEdit ? existingReq.id : `req_${now}_${Math.random().toString(36).slice(2, 7)}`;
 
-          if (editingRequestId) {
-            const idx = requestsData.findIndex((r) => r.id === editingRequestId);
-            const prev = idx >= 0 ? requestsData[idx] : null;
-            if (prev && prev.authorUid && prev.authorUid !== me.uid) {
-              if (typeof showToast === 'function') showToast('Редактировать можно только свой запрос');
-              return;
-            }
-            const updated = {
-              ...(prev || {}),
-              id: editingRequestId,
-              authorUid: me.uid,
-              authorName: me.name,
-              authorAge: me.age,
-              authorCity: me.city,
-              authorPhoto: me.photo,
-              mode: selectedMode,
-              title,
-              text,
-              createdAt: (prev && prev.createdAt) || now,
-              updatedAt: now
-            };
-            if (idx >= 0) requestsData[idx] = updated;
-            else requestsData.unshift(updated);
-            saveLocalRequests();
-            renderRequestsTab();
-            if (db) {
-              try { await db.ref(`meeting_requests/${updated.id}`).set(updated); } catch (_) {}
-            }
-            closeModal();
-            if (typeof showToast === 'function') showToast('Запрос обновлён');
-            return;
-          }
-
-          const reqId = `req_${now}_${Math.random().toString(36).slice(2, 7)}`;
-          const newReq = {
+          const item = {
             id: reqId,
-            authorUid: me.uid,
-            authorName: me.name,
-            authorAge: me.age,
-            authorCity: me.city,
-            authorPhoto: me.photo,
-            mode: selectedMode,
+            authorUid: isEdit ? existingReq.authorUid : myUid,
+            authorName: profile.name || 'Участник',
+            authorAge: Number(profile.age) || 24,
+            authorCity: profile.city || city,
+            authorPhoto: profile.avatarUrl || '',
+            type: selectedType,
             title,
-            text,
-            createdAt: now,
-            updatedAt: now
+            city,
+            whenText,
+            budgetText,
+            details,
+            createdAt: isEdit ? existingReq.createdAt : now
           };
 
-          requestsData.unshift(newReq);
+          const idx = requestsCache.findIndex((r) => r.id === reqId);
+          if (idx >= 0) requestsCache[idx] = item;
+          else requestsCache.unshift(item);
           saveLocalRequests();
-          renderRequestsTab();
 
+          const db = window.LoveStudioDB && window.LoveStudioDB.db;
           if (db) {
-            try { await db.ref(`meeting_requests/${reqId}`).set(newReq); } catch (_) {}
+            try { await db.ref(`meeting_requests/${reqId}`).set(item); } catch (_) {}
           }
 
-          closeModal();
-          if (typeof showToast === 'function') showToast('Запрос опубликован для всех пользователей');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          renderRequestsTab();
         });
       }
 
       async function deleteRequestItem(reqId) {
-        const target = requestsData.find((r) => r.id === reqId);
-        if (!target) return;
-        const meUid = getMyUidSafe();
-        if (target.authorUid && target.authorUid !== meUid) {
-          if (typeof showToast === 'function') showToast('Удалить можно только свой запрос');
-          return;
-        }
-        requestsData = requestsData.filter((r) => r.id !== reqId);
+        requestsCache = requestsCache.filter((r) => r.id !== reqId);
         saveLocalRequests();
-        renderRequestsTab();
         const db = window.LoveStudioDB && window.LoveStudioDB.db;
         if (db) {
           try { await db.ref(`meeting_requests/${reqId}`).remove(); } catch (_) {}
         }
-        if (typeof showToast === 'function') showToast('Запрос удалён');
+        renderRequestsTab();
       }
 
-      function respondToRequestInChat(reqItem) {
-        if (!reqItem) return;
-        const peerId = reqItem.authorUid || 'bot_admin';
+      function appendMessageToLocalChat(peerId, msgObj) {
         const st = typeof window.__getLoveStudioState === 'function' ? window.__getLoveStudioState() : null;
-        if (st && Array.isArray(st.chats)) {
-          let chatObj = st.chats.find((c) => c.userId === peerId);
-          if (!chatObj) {
-            chatObj = {
-              userId: peerId,
-              lastTime: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-              lastActivityAt: Date.now(),
-              unread: 0,
-              draft: '',
-              messages: []
-            };
-            st.chats.unshift(chatObj);
-          }
-          const replyText = `Отклик на запрос: «${reqItem.title}». Готов обсудить детали встречи!`;
-          const msgObj = {
-            id: 'req_resp_' + Date.now(),
-            sender: 'me',
-            text: replyText,
-            time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-            read: false,
-            reaction: ''
+        if (!st || !Array.isArray(st.chats)) return null;
+        let chatObj = st.chats.find((c) => c.userId === peerId);
+        if (!chatObj) {
+          chatObj = {
+            userId: peerId,
+            lastTime: msgObj.time || nowTimeStr(),
+            lastActivityAt: Date.now(),
+            unread: 0,
+            draft: '',
+            messages: []
           };
-          chatObj.messages.push(msgObj);
-          chatObj.lastTime = msgObj.time;
-          chatObj.lastActivityAt = Date.now();
-          try { localStorage.setItem('lovestudio_real_only_state_v1', JSON.stringify(st)); } catch (_) {}
-          window.LoveStudioDB?.syncMessage?.(peerId, msgObj, (st.userProfile && st.userProfile.name) || 'Участник');
+          st.chats.unshift(chatObj);
         }
+        chatObj.messages.push(msgObj);
+        chatObj.lastTime = msgObj.time || nowTimeStr();
+        chatObj.lastActivityAt = Date.now();
+        try { localStorage.setItem(STORAGE_KEY_MAIN, JSON.stringify(st)); } catch (_) {}
+        window.LoveStudioDB?.syncMessage?.(peerId, msgObj, (st.userProfile && st.userProfile.name) || 'Участник');
+        return chatObj;
+      }
 
+      function openChatThreadForPeer(peerId) {
         const navChatBtn = document.querySelector('.blu-nav-btn[data-tab="chats"]');
         if (navChatBtn) navChatBtn.click();
-
         setTimeout(() => {
-          const threadModal = document.getElementById('modal-chat-thread');
-          const peerNameEl = document.getElementById('thread-peer-name');
-          const listEl = document.getElementById('thread-messages-list');
-          if (threadModal && peerNameEl) {
-            peerNameEl.textContent = reqItem.authorName || 'Участник';
-            threadModal.classList.remove('hidden');
-            threadModal.classList.add('flex');
-            if (listEl) {
-              const div = document.createElement('div');
-              div.className = 'flex justify-end';
-              div.innerHTML = `<div class="max-w-[80%] rounded-2xl px-3.5 py-2 text-xs bg-blue-600 text-white">Отклик на запрос: «${escapeReq(reqItem.title)}»</div>`;
-              listEl.appendChild(div);
-              listEl.scrollTop = listEl.scrollHeight;
+          const chatRow = document.querySelector(`#chats-list-container [data-chat-user="${peerId}"]`);
+          if (chatRow) {
+            chatRow.click();
+          } else {
+            const threadModal = document.getElementById('modal-chat-thread');
+            const peerNameEl = document.getElementById('thread-peer-name');
+            const listEl = document.getElementById('thread-messages-list');
+            const st = typeof window.__getLoveStudioState === 'function' ? window.__getLoveStudioState() : null;
+            const chatObj = st && Array.isArray(st.chats) ? st.chats.find((c) => c.userId === peerId) : null;
+            if (threadModal && chatObj) {
+              if (peerNameEl) peerNameEl.textContent = 'Участник';
+              if (listEl) {
+                listEl.innerHTML = chatObj.messages.map((m) => `
+                  <div class="flex ${m.sender === 'me' ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-xs ${m.sender === 'me' ? 'bg-[#f7c900] text-black font-semibold' : 'bg-[#141414] border border-[#2e2e2e] text-white'}">
+                      <div>${escapeReq(m.text)}</div>
+                      <div class="text-[10px] mt-1 opacity-75">${escapeReq(m.time || '')}</div>
+                    </div>
+                  </div>
+                `).join('');
+              }
+              threadModal.classList.remove('hidden');
+              threadModal.classList.add('flex');
             }
           }
         }, 120);
       }
 
-      function openAuthorProfileCard(reqItem) {
+      function startRespondFlow(reqItem) {
         if (!reqItem) return;
+        const myUid = getMyUidSafe();
+        const authorUid = reqItem.authorUid || 'bot_admin';
+        const offerId = `offer_${reqItem.id}_${myUid}_${Date.now()}`;
+        const t = nowTimeStr();
+
+        const offer = {
+          offerId,
+          requestId: reqItem.id,
+          requestTitle: reqItem.title,
+          authorUid,
+          authorName: reqItem.authorName || 'Участник',
+          respondentUid: myUid,
+          respondentName: getMyProfileSafe().name || 'Участник',
+          amountText: '',
+          status: 'pending_payment',
+          createdAt: Date.now()
+        };
+        offersCache[offerId] = offer;
+        saveLocalOffers();
+        updateRequestsBadge();
+
+        pendingOfferContext = offer;
+
+        // Immediately send the prompt in chat to the respondent
+        const promptMsg = {
+          id: 'req_prompt_' + Date.now(),
+          sender: 'them',
+          text: `Сколько ты готов оплатить за встречу по запросу «${reqItem.title}»? Напишите сумму в чат.`,
+          time: t,
+          read: false,
+          reaction: '',
+          requestOfferCard: {
+            offerId,
+            requestId: reqItem.id,
+            requestTitle: reqItem.title,
+            authorUid,
+            respondentUid: myUid,
+            amountText: 'ожидается ответ',
+            status: 'pending_payment'
+          }
+        };
+        appendMessageToLocalChat(authorUid, promptMsg);
+
+        const db = window.LoveStudioDB && window.LoveStudioDB.db;
+        if (db) {
+          db.ref(`request_offers/${offerId}`).set(offer).catch(() => {});
+        }
+
+        openChatThreadForPeer(authorUid);
+        setTimeout(() => {
+          const inp = document.getElementById('thread-message-input');
+          if (inp) {
+            inp.placeholder = 'Введите сумму, которую готовы оплатить...';
+            inp.focus();
+          }
+        }, 260);
+      }
+
+      async function submitPendingPaymentOffer(amountText) {
+        if (!pendingOfferContext) return false;
+        const offer = pendingOfferContext;
+        const cleanAmount = String(amountText || '').trim();
+        if (!cleanAmount) return false;
+
+        offer.amountText = cleanAmount;
+        offer.status = 'offered';
+        offer.updatedAt = Date.now();
+        offersCache[offer.offerId] = offer;
+        saveLocalOffers();
+        updateRequestsBadge();
+
+        const t = nowTimeStr();
+        const authorMsg = {
+          id: 'req_offer_' + Date.now(),
+          sender: 'them',
+          text: `Отклик на «${offer.requestTitle}» от ${offer.respondentName}: готов оплатить ${cleanAmount}. Одобрить или отказать?`,
+          time: t,
+          read: false,
+          reaction: '',
+          requestOfferCard: {
+            offerId: offer.offerId,
+            requestId: offer.requestId,
+            requestTitle: offer.requestTitle,
+            authorUid: offer.authorUid,
+            respondentUid: offer.respondentUid,
+            amountText: cleanAmount,
+            status: 'offered'
+          }
+        };
+        appendMessageToLocalChat(offer.respondentUid, authorMsg);
+
+        const db = window.LoveStudioDB && window.LoveStudioDB.db;
+        if (db) {
+          try { await db.ref(`request_offers/${offer.offerId}`).set(offer); } catch (_) {}
+        }
+
+        pendingOfferContext = null;
+        const inp = document.getElementById('thread-message-input');
+        if (inp) inp.placeholder = 'Напишите сообщение...';
+
+        // Re-render active chat thread if open
+        const st = typeof window.__getLoveStudioState === 'function' ? window.__getLoveStudioState() : null;
+        if (st && st.activeChatUserId) {
+          const chatRow = document.querySelector(`#chats-list-container [data-chat-user="${st.activeChatUserId}"]`);
+          if (chatRow) {
+            const listEl = document.getElementById('thread-messages-list');
+            const chatObj = st.chats.find((c) => c.userId === st.activeChatUserId);
+            if (listEl && chatObj) {
+              listEl.innerHTML = chatObj.messages.map((m) => {
+                if (m.requestOfferCard) {
+                  const oc = m.requestOfferCard;
+                  return `
+                    <div class="flex ${m.sender === 'me' ? 'justify-end' : 'justify-start'}">
+                      <div class="max-w-[88%] rounded-2xl p-3 text-xs bg-[#141414] border border-[#f7c900]/45 text-white space-y-2">
+                        <div class="font-extrabold text-[#f7c900]">📩 Отклик на запрос</div>
+                        <div class="text-[11px]">«${escapeReq(oc.requestTitle || '')}» • ${escapeReq(oc.amountText || '')}</div>
+                        ${oc.status === 'offered' ? `
+                          <div class="flex items-center gap-2 pt-1">
+                            <button type="button" data-offer-approve="${escapeReq(oc.offerId)}" class="flex-1 py-1.5 px-2.5 rounded-xl bg-emerald-500 text-black text-[11px] font-extrabold">✓ Одобрить</button>
+                            <button type="button" data-offer-decline="${escapeReq(oc.offerId)}" class="flex-1 py-1.5 px-2.5 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold">✕ Отказать</button>
+                          </div>
+                        ` : ''}
+                      </div>
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="flex ${m.sender === 'me' ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-xs ${m.sender === 'me' ? 'bg-[#f7c900] text-black font-semibold' : 'bg-[#141414] border border-[#2e2e2e] text-white'}">
+                      <div>${escapeReq(m.text)}</div>
+                      <div class="text-[10px] mt-1 opacity-75">${escapeReq(m.time || '')}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('');
+            }
+          }
+        }
+        return true;
+      }
+
+      window.__handleRequestOfferDecision = async function (offerId, decision, peerId) {
+        const offer = offersCache[offerId];
+        if (!offer) return;
+        offer.status = decision === 'approved' ? 'approved' : 'declined';
+        offer.updatedAt = Date.now();
+        offersCache[offerId] = offer;
+        saveLocalOffers();
+        updateRequestsBadge();
+
+        const t = nowTimeStr();
+        const decisionText = decision === 'approved'
+          ? `Вам согласились по запросу «${offer.requestTitle}» (${offer.amountText || 'сумма согласована'}). Можно обсуждать детали!`
+          : `Вам отказали по запросу «${offer.requestTitle}».`;
+
+        const respondentMsg = {
+          id: 'req_dec_' + Date.now(),
+          sender: 'them',
+          text: decisionText,
+          time: t,
+          read: false,
+          reaction: '',
+          requestOfferCard: {
+            offerId: offer.offerId,
+            requestId: offer.requestId,
+            requestTitle: offer.requestTitle,
+            authorUid: offer.authorUid,
+            respondentUid: offer.respondentUid,
+            amountText: offer.amountText,
+            status: offer.status
+          }
+        };
+        appendMessageToLocalChat(offer.respondentUid || peerId, respondentMsg);
+
+        const db = window.LoveStudioDB && window.LoveStudioDB.db;
+        if (db) {
+          try { await db.ref(`request_offers/${offerId}`).set(offer); } catch (_) {}
+        }
+
+        // Update cards in current state chats
+        const st = typeof window.__getLoveStudioState === 'function' ? window.__getLoveStudioState() : null;
+        if (st && Array.isArray(st.chats)) {
+          st.chats.forEach((c) => {
+            (c.messages || []).forEach((m) => {
+              if (m.requestOfferCard && m.requestOfferCard.offerId === offerId) {
+                m.requestOfferCard.status = offer.status;
+              }
+            });
+          });
+          try { localStorage.setItem(STORAGE_KEY_MAIN, JSON.stringify(st)); } catch (_) {}
+        }
+
+        openChatThreadForPeer(offer.respondentUid || peerId);
+      };
+
+      function openAuthorProfileCard(reqItem) {
         const modal = document.getElementById('modal-profile-info');
         const body = document.getElementById('modal-profile-info-body');
-        if (!modal || !body) return;
+        if (!modal || !body || !reqItem) return;
 
-        const avatarHtml = reqItem.authorPhoto
-          ? `<img src="${escapeReq(reqItem.authorPhoto)}" alt="${escapeReq(reqItem.authorName)}" class="w-full h-full object-cover object-top" />`
-          : `<div class="w-full h-full flex items-center justify-center text-3xl font-black text-[#f7c900] bg-[#141414]">${escapeReq((reqItem.authorName || 'U').slice(0, 1).toUpperCase())}</div>`;
-
+        const badge = reqItem.type === 'mp' ? 'Встречаюсь за МП' : 'Готов оплатить';
         body.innerHTML = `
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-white">Анкета автора запроса</h3>
-            <button id="btn-close-req-author" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center">✕</button>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#2a2304] border border-[#f7c900]/60 text-[#f7c900]">${escapeReq(badge)}</span>
+            <button id="btn-close-req-author" type="button" class="w-8 h-8 rounded-full bg-[#1a1a1a] text-slate-200 flex items-center justify-center">✕</button>
           </div>
-          <div class="h-52 rounded-2xl overflow-hidden border border-[#2e2e2e] bg-[#141414]">${avatarHtml}</div>
+          <div class="h-48 rounded-2xl overflow-hidden border border-[#2e2e2e] bg-[#141414] flex items-center justify-center">
+            ${reqItem.authorPhoto
+              ? `<img src="${escapeReq(reqItem.authorPhoto)}" alt="${escapeReq(reqItem.authorName)}" class="w-full h-full object-cover object-top" />`
+              : `<div class="text-4xl">👤</div>`}
+          </div>
           <div>
-            <div class="text-lg font-extrabold text-white">${escapeReq(reqItem.authorName)}, ${Number(reqItem.authorAge) || 24}</div>
-            <div class="text-xs text-[#f7c900] mt-0.5">📍 ${escapeReq(reqItem.authorCity || 'Тирасполь')}</div>
+            <h3 class="text-xl font-extrabold text-white">${escapeReq(reqItem.authorName)}, ${Number(reqItem.authorAge) || 24}</h3>
+            <p class="text-xs text-[#f7c900] mt-0.5">📍 ${escapeReq(reqItem.city || reqItem.authorCity || 'Тирасполь')} • ${escapeReq(reqItem.whenText || 'Сегодня')}</p>
           </div>
           <div class="p-3 rounded-2xl bg-[#141414] border border-[#262626] space-y-1">
             <div class="text-xs font-bold text-white">${escapeReq(reqItem.title)}</div>
-            <div class="text-xs text-slate-300 whitespace-pre-line">${escapeReq(reqItem.text)}</div>
+            ${reqItem.budgetText ? `<div class="text-[11px] text-[#f7c900]">Ориентир: ${escapeReq(reqItem.budgetText)}</div>` : ''}
+            ${reqItem.details ? `<p class="text-xs text-slate-300 leading-relaxed">${escapeReq(reqItem.details)}</p>` : ''}
           </div>
-          ${reqItem.authorUid !== getMyUidSafe() ? `
-            <button id="btn-req-author-chat" type="button" class="w-full py-3 rounded-2xl gr-yellow-btn text-xs font-extrabold">Откликнуться в чат</button>
-          ` : ''}
+          <button id="btn-req-author-chat" type="button" class="w-full py-3 rounded-xl gr-yellow-btn text-xs">Откликнуться в чат</button>
         `;
 
         modal.classList.remove('hidden');
@@ -7379,7 +7621,7 @@ body{
         document.getElementById('btn-req-author-chat')?.addEventListener('click', () => {
           modal.classList.add('hidden');
           modal.classList.remove('flex');
-          respondToRequestInChat(reqItem);
+          startRespondFlow(reqItem);
         });
       }
 
@@ -7387,142 +7629,193 @@ body{
         const container = document.getElementById('requests-list-container');
         if (!container) return;
 
-        document.querySelectorAll('#tab-requests .req-filter-btn').forEach((btn) => {
-          const active = btn.dataset.reqFilter === reqFilter;
-          btn.className = `req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 rounded-lg ${active ? 'blu-active-pill' : 'blu-pill'}`;
-        });
-
-        const filtered = requestsData.filter((r) => {
-          if (reqFilter === 'pay') return r.mode === 'pay';
-          if (reqFilter === 'mp') return r.mode === 'mp';
-          return true;
-        });
-
-        updateRequestsBadge();
+        const myUid = getMyUidSafe();
+        const filtered = requestsCache
+          .filter((r) => currentFilter === 'all' || r.type === currentFilter)
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
         if (!filtered.length) {
-          container.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">Запросов пока нет. Нажмите «+ Запрос», чтобы опубликовать объявление для всех.</div>';
+          container.innerHTML = `
+            <div class="py-10 text-center space-y-2">
+              <div class="text-xs text-slate-400">Запросов на встречу пока нет.</div>
+              <button id="btn-empty-create-req" type="button" class="px-4 py-2 rounded-xl gr-yellow-btn text-xs">Создать первый запрос</button>
+            </div>
+          `;
+          document.getElementById('btn-empty-create-req')?.addEventListener('click', () => openRequestFormModal(null));
           return;
         }
 
-        const myUid = getMyUidSafe();
         container.innerHTML = filtered.map((r) => {
-          const isOwn = Boolean(r.authorUid && r.authorUid === myUid);
-          const badge = r.mode === 'mp'
+          const isMine = Boolean(r.authorUid && r.authorUid === myUid);
+          const badgeHtml = r.type === 'mp'
             ? '<span class="req-badge-mp">Встречаюсь за МП</span>'
             : '<span class="req-badge-pay">Готов оплатить</span>';
           const timeStr = r.createdAt
             ? new Date(r.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
             : '';
-          const avatar = r.authorPhoto
-            ? `<img src="${escapeReq(r.authorPhoto)}" alt="${escapeReq(r.authorName)}" class="w-10 h-10 rounded-full object-cover object-top border border-[#303030] shrink-0" />`
-            : `<div class="w-10 h-10 rounded-full bg-[#1e1e1e] border border-[#303030] text-[#f7c900] text-xs font-black flex items-center justify-center shrink-0">${escapeReq((r.authorName || 'U').slice(0, 1).toUpperCase())}</div>`;
-
-          const actionsHtml = isOwn
-            ? `
-              <div class="grid grid-cols-3 gap-1.5 mt-2.5">
-                <button type="button" data-req-edit="${escapeReq(r.id)}" class="py-1.5 rounded-lg gr-dark-btn text-[11px] text-[#f7c900]">Редактировать</button>
-                <button type="button" data-req-delete="${escapeReq(r.id)}" class="py-1.5 rounded-lg bg-rose-950/80 border border-rose-500/40 text-[11px] font-bold text-rose-200">Удалить</button>
-                <button type="button" data-req-profile="${escapeReq(r.id)}" class="py-1.5 rounded-lg gr-dark-btn text-[11px] text-sky-200">Просмотр анкеты</button>
-              </div>
-            `
-            : `
-              <div class="grid grid-cols-2 gap-1.5 mt-2.5">
-                <button type="button" data-req-reply="${escapeReq(r.id)}" class="py-2 rounded-lg gr-yellow-btn text-[11px]">Откликнуться в чат</button>
-                <button type="button" data-req-profile="${escapeReq(r.id)}" class="py-2 rounded-lg gr-dark-btn text-[11px] text-sky-200">Просмотр анкеты</button>
-              </div>
-            `;
 
           return `
-            <article class="req-card">
+            <article class="req-card space-y-2">
               <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  ${avatar}
-                  <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-white truncate">${escapeReq(r.authorName)}, ${Number(r.authorAge) || 24}${isOwn ? ' <span class="text-[#f7c900]">(Вы)</span>' : ''}</div>
-                    <div class="text-[10px] text-slate-400 truncate">${escapeReq(r.authorCity || 'Тирасполь')} • ${escapeReq(timeStr)}</div>
+                <button type="button" data-req-author="${escapeReq(r.id)}" class="flex items-center gap-2.5 min-w-0 text-left">
+                  <div class="w-10 h-10 rounded-full overflow-hidden bg-[#222] border border-[#333] flex items-center justify-center shrink-0">
+                    ${r.authorPhoto
+                      ? `<img src="${escapeReq(r.authorPhoto)}" alt="${escapeReq(r.authorName)}" class="w-full h-full object-cover object-top" />`
+                      : `<span class="text-sm font-bold text-[#f7c900]">${escapeReq((r.authorName || 'У')[0])}</span>`}
                   </div>
-                </div>
-                ${badge}
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-white truncate">${escapeReq(r.authorName)}, ${Number(r.authorAge) || 24}</div>
+                    <div class="text-[10px] text-slate-400 truncate">📍 ${escapeReq(r.city || r.authorCity || 'Тирасполь')} • ${escapeReq(r.whenText || 'Сегодня')} ${timeStr ? `• ${timeStr}` : ''}</div>
+                  </div>
+                </button>
+                ${badgeHtml}
               </div>
-              <div class="mt-2 text-xs font-bold text-white">${escapeReq(r.title)}</div>
-              <p class="mt-1 text-xs text-slate-300 leading-relaxed whitespace-pre-line">${escapeReq(r.text)}</p>
-              ${actionsHtml}
+
+              <div class="text-sm font-bold text-white">${escapeReq(r.title)}</div>
+              ${r.budgetText ? `<div class="text-[11px] text-[#f7c900] font-semibold">Ориентир: ${escapeReq(r.budgetText)}</div>` : ''}
+              ${r.details ? `<p class="text-xs text-slate-300 leading-relaxed">${escapeReq(r.details)}</p>` : ''}
+
+              <div class="flex items-center gap-2 pt-1">
+                <button type="button" data-req-reply="${escapeReq(r.id)}" class="flex-1 py-2 rounded-lg gr-yellow-btn text-[11px]">Откликнуться</button>
+                ${isMine ? `
+                  <button type="button" data-req-edit="${escapeReq(r.id)}" class="px-3 py-2 rounded-lg gr-dark-btn text-[11px]">Изменить</button>
+                  <button type="button" data-req-del="${escapeReq(r.id)}" class="px-3 py-2 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200 text-[11px] font-bold">Удалить</button>
+                ` : ''}
+              </div>
             </article>
           `;
         }).join('');
 
-        container.querySelectorAll('[data-req-reply]').forEach((btn) => {
+        container.querySelectorAll('[data-req-author]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const item = requestsData.find((x) => x.id === btn.dataset.reqReply);
-            if (item) respondToRequestInChat(item);
+            const item = requestsCache.find((x) => x.id === btn.dataset.reqAuthor);
+            if (item) openAuthorProfileCard(item);
           });
         });
 
-        container.querySelectorAll('[data-req-profile]').forEach((btn) => {
+        container.querySelectorAll('[data-req-reply]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const item = requestsData.find((x) => x.id === btn.dataset.reqProfile);
-            if (item) openAuthorProfileCard(item);
+            const item = requestsCache.find((x) => x.id === btn.dataset.reqReply);
+            if (item) startRespondFlow(item);
           });
         });
 
         container.querySelectorAll('[data-req-edit]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const item = requestsData.find((x) => x.id === btn.dataset.reqEdit);
+            const item = requestsCache.find((x) => x.id === btn.dataset.reqEdit);
             if (item) openRequestFormModal(item);
           });
         });
 
-        container.querySelectorAll('[data-req-delete]').forEach((btn) => {
-          btn.addEventListener('click', () => deleteRequestItem(btn.dataset.reqDelete));
+        container.querySelectorAll('[data-req-del]').forEach((btn) => {
+          btn.addEventListener('click', () => deleteRequestItem(btn.dataset.reqDel));
         });
       }
 
+      function bindChatFormOfferIntercept() {
+        const form = document.getElementById('form-thread-send');
+        const input = document.getElementById('thread-message-input');
+        if (!form || !input || form.dataset.offerInterceptBound) return;
+        form.dataset.offerInterceptBound = '1';
+
+        form.addEventListener('submit', (e) => {
+          if (!pendingOfferContext) return;
+          const val = (input.value || '').trim();
+          if (!val) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          input.value = '';
+          submitPendingPaymentOffer(val);
+        }, true);
+      }
+
       function bindFirebaseRequests() {
-        if (firebaseReqBound) return;
         const db = window.LoveStudioDB && window.LoveStudioDB.db;
         if (!db) return;
-        firebaseReqBound = true;
+        const myUid = getMyUidSafe();
 
         db.ref('meeting_requests').on('value', (snap) => {
           const raw = snap.exists() ? (snap.val() || {}) : {};
-          const list = Object.entries(raw)
-            .map(([k, v]) => normalizeRequestItem(k, v))
-            .filter(Boolean)
-            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-          requestsData = list;
-          saveLocalRequests();
+          const list = Object.entries(raw).map(([k, v]) => normalizeRequestItem(k, v));
+          if (list.length > 0) {
+            requestsCache = list;
+            saveLocalRequests();
+          }
           renderRequestsTab();
+        });
+
+        db.ref('request_offers').on('value', (snap) => {
+          const raw = snap.exists() ? (snap.val() || {}) : {};
+          Object.entries(raw).forEach(([offerId, offer]) => {
+            if (!offer) return;
+            const prev = offersCache[offerId];
+            offersCache[offerId] = offer;
+
+            if (offer.authorUid === myUid && offer.status === 'offered' && (!prev || prev.status !== 'offered')) {
+              const msg = {
+                id: 'rt_offer_' + offerId,
+                sender: 'them',
+                text: `Отклик на «${offer.requestTitle}» от ${offer.respondentName}: готов оплатить ${offer.amountText}. Одобрить или отказать?`,
+                time: nowTimeStr(),
+                read: false,
+                reaction: '',
+                requestOfferCard: offer
+              };
+              appendMessageToLocalChat(offer.respondentUid, msg);
+            }
+
+            if (offer.respondentUid === myUid && (offer.status === 'approved' || offer.status === 'declined') && (!prev || prev.status !== offer.status)) {
+              const txt = offer.status === 'approved'
+                ? `Вам согласились по запросу «${offer.requestTitle}» (${offer.amountText || ''}). Можно обсуждать детали!`
+                : `Вам отказали по запросу «${offer.requestTitle}».`;
+              const msg = {
+                id: 'rt_dec_' + offerId + '_' + offer.status,
+                sender: 'them',
+                text: txt,
+                time: nowTimeStr(),
+                read: false,
+                reaction: '',
+                requestOfferCard: offer
+              };
+              appendMessageToLocalChat(offer.authorUid, msg);
+            }
+          });
+          saveLocalOffers();
+          updateRequestsBadge();
         });
       }
 
       function initRequestsModule() {
-        requestsData = loadLocalRequests();
+        requestsCache = loadLocalRequests();
+        offersCache = loadLocalOffers();
+        window.renderRequestsTab = renderRequestsTab;
+        updateRequestsBadge();
         renderRequestsTab();
+        bindChatFormOfferIntercept();
 
-        document.getElementById('btn-open-create-request')?.addEventListener('click', () => {
-          openRequestFormModal(null);
+        document.getElementById('btn-open-create-request')?.addEventListener('click', () => openRequestFormModal(null));
+        document.getElementById('btn-requests-demo-reset')?.addEventListener('click', () => {
+          currentFilter = 'all';
+          document.querySelectorAll('.req-filter-btn').forEach((b) => {
+            b.className = `req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 ${b.dataset.reqFilter === 'all' ? 'blu-active-pill' : 'blu-pill'}`;
+          });
+          renderRequestsTab();
         });
 
-        document.querySelectorAll('#tab-requests .req-filter-btn').forEach((btn) => {
+        document.querySelectorAll('.req-filter-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            reqFilter = btn.dataset.reqFilter || 'all';
+            currentFilter = btn.dataset.reqFilter || 'all';
+            document.querySelectorAll('.req-filter-btn').forEach((b) => {
+              const act = b.dataset.reqFilter === currentFilter;
+              b.className = `req-filter-btn px-2.5 py-1 text-[11px] font-bold shrink-0 ${act ? 'blu-active-pill' : 'blu-pill'}`;
+            });
             renderRequestsTab();
           });
         });
 
-        document.getElementById('btn-requests-demo-reset')?.addEventListener('click', () => {
-          reqFilter = 'all';
-          renderRequestsTab();
-          if (typeof showToast === 'function') showToast('Фильтр запросов сброшен');
-        });
-
-        window.renderRequestsTab = renderRequestsTab;
-
         let tries = 0;
         const timer = setInterval(() => {
-          tries++;
+          tries += 1;
           if (window.LoveStudioDB && window.LoveStudioDB.db) {
             clearInterval(timer);
             bindFirebaseRequests();
