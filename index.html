@@ -344,6 +344,62 @@ body{
 #app-shell .custom-scroll::-webkit-scrollbar-thumb{
   background:#333333!important;
 }
+
+/* === NUCLEAR FIX: SEPARATE CARDS IN GRID (iOS WebView / Telegram) === */
+#discover-radar-panel,
+#radar-grid-container,
+#favorites-grid-container {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+#radar-grid-container::after,
+#favorites-grid-container::after {
+  content: "" !important;
+  display: table !important;
+  clear: both !important;
+}
+
+#radar-grid-container > [data-radar-card],
+#favorites-grid-container > [data-fav-card] {
+  float: left !important;
+  width: calc((100% - 12px) / 3) !important;
+  height: 156px !important;
+  min-height: 156px !important;
+  max-height: 156px !important;
+  margin: 0 6px 6px 0 !important;
+  padding: 0 !important;
+  position: relative !important;
+  overflow: hidden !important;
+  border-radius: 6px !important;
+  background: #141414 !important;
+  box-sizing: border-box !important;
+  transform: none !important;
+  aspect-ratio: auto !important;
+}
+
+#radar-grid-container > [data-radar-card]:nth-child(3n),
+#favorites-grid-container > [data-fav-card]:nth-child(3n) {
+  margin-right: 0 !important;
+}
+
+#radar-grid-container > [data-radar-card] > img,
+#favorites-grid-container > [data-fav-card] > img {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: top center !important;
+  display: block !important;
+}
+
 </style>
 
 </head>
